@@ -194,9 +194,31 @@ python experiments/eval_context.py \
     --out       experiments/out/context_eval
 ```
 
-Rung 1 tests context-*appropriateness* (partly recognition). Rung 2 (future) is
-the harder aesthetic minimal pair — same look, break colour logic — which needs
-controlled image edits and expert labels.
+### Result
+
+| model | accuracy |
+|---|---|
+| per-image beauty/confound **scalar (control)** | 0.500 *(by construction)* |
+| FashionSigLIP — season | 0.790 |
+| FashionSigLIP — occasion (ethnic) | 0.901 |
+| FashionSigLIP — formality | 0.924 |
+| **FashionSigLIP — overall** | **0.880** (10,471 / 11,899) |
+
+FashionSigLIP picks the appropriate context **88%** of the time; a per-image
+scalar is pinned at **0.500** no matter how good its taste, because the image is
+identical across the pair. That is a clean demonstration that **taste is
+context-conditional and cannot be a single score** — the structural point the
+whole reframe rests on. The axis split is itself informative: formality (0.924)
+and occasion (0.901) beat season (0.790) because visual formality cues (tailoring
+vs sportswear) are strong, while weather-appropriateness must be *inferred* from
+a single garment.
+
+**Honest boundary:** rung 1 tests context-*appropriateness*, which is partly
+object recognition (sees a coat → "cold day"), and the bad context is the
+opposite pole (an easy contrast). It proves taste isn't a scalar; it does not yet
+prove *fine* taste. Rung 2 (future) is the harder aesthetic minimal pair — same
+look, break colour logic, or near-neighbour contexts (business meeting vs casual
+brunch) — which needs controlled image edits and expert labels.
 
 ## Run (Experiment 1)
 

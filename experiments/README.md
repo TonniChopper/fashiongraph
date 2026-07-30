@@ -216,9 +216,27 @@ a single garment.
 **Honest boundary:** rung 1 tests context-*appropriateness*, which is partly
 object recognition (sees a coat → "cold day"), and the bad context is the
 opposite pole (an easy contrast). It proves taste isn't a scalar; it does not yet
-prove *fine* taste. Rung 2 (future) is the harder aesthetic minimal pair — same
-look, break colour logic, or near-neighbour contexts (business meeting vs casual
-brunch) — which needs controlled image edits and expert labels.
+prove *fine* taste.
+
+### Rung 2 — HARD (near-neighbour) pairs — `build_context_hard.py`
+
+Makes the wrong context a *near neighbour* on an ordered scale instead of the
+opposite pole — both plausible, one step apart (beach vs *warm spring*; formal
+wedding vs *smart-casual dinner*; gym vs *casual brunch*; arctic vs *mild
+autumn*). A coarse recogniser should collapse toward 0.5 here; only genuine
+fine-grained appropriateness stays above it. **8,811 pairs** (formality 5,431,
+season 3,380). The *drop* from the rung-1 0.880 is the finding — it separates
+gross recognition from fine appropriateness.
+
+```bash
+python experiments/build_context_hard.py --out experiments/out/context_benchmark_hard.jsonl
+python experiments/eval_context.py \
+    --benchmark experiments/out/context_benchmark_hard.jsonl \
+    --out       experiments/out/context_eval_hard
+```
+
+The genuinely harder aesthetic minimal pair — same look, break colour logic —
+still needs controlled image edits and expert labels (future work).
 
 ## Run (Experiment 1)
 

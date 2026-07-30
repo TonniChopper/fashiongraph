@@ -152,6 +152,30 @@ python experiments/concept_probe.py \
     --out experiments/out/concept_probe          # text encoding runs on M4
 ```
 
+### Result
+
+The 10 named concepts fit a BT head of **0.599** — above the 0.573 confound
+floor but far below the 0.684 full-frozen critic: **the named words explain only
+~24% of what the opaque critic found above confounds.** Each single concept is
+weak (best ~0.56). What the model's taste leans toward, ranked:
+
+| concept | univariate acc | direction |
+|---|---|---|
+| tailored ↔ shapeless | 0.564 | more tailored wins |
+| minimal ↔ ornate | 0.562 | *more ornate* wins |
+| classic ↔ dated | 0.553 | more classic wins (largest weight, +0.24) |
+| polished ↔ sloppy | 0.549 | more polished wins |
+| proportion | 0.544 | better proportioned wins |
+
+**Reading:** the directions are sensible for the 2014-era Surrey looks — taste
+leans *tailored, classic, well-proportioned, and slightly ornate over stark
+minimal*. But 10 human style words recover only a quarter of the frozen signal,
+so **most of FashionSigLIP's taste is tacit — a distributed subspace not
+reducible to a handful of nameable concepts.** That is itself a finding (taste
+is largely un-verbalised); a richer probe (per-image VLM-rubric concept labels
+regressed onto the features, rather than zero-shot text directions) is the way to
+name more of it — future work.
+
 ## Experiment 3 (rung 1) — context-conditional minimal pairs — BENCHMARK BUILT
 
 The flagship idea in its cheapest, artifact-free form. Taste is "right FOR this
@@ -234,6 +258,14 @@ python experiments/eval_context.py \
     --benchmark experiments/out/context_benchmark_hard.jsonl \
     --out       experiments/out/context_eval_hard
 ```
+
+**Result: 0.639 overall** (formality 0.633, season 0.649) — a big drop from the
+rung-1 **0.880** when the wrong context becomes a near neighbour, but still
+clearly above the 0.500 scalar control. Exactly the predicted pattern: much of
+the easy 0.880 *was* coarse recognition (gym vs opera), yet a real, weaker
+fine-grained appropriateness signal survives (0.639). The margin shrinks with it
+(+0.033 → +0.012). This quantifies the boundary between recognition and fine
+taste — a clean, honest result either way.
 
 The genuinely harder aesthetic minimal pair — same look, break colour logic —
 still needs controlled image edits and expert labels (future work).

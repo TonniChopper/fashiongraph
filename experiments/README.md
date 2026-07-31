@@ -270,6 +270,50 @@ taste — a clean, honest result either way.
 The genuinely harder aesthetic minimal pair — same look, break colour logic —
 still needs controlled image edits and expert labels (future work).
 
+## Experiment 4 — taste is not a score, it is a distribution — RESULT
+
+The innovative one. Every aesthetic scorer in the literature averages annotators
+into one number. Surrey ships the raw per-annotator votes: **10 fashion-followers
+× ~7,000 comparisons**, who agree only ~61% of the time. We treat that
+disagreement as the *structure* of taste, not noise, and model taste as a
+distribution over people on frozen FashionSigLIP features (`taste_personas.py`,
+pure numpy on the cached embeddings).
+
+**1. Personalisation beats consensus.** Fit a separate Bradley-Terry taste vector
+per annotator; cross-test into a 10×10 matrix.
+
+| model tested on each annotator's held-out votes | accuracy |
+|---|---|
+| someone else's taste (off-diagonal) | 0.606 |
+| pooled **consensus** model | 0.675 |
+| **your own** taste (diagonal) | **0.763** |
+
+Your own taste beats the consensus by **+0.087** — and 0.763 exceeds the 0.732
+crowd-agreement "ceiling," because one person is more self-consistent than the
+crowd. Individual taste is real and linearly learnable off a frozen encoder.
+
+**2. Taste is ~48% universal, ~52% personal.** The 10 taste vectors have mean
+pairwise cosine 0.419; ~48% of each person's taste energy lies on the shared
+consensus axis, ~52% is personal. Some annotators are nearly *orthogonal*
+(#5 vs #9, cos −0.02) — genuinely independent tastes; the closest pair is #1/#2
+(cos 0.70). A number the field has never put down.
+
+**3. Polarising-look detector.** For pairs judged by ≥3 annotators (contested
+rate 0.34), predict whether the panel *splits*: AUC **0.696** from the
+consensus-taste margin (near-ties in taste are the controversial looks) vs
+**0.508** from raw embedding distance. So controversy is *taste-structured*, not
+mere visual similarity — a capability no aesthetic scorer has.
+
+```bash
+python experiments/taste_personas.py \
+    --emb data/embeddings/surrey_fashionsiglip.npz \
+    --out experiments/out/taste_personas          # numpy only, runs anywhere
+```
+
+This reframes the whole problem: not "score the outfit" but "whose taste, and
+how contested" — publishable as *modeling fashion taste as structured
+disagreement.*
+
 ## Run (Experiment 1)
 
 ```bash

@@ -70,13 +70,36 @@ CONCEPTS = [
                                "a cheap, low-quality outfit"),
 ]
 
+# AesRec (2026) professional taxonomy, as zero-shot FashionSigLIP text axes --
+# an instant, no-VLM alternative to score_aesthetic_dims.py + rich_concept_probe.
+AESREC_CONCEPTS = [
+    ("silhouette",         "an outfit with an elegant silhouette, cut and proportion",
+                           "an outfit with an awkward, ill-fitting silhouette"),
+    ("chromaticity",       "an outfit with beautiful, well-chosen colours",
+                           "an outfit with poor, unpleasant colours"),
+    ("materiality",        "an outfit in rich, high-quality fabric",
+                           "an outfit in cheap, poor-quality fabric"),
+    ("craftsmanship",      "an outfit with excellent construction and finish",
+                           "an outfit with sloppy construction and finish"),
+    ("wearability",        "a flattering, wearable outfit",
+                           "an unflattering, impractical outfit"),
+    ("stylistic_synergy",  "an outfit whose pieces combine into one coherent style",
+                           "an outfit whose pieces clash and do not go together"),
+    ("visual_harmony",     "a visually harmonious, balanced outfit",
+                           "a visually jarring, unbalanced outfit"),
+    ("overall_impression", "an outfit that looks excellent overall",
+                           "an outfit that looks poor overall"),
+]
 
-def concept_axes(names):
+CONCEPT_SETS = {"default": CONCEPTS, "aesrec": AESREC_CONCEPTS}
+
+
+def concept_axes(concepts):
     """Embed prompt pairs with FashionSigLIP text encoder -> unit axes (K, D)."""
     from fg.vision.embedder import FashionEmbedder
     emb = FashionEmbedder()
-    pos = emb.encode_texts([p for _, p, _ in CONCEPTS]).astype(np.float64)
-    neg = emb.encode_texts([n for _, _, n in CONCEPTS]).astype(np.float64)
+    pos = emb.encode_texts([p for _, p, _ in concepts]).astype(np.float64)
+    neg = emb.encode_texts([n for _, _, n in concepts]).astype(np.float64)
     ax = pos - neg
     ax /= (np.linalg.norm(ax, axis=1, keepdims=True) + 1e-8)
     return ax  # (K, D)
@@ -86,19 +109,23 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--emb", default="data/embeddings/surrey_fashionsiglip.npz")
     ap.add_argument("--out", default="experiments/out/concept_probe")
+    ap.add_argument("--concepts", choices=list(CONCEPT_SETS), default="default",
+                    help="'default' = ad-hoc axes; 'aesrec' = AesRec 8-dim taxonomy")
     ap.add_argument("--test-frac", type=float, default=0.2)
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
 
+    concepts = CONCEPT_SETS[args.concepts]
+    print(f"concept set: {args.concepts} ({len(concepts)} axes)")
     rows, _ = load_comparisons("data/raw/surrey-aesthetics")
     d = np.load(args.emb, allow_pickle=True)
     names_img = list(d["names"])
     E = d["embeddings"].astype(np.float64)
     img_emb = {n: E[i] for i, n in enumerate(names_img)}
 
-    axes = concept_axes([c[0] for c in CONCEPTS])          # (K, D)
-    cnames = [c[0] for c in CONCEPTS]
+    axes = concept_axes(concepts)                          # (K, D)
+    cnames = [c[0] for c in concepts]
 
     # interpretable coordinates: project each image onto every concept axis
     feat = {n: axes @ v for n, v in img_emb.items()}       # (K,) per image
@@ -154,7 +181,8 @@ def main():
         "concept_head_accuracy": acc_concept,
         "fraction_of_frozen_explained": explained,
         "per_concept": uni,
-        "concepts": {c[0]: {"pos": c[1], "neg": c[2]} for c in CONCEPTS},
+        "concept_set": args.concepts,
+        "concepts": {c[0]: {"pos": c[1], "neg": c[2]} for c in concepts},
     }, open(args.out + "_results.json", "w"), indent=2)
     print(f"wrote {args.out}_results.json")
 

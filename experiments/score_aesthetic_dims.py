@@ -71,32 +71,53 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--surrey", default="data/raw/surrey-aesthetics")
     ap.add_argument("--out", default="data/embeddings/surrey_aes_dims.json")
-    ap.add_argument("--limit", type=int, default=0, help="scoring cap (0 = all)")
+    ap.add_argument("--max-images", type=int, default=0,
+                    help="score only a spread subset of N images (0 = all)")
+    ap.add_argument("--max-side", type=int, default=448,
+                    help="downscale each image to this longest side before the "
+                         "VLM (huge speedup for Qwen-VL; 0 = keep full-res)")
+    ap.add_argument("--model", default=None,
+                    help="override vision model, e.g. qwen2.5vl:3b (faster)")
     args = ap.parse_args()
 
+    import numpy as np
+    from PIL import Image
+    if args.model:
+        from fg.config import settings
+        settings.ollama_vision_model = args.model
     from fg.llm.factory import get_llm
     from fg.llm.base import Message, encode_image
 
     img_dir = os.path.join(args.surrey, "images")
     names = sorted(f for f in os.listdir(img_dir)
                    if f.lower().endswith((".jpg", ".jpeg", ".png")))
-    if args.limit:
-        names = names[:args.limit]
+    if args.max_images and args.max_images < len(names):
+        # spread the subset evenly across the 120 configs (not just id 1..N)
+        idx = np.linspace(0, len(names) - 1, args.max_images).round().astype(int)
+        names = [names[i] for i in sorted(set(idx))]
 
     scores = {}
     if os.path.exists(args.out):
         scores = json.load(open(args.out))
         print(f"resuming: {len(scores)} already scored")
 
+    def load_small(path):
+        im = Image.open(path).convert("RGB")
+        if args.max_side and max(im.size) > args.max_side:
+            s = args.max_side / max(im.size)
+            im = im.resize((max(1, int(im.width * s)), max(1, int(im.height * s))))
+        return im
+
     llm = get_llm(vision=True)
     todo = [n for n in names if n not in scores]
-    print(f"scoring {len(todo)} images on {len(DIMENSIONS)} AesRec dimensions…")
+    print(f"scoring {len(todo)} images on {len(DIMENSIONS)} AesRec dimensions "
+          f"(max_side={args.max_side}, model={args.model or 'default'})…")
     t0 = time.time()
     for i, n in enumerate(todo):
-        b64 = encode_image(os.path.join(img_dir, n))
+        b64 = encode_image(load_small(os.path.join(img_dir, n)))
         try:
             reply = llm.chat([Message("user", PROMPT, images=[b64])],
-                             temperature=0.0, max_tokens=200)
+                             temperature=0.0, max_tokens=128)
             s = parse_scores(reply)
         except Exception as e:  # noqa: BLE001
             s = None

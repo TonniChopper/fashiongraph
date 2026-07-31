@@ -314,6 +314,46 @@ This reframes the whole problem: not "score the outfit" but "whose taste, and
 how contested" — publishable as *modeling fashion taste as structured
 disagreement.*
 
+## Experiment 5 — rich concept probe on the AesRec professional taxonomy
+
+Exp 2.5's zero-shot text concepts explained only ~24% of the frozen taste
+signal, and flagged a "richer probe" as future work. We build it using the
+**AesRec (2026)** aesthetic taxonomy — 8 outfit dimensions grounded in apparel-
+quality standards: silhouette, chromaticity, materiality, craftsmanship,
+wearability, stylistic synergy, visual harmony, overall impression.
+
+`score_aesthetic_dims.py` has the local vision model (qwen2.5vl:7b) score every
+Surrey look on those 8 dimensions (1–10, JSON, resumable). `rich_concept_probe.py`
+then, on the same image-disjoint split, answers three things:
+
+* **(a)** fit the BT head on the 8 *professional* dimensions — how close to the
+  0.684 full-frozen critic do named axes get now (vs zero-shot concepts' 0.599)?
+* **(b)** per-dimension accuracy + weight — which of silhouette / colour /
+  harmony / craftsmanship drives "better."
+* **(c)** ridge-probe each dimension *from* frozen FashionSigLIP (held-out R²) —
+  is the professional taxonomy already linearly in the representation, or does
+  the VLM add outside information?
+
+Verified on synthetic data (BT head recovers a planted dimension; the ridge
+probe gives R²≈1 for an encoded signal and ≈0 for noise).
+
+```bash
+# 1. VLM scores the 1,064 Surrey looks on 8 dimensions (on the M4, Ollama)
+python experiments/score_aesthetic_dims.py \
+    --surrey data/raw/surrey-aesthetics \
+    --out    data/embeddings/surrey_aes_dims.json
+# 2. rich probe (pure numpy)
+python experiments/rich_concept_probe.py \
+    --emb  data/embeddings/surrey_fashionsiglip.npz \
+    --dims data/embeddings/surrey_aes_dims.json \
+    --out  experiments/out/rich_concept_probe
+```
+
+This also positions the work against AesRec: they *average experts and let a VLM
+score* (no confound control, no disagreement) — exactly the gaps Exp 1 and Exp 4
+fill. We reuse their taxonomy while making the stronger, disagreement-aware,
+confound-controlled claim.
+
 ## Run (Experiment 1)
 
 ```bash

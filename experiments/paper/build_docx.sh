@@ -12,10 +12,15 @@ awk '
   !skip {print}
 ' PAPER.md > .paper_nomermaid.md
 
+# black-only reference doc (headings/links forced to black) if present
+REF=""
+[ -f reference.docx ] && REF="--reference-doc=reference.docx"
+
 pandoc .paper_nomermaid.md \
   -o PAPER.docx \
   --toc --toc-depth=2 \
   --resource-path=. \
+  $REF \
   -V geometry:margin=1in
 
 rm -f .paper_nomermaid.md

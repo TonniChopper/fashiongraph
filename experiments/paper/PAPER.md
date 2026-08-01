@@ -1,5 +1,5 @@
 # The Frozen Eye
-### Does a fashion encoder have taste, or just good lighting? A study of aesthetic preference as confound-controlled, context-conditional, structured disagreement — and the system it grounds
+### A frozen fashion encoder is blind to relational meaning and to taste — a knowledge-graph system that restores the first, and a confound-controlled study that dissects the second
 
 **Paper draft (~8 pages).** Taste-first structure per the council verdict
 (`PAPER_OUTLINE.md`); the fuller system+thesis version is `THESIS_DRAFT.md`. Every
@@ -26,12 +26,16 @@ the occasion, a per-image scalar is **0.500 by construction** while the encoder 
 0.88; (iv) taste is **structured disagreement** — modelling the raw per-annotator
 votes, personalisation beats consensus (0.763 vs 0.675) and a few latent **personas**
 recover half that gain; polarising looks are themselves predictable. Several results
-are honest negatives. Finally, we show the same frozen encoder, grounded in a symbolic
-fashion knowledge graph, yields zero-shot cross-collection designer recognition at
-~4.6× chance without training — the deployment context (FashionGraph) that motivates a
-persona-aware, context-conditional stylist. The throughline: a frozen eye is blind to
-relational meaning and to taste, and both gaps close through **scaffolding, not
-retraining**.
+are honest negatives. The taste study is one half of a larger argument. Its other half
+is **FashionGraph**, a knowledge-graph-native multimodal system that grounds the *same*
+frozen encoder in a symbolic fashion graph — visual "mirror-node" prototypes and
+image→graph matching against labelled runway collections — and, with **no training**,
+reads an outfit's designer lineage at **~4.6× chance** (cross-collection top-1 ≈ 0.41).
+Around this grounding it composes a VLM look-reviewer, retrieval, a self-growing agent,
+and an infinite-canvas interface, and the taste findings feed back as a persona-aware,
+context-conditional stylist. The throughline unifies both halves: a frozen eye is blind
+to **relational meaning** and to **taste**, and both gaps close through **scaffolding —
+a graph for structure, personas and context for taste — not retraining**.
 
 ---
 
@@ -70,21 +74,40 @@ those constraints, four findings emerge, each retiring a piece of the scalar pic
    *controversy* — which looks will split a panel — is predictable.
 
 These are not four disconnected results. They are the shape of what a frozen encoder
-*cannot* do alone, and the fix in every case is external structure, not more training —
-a **context** to be right for, a **person** to have taste for. The same lesson explains
-the system half of this work: FashionGraph grounds the very same frozen encoder in a
-symbolic fashion knowledge graph and, with no training, reads an outfit's designer
-lineage at ~4.6× chance. A frozen eye is blind to relational meaning and to taste;
-**scaffolding — a graph for structure, personas and context for taste — is what
-restores sight.**
+*cannot* do alone in one dimension — the aesthetic one — and the fix is external
+structure, not more training: a **context** to be right for, a **person** to have taste
+for.
 
-**Contributions.** (1) A confound-controlled analysis showing a frozen fashion encoder
-carries a real but low-rank, largely tacit taste signal (§4–§5). (2) A released
-**context-conditional minimal-pair benchmark** and the demonstration that taste is
-context-conditional and cannot be a scalar (§6). (3) A model of **taste as structured
-disagreement** — personalisation, personas, and a polarising-look detector (§7). (4) A
-KG-native multimodal system that grounds the same frozen encoder for zero-shot designer
-recognition (§8). Several results are reported as honest negatives.
+The frozen eye is blind in a second dimension too, and this is where the study meets a
+built system. A FashionSigLIP encoder can tell a beige coat from a black one flawlessly,
+yet it cannot say *whose* coat it is, *what* it belongs with, or *where its lineage
+runs* — relational knowledge that lives in a graph, not in pixels. Fashion knowledge
+graphs, meanwhile, are almost always purely symbolic: they know that Bottega and Margiela
+are connected but cannot look at an image. **FashionGraph** joins the two. Every
+designer/aesthetic node carries a visual **mirror-node** prototype, and an outfit photo
+is matched image-to-image against ~2,200 labelled runway looks across 11 houses before
+the symbolic graph is traversed for lineage — turning *"reads minimalist"* into *"nearest
+to Marni FW-26 and Rick Owens; lineage traces to Margiela."* With **zero training**, this
+grounding recognises the designer of an unseen look at **top-1 ≈ 0.41, ~4.6× chance**, on
+a split that holds out entire collections. Around that core, FashionGraph is a working
+creative-director system — a router over three modes (personal stylist, indie brand
+bootstrapper, B2B trend intelligence), a VLM look-reviewer, KG-fused retrieval, a
+LoRA-adapted domain LLM, an autonomous ReAct agent that grows its own graph from what it
+reads, and a bespoke infinite-canvas interface the model works *on*. The taste findings
+close the loop, turning the stylist persona-aware and context-conditional and giving it a
+detector for looks that will divide an audience.
+
+Both halves make the same point. A frozen eye is blind to **relational meaning** and to
+**taste**; **scaffolding — a graph for structure, personas and context for taste — is
+what restores sight, without retraining the eye.**
+
+**Contributions.** (1) **FashionGraph**, a knowledge-graph-native multimodal fashion
+system whose visual mirror-node grounding recognises designers zero-shot at ~4.6× chance
+(§8). (2) A confound-controlled analysis showing a frozen fashion encoder carries a real
+but low-rank, largely tacit taste signal (§4–§5). (3) A released **context-conditional
+minimal-pair benchmark** and the demonstration that taste cannot be a scalar (§6). (4) A
+model of **taste as structured disagreement** — personalisation, personas, and a
+polarising-look detector (§7). Several results are reported as honest negatives.
 
 ---
 

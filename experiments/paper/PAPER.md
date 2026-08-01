@@ -312,6 +312,18 @@ encoder can see — real, but not the whole of taste.
 *Figure 7. Held-out R² decoding each AesRec dimension from frozen FashionSigLIP. Colour and
 visual harmony are strongly present; silhouette and wearability are not.*
 
+**Table 2.** What predicts human pairwise preference (Surrey, image-disjoint). The ladder
+spans §4–§5.
+
+| Model | Accuracy | Isolates |
+|---|---:|---|
+| Chance (majority class) | 0.537 | — |
+| VLM aesthetic dims (AesRec, 8) | 0.535 | explicit professional rubric |
+| Photo confounds only | 0.573 | production value |
+| Zero-shot style concepts (10) | 0.599 | nameable style directions |
+| **Frozen FashionSigLIP critic** | **0.684** | tacit taste subspace |
+| Human agreement (ceiling) | 0.732 | inter-annotator |
+
 ---
 
 ## 6. Taste is context-conditional — a scalar cannot be
@@ -353,6 +365,16 @@ honest boundary. We release both benchmarks.
 ![Fig 3](figures/fig3_context.png)
 *Figure 3. Context-conditional accuracy by axis, easy (opposite-pole) versus hard
 (near-neighbour). A per-image scalar is pinned at 0.500 by construction.*
+
+**Table 3.** Context-conditional accuracy (scalar-model control = 0.500 by construction).
+Easy uses opposite-pole wrong contexts; hard uses near neighbours.
+
+| Axis | Easy | Hard |
+|---|---:|---:|
+| formality | 0.924 | 0.633 |
+| occasion | 0.901 | — |
+| season | 0.790 | 0.649 |
+| **overall** | **0.880** | **0.639** |
 
 ---
 
@@ -416,6 +438,16 @@ diagonal is personal taste.*
 *Figure 6. A few latent personas recover much of the personalisation gain; the fourth adds
 little.*
 
+**Table 4.** Taste is personal and low-K (Surrey, image-disjoint held-out accuracy).
+
+| Model | Held-out accuracy |
+|---|---:|
+| cross-taste (someone else's) | 0.606 |
+| consensus (1 model) | 0.675 |
+| mixture, 3 personas | 0.719 |
+| mixture, 4 personas | 0.724 |
+| **personalised (10 models)** | **0.763** |
+
 ---
 
 ## 8. FashionGraph: the frozen eye in a system
@@ -441,6 +473,17 @@ top-3 ≈ 0.59, top-5 ≈ 0.65** against a 0.09 random baseline, i.e. roughly **
 with bootstrap confidence intervals on 326 held-out looks. It is the paper's one hard system
 number precisely because it is leakage-controlled and training-free; it establishes that the
 frozen encoder already carries strong, generalising fashion structure that a graph can read.
+
+**Table 1.** Cross-collection designer recognition (zero-training, image→image; entire
+collections held out; n = 326).
+
+| Metric | Result |
+|---|---:|
+| top-1 | 0.41 |
+| top-3 | 0.59 |
+| top-5 | 0.65 |
+| random baseline (top-1) | 0.09 |
+| **lift over random** | **~4.6×** |
 
 ### 8.2 The three-mode router and Fusion Context
 
@@ -504,11 +547,6 @@ and retrieval layers (KG-versus-RAG fact coverage, an LLM-judge preference, a fi
 are reported in the appendix and are, unlike the leakage-controlled 0.41 above, not claimed
 as rigorous evidence.
 
-**Tables.** Table 2 gives the ladder of what predicts preference (confounds 0.573, VLM dims
-0.535, zero-shot concepts 0.599, frozen critic 0.684, human ceiling 0.732); Table 3 gives
-the context-conditional results against the 0.500 scalar control (easy 0.880, hard 0.639);
-Table 4 gives the personalisation ladder (cross 0.606, consensus 0.675, three personas
-0.719, personalised 0.763).
 
 ---
 
@@ -589,6 +627,80 @@ already legible in the negatives — a confound-controlled minimal-pair benchmar
 runway photography, few-shot assignment of new users to the persona mixture, a supervised
 probe to name more of the tacit subspace, geometry-aware representations for the taste the
 encoder cannot currently see, and the generative head that closes the design loop.
+
+---
+
+## Appendix A. Internal system-harness metrics
+
+The numbers below evaluate the language and retrieval layers of FashionGraph (§8.2–§8.5).
+They come from **our own harnesses** — judges, prompts and coverage heuristics that we
+defined — and are reported here, separately from the paper's claims, as **internal
+development signals rather than independent evaluation**. Unlike the leakage-controlled
+designer-recognition result (Table 1, §8.1), they use no held-out adversarial protocol and
+should not be read as rigorous evidence.
+
+**Table A1.** Internal harness metrics (not independent evaluation).
+
+| Metric (own harness) | Result | How to read it |
+|---|---:|---|
+| KG-grounded vs RAG-only answers — verifiable, correctly-attributed fact coverage | +38% | more traceable facts when the graph leads retrieval |
+| Blind LLM-judge preference — KG-grounded vs ungrounded, position-debiased | ~63% | a model judge prefers grounded answers head-to-head |
+| Fashion-LLM LoRA fine-tune — blind A/B for tone & specificity vs base | ~68% | on-domain voice preferred over the base model |
+
+Each has a known weakness: fact-coverage depends on our extraction heuristic; the LLM judge
+inherits the biases of the judging model; and the fine-tune A/B is a small, self-run
+preference test. Promoting any of these into the main claims would require an independent
+protocol (human raters, a pre-registered metric, external baselines), which we flag as
+future work rather than assert here.
+
+---
+
+## References
+
+*Working bibliography — author lists, venues and page numbers to be verified against the
+primary sources before submission. arXiv identifiers are given where a formal citation is
+still to be finalised.*
+
+1. Bradley, R. A., & Terry, M. E. (1952). Rank analysis of incomplete block designs: I. The
+   method of paired comparisons. *Biometrika*, 39(3/4).
+2. Chia, P. J., et al. (2022). Contrastive language and vision learning of general fashion
+   concepts (**FashionCLIP**). *Scientific Reports* (2023).
+3. Gaur, U., & Mikolajczyk, K. (2014). Aesthetics based on fashion images (**Surrey
+   Aesthetics dataset**). *ICPR 2014*.
+4. Hasler, D., & Süsstrunk, S. (2003). Measuring colourfulness in natural images. *SPIE/IS&T
+   Electronic Imaging*.
+5. Kong, S., Shen, X., Lin, Z., Mech, R., & Fowlkes, C. (2016). Photo aesthetics ranking
+   network with attributes and content adaptation (**AADB**). *ECCV 2016*.
+6. Kumar, A., Raghunathan, A., Jones, R., Ma, T., & Liang, P. (2022). Fine-tuning can distort
+   pretrained features and underperform out-of-distribution. *ICLR 2022*.
+7. Marqo (2024). **Marqo-FashionSigLIP**: fashion-tuned SigLIP embeddings. Technical report.
+8. Murray, N., Marchesotti, L., & Perronnin, F. (2012). AVA: A large-scale database for
+   aesthetic visual analysis. *CVPR 2012*.
+9. Radford, A., et al. (2021). Learning transferable visual models from natural language
+   supervision (**CLIP**). *ICML 2021*.
+10. Ren, J., Shen, X., Lin, Z., Mech, R., & Foran, D. (2017). Personalized image aesthetics
+    (**FLICKR-AES**). *ICCV 2017*.
+11. Yang, L., et al. (2022). Personalized image aesthetics assessment with rich attributes
+    (**PARA**). *CVPR 2022*.
+12. Ye, W., Li, L., Li, M., Shen, Y., Wang, K., & Huang, J. X. (2026). **AesRec**: A dataset
+    for aesthetics-aligned clothing outfit recommendation. arXiv:2602.03416.
+13. Zhai, X., Mustafa, B., Kolesnikov, A., & Beyer, L. (2023). Sigmoid loss for language–image
+    pre-training (**SigLIP**). *ICCV 2023*.
+14. *Enriching a fashion knowledge graph from product textual descriptions* (**Farfetch**).
+    arXiv:2206.01087.
+15. **FashionKLIP**: Enhancing vision-language pre-training with a fashion multimodal
+    conceptual knowledge graph. *ACL 2023 (Industry)*.
+16. *Knowledge graphs meet multi-modal learning: A comprehensive survey* (**KG4MM ↔ MM4KG**).
+    arXiv:2402.05391.
+17. *MR-MKG*: Multimodal reasoning with a multimodal knowledge graph. arXiv:2406.02030.
+18. *MMGraphRAG*: multimodal graph-augmented retrieval. arXiv:2507.20804.
+19. *Annotation-free multimodal knowledge graph construction*. arXiv:2503.12972.
+20. Karpathy, A. (2024–2025). LLM Council: multi-advisor deliberation with anonymised peer
+    review (methodology).
+
+*(Positioning-only surveys — fashion computer-vision and recommender-system reviews — are
+catalogued in `SOURCES.md` and cited in the thesis version; the full dataset list, including
+those referenced but not central to results, is also there.)*
 
 ---
 

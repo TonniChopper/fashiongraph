@@ -1,11 +1,6 @@
 # The Frozen Eye
 ### A frozen fashion encoder is blind to relational meaning and to taste — a knowledge-graph system that restores the first, and a confound-controlled study that dissects the second
 
-**Paper draft (~8 pages, expanded).** Taste-first structure per the council verdict
-(`PAPER_OUTLINE.md`); the fuller thesis version is `THESIS_DRAFT.md`. Every number in
-§4–§8 is produced by a script in `experiments/` with results in
-`experiments/out/*_results.json`; figures by `make_figures.py`; sources in `SOURCES.md`.
-
 ---
 
 ## Abstract
@@ -454,8 +449,11 @@ little.*
 
 The taste study shows what a frozen encoder lacks aesthetically and how external structure
 supplies it. FashionGraph applies the same principle to the *relational* blindness of the
-same encoder, and packages it as a working creative-director system. We describe the five
-components in turn.
+same encoder, and packages it as a working creative-director system. We are careful to
+separate two things a reviewer should not conflate: a **single measured, leakage-controlled
+result** (§8.1, the paper's one hard system number), and the **engineering scaffolding**
+that surrounds it (§8.2), which we describe for completeness but do **not** advance as a
+scientific claim.
 
 ### 8.1 Mirror-node grounding
 
@@ -485,67 +483,33 @@ collections held out; n = 326).
 | random baseline (top-1) | 0.09 |
 | **lift over random** | **~4.6×** |
 
-### 8.2 The three-mode router and Fusion Context
+### 8.2 The surrounding system (engineering, not a scientific claim)
 
-FashionGraph is an agent-with-tools rather than a fixed pipeline. An LLM **router**
-classifies each request (analyze / design / pattern / bootstrap / style / full-cycle) and
-activates only the capabilities it needs, which are shared across three modes: **Personal
-Stylist** (look review, lineage grounding, styling, look- and mood-boards), **Brand
-Bootstrapper** (a guided interview yielding Brand DNA, positioning and a first-collection
-direction), and **B2B Intelligence** (trend analysis, Brand-DNA extraction, collection and
-pattern direction). Every capability reasons over a shared **Fusion Context** that fuses
-**KG facts first** — precise, relational, traceable — then RAG passages, then session
-memory, and a single **Output Contract** object selects depth (surface / detailed / expert)
-crossed with format (chat / report / canvas). Because each heavy component is optional, the
-system degrades gracefully: with the graph absent it still answers, only with less
-grounding.
+The grounding of §8.1 sits inside a working system, which we summarise here as engineering
+context rather than as evaluated contributions. FashionGraph is an agent-with-tools: an LLM
+**router** activates only the capabilities a request needs across three modes (personal
+stylist, indie brand bootstrapper, B2B trend intelligence), and each reasons over a shared
+**Fusion Context** that fuses knowledge-graph facts first, then retrieval passages, then
+memory, under an **Output Contract** that selects depth and format; every heavy component is
+optional, so the system degrades gracefully. An autonomous **ReAct** agent decides
+mid-reasoning between the graph and live web search and, after answering, folds what it read
+back into itself — chunking, triple extraction and RAG indexing through one ingestion
+pipeline — so the assistant grows rather than staying frozen at deployment. A LoRA adapter
+(Qwen2.5-3B, MLX) trained on a ~775k-word domain corpus and ~3,070 graph-manufactured
+instruction pairs supplies an on-domain *voice*, with facts kept in retrieval and the graph
+at inference so fluency improves without factual drift. The interface, *Atelier*, is a
+bespoke infinite canvas the model works *on*, rendering answers as typed, selectable
+tearsheets with on-canvas sketching, upload-and-review and single-call outfit composition.
+None of these components is claimed as a scientific result; their internal harness numbers
+(KG-versus-RAG fact coverage, an LLM-judge preference, a fine-tune A/B) are in Appendix A,
+explicitly labelled as non-independent development signals rather than evidence.
 
-### 8.3 The self-growing ReAct agent
-
-The graph and the retrieval index are static snapshots; an autonomous **ReAct** agent makes
-the system live. Mid-reasoning the model decides whether it needs the knowledge graph, for
-established relational facts, or a live web search, for anything current or unknown, in a
-bounded Thought → Action → Observation loop with inline source citations, backend-agnostic
-across local and API models. Crucially, after answering, the agent folds what it read back
-into itself: page text is chunked, **extracted into KG triples**, and **indexed into RAG**
-through the same ingestion pipeline used for books and encyclopaedic text, so the assistant
-becomes measurably better-grounded with use rather than remaining frozen at deployment.
-
-### 8.4 The Atelier infinite-canvas interface
-
-FashionGraph is not a chat box. Its interface, *Atelier*, is a bespoke **infinite canvas**
-the model works *on*, with a conversational rail alongside. Grounded in a design study whose
-verdict was that *selection is the input and chat the escape hatch, never a blank canvas*,
-the canvas seeds mode-tuned starter cards and renders every answer as a **typed, selectable
-tearsheet** — styling with real colour swatches, a trend card with a scored gauge, a lineage
-card drawn from the graph's own relations, brand DNA, a look review. The user can drop text
-notes, sketch a silhouette for the model to analyse, and upload or drag in photos that render
-and auto-review; connect objects with lines and **compose a group of garments into one
-outfit in a single vision call**; refine any card in place with an instruction; and rely on
-full persistence of the board across sessions.
-
-### 8.5 The LoRA-adapted domain LLM and retrieval
-
-The language layer is a provider-agnostic `chat()` seam over local (Ollama / MLX) or API
-backends. To give the stylist an on-domain voice we assembled a **~775k-word** corpus
-(fashion-history and theory books, OCR-recovered museum catalogues, criticism, a
-fashion-blog set) and **3,070 instruction pairs manufactured from the knowledge graph
-itself** — triples turned into question–answer pairs, multi-hop paths into "how are X and Y
-connected" items, the fabric ontology into material questions — a deterministic,
-hallucination-free construction. A LoRA adapter (Qwen2.5-3B, MLX on Apple Silicon) roughly
-halved validation loss on held-out styling prompts and is served through the existing seam
-with no upstream change. The adaptation is explicitly a *voice and behaviour* layer, not a
-fact store: facts remain in RAG and the graph at inference, retrieved with reciprocal-rank
-fusion and fused under the KG-first Fusion Context, so the model's fluency improves without
-its factual grounding drifting.
-
-**Feedback from the taste study.** The §7 findings are not decorative for the system: they
-prescribe that the stylist's "sense of a stronger look" be a *frozen-feature,
-context-conditional, persona-aware* head rather than a scalar beauty score, and they add the
-polarising-look detector as a first-class output. Internal harness numbers for the language
-and retrieval layers (KG-versus-RAG fact coverage, an LLM-judge preference, a fine-tune A/B)
-are reported in the appendix and are, unlike the leakage-controlled 0.41 above, not claimed
-as rigorous evidence.
+The taste study is not decorative for this system. Its §7 findings prescribe that the
+stylist's "sense of a stronger look" be a *frozen-feature, context-conditional,
+persona-aware* head rather than a scalar beauty score, and they add the polarising-look
+detector — flagging looks that will divide an audience — as a first-class output. This is
+the one place the engineering and the science meet, and it runs from the science to the
+system, not the other way around.
 
 
 ---
@@ -614,25 +578,50 @@ points at a different future architecture, which is the most useful thing a nega
 
 ## 10. Conclusion
 
-A frozen fashion encoder is blind in two ways, and both are repaired the same way. It cannot
-say what a look *means* relationally — whose it is, what it belongs with — and a knowledge
-graph with visual mirror nodes restores that, reading designer lineage at ~4.6× chance
-without a step of training. And it does not hold *taste* as the field assumes: not a scalar,
-but a low-rank, largely tacit, context-conditional signal that is structured by
-disagreement between people, recoverable as a small mixture of personas, and honest about
-what it cannot see — cut and proportion most of all. The unifying lesson is that a
-pretrained perceiver is improved less by retraining its eye than by giving it the right
-scaffolding: a graph for structure, and a context and a person for taste. Future work is
-already legible in the negatives — a confound-controlled minimal-pair benchmark on real
-runway photography, few-shot assignment of new users to the persona mixture, a supervised
-probe to name more of the tacit subspace, geometry-aware representations for the taste the
-encoder cannot currently see, and the generative head that closes the design loop.
+The two blindnesses of a frozen fashion encoder — to relational meaning and to taste — are
+one problem seen twice, and they yield to the same treatment. Our contribution is less a
+model than a *reframing with evidence*: aesthetic preference is not a scalar an encoder
+regresses but a low-rank, tacit, context-conditional signal that is structured by
+disagreement, and the field's habit of averaging annotators into a single score optimises a
+target no individual actually holds. We therefore close with a concrete call. Work on
+aesthetic preference should adopt three defaults — a **confound floor**, an **honest
+human-agreement ceiling**, and **context-conditional, disagreement-aware** evaluation — in
+place of a single number benchmarked against a pooled mean; and we release our minimal-pair
+benchmark to make the latter two cheap to adopt. The negatives mark the road that remains:
+geometry-aware representations for the cut-and-proportion taste a global encoder cannot see,
+few-shot assignment of new users to the persona mixture, and a confound-controlled
+minimal-pair benchmark on real runway photography, where production value co-varies with
+perceived quality far more strongly than in the controlled setting studied here.
+
+---
+
+## 11. Ethics and broader impact
+
+The work uses two data sources with distinct obligations. The Surrey judgments come from an
+anonymised research panel and carry no personal identifiers; although we model taste *per
+annotator*, the annotators are latent indices and the **personas** we recover are
+statistical clusters of preference, **not** demographic groups — we neither infer nor use
+protected attributes, and a deployed system must not treat a taste persona as a proxy for
+identity, gender or culture. Runway imagery and the fashion-book corpus are used under
+research terms and are not redistributed.
+
+Two risks deserve naming. First, **bias**: taste learned from any panel encodes that panel's
+cultural moment — Surrey's is Western and dates from 2014 — so a personalised stylist risks
+amplifying a narrow aesthetic and marginalising looks outside it. The disagreement-aware
+framing is a partial mitigation, since it surfaces plurality rather than collapsing it into a
+mean, but it is not a cure, and any deployment should audit whose taste a persona encodes.
+Second, **homogenisation and autonomy**: systems that optimise a single notion of "good" can
+flatten taste over time, and the polarising-look detector, useful as it is, could be misused
+to suppress divisive-but-original design. We frame these as tools that *expose* disagreement
+to a human rather than decide for one; personalisation, if deployed, should be transparent,
+opt-in, and built on a user's own expressed preferences rather than inferred sensitive
+attributes.
 
 ---
 
 ## Appendix A. Internal system-harness metrics
 
-The numbers below evaluate the language and retrieval layers of FashionGraph (§8.2–§8.5).
+The numbers below evaluate the language and retrieval layers of FashionGraph (§8.2).
 They come from **our own harnesses** — judges, prompts and coverage heuristics that we
 defined — and are reported here, separately from the paper's claims, as **internal
 development signals rather than independent evaluation**. Unlike the leakage-controlled
@@ -683,7 +672,7 @@ still to be finalised.*
 11. Yang, L., et al. (2022). Personalized image aesthetics assessment with rich attributes
     (**PARA**). *CVPR 2022*.
 12. Ye, W., Li, L., Li, M., Shen, Y., Wang, K., & Huang, J. X. (2026). **AesRec**: A dataset
-    for aesthetics-aligned clothing outfit recommendation. arXiv:2602.03416.
+    for aesthetics-aligned clothing outfit recommendation. arXiv:2602.03416 (February 2026).
 13. Zhai, X., Mustafa, B., Kolesnikov, A., & Beyer, L. (2023). Sigmoid loss for language–image
     pre-training (**SigLIP**). *ICCV 2023*.
 14. *Enriching a fashion knowledge graph from product textual descriptions* (**Farfetch**).
@@ -704,6 +693,8 @@ those referenced but not central to results, is also there.)*
 
 ---
 
-*Reproducibility.* All §4–§8 numbers are emitted by scripts in `experiments/` into
-`experiments/out/*_results.json`; figures by `make_figures.py`; the full bibliography and
-list of artifacts is in `SOURCES.md`; the structure and editing plan in `PAPER_OUTLINE.md`.
+*Reproducibility.* Code for every experiment, the data-processing pipeline, and the released
+context-conditional minimal-pair benchmark will be made available at the project repository,
+`https://github.com/TonniChopper/fashiongraph`. The Surrey dataset is obtainable from its
+original authors; the Vogue runway imagery and fashion-book corpus are research-only and are
+not redistributed.

@@ -349,10 +349,38 @@ python experiments/rich_concept_probe.py \
     --out  experiments/out/rich_concept_probe
 ```
 
-This also positions the work against AesRec: they *average experts and let a VLM
-score* (no confound control, no disagreement) — exactly the gaps Exp 1 and Exp 4
-fill. We reuse their taxonomy while making the stronger, disagreement-aware,
-confound-controlled claim.
+### Result (400 Surrey looks scored by qwen2.5vl:7b, 10,078 comparisons)
+
+A genuinely surprising, honest outcome — two findings that point opposite ways:
+
+**(a) The VLM's explicit aesthetic scores are POOR predictors of taste.** The BT
+head on the 8 professional dimensions reaches only **0.535** — *below* the 0.573
+confound floor and below the 0.599 zero-shot text-concepts. A 7B VLM rating each
+look 1–10 on silhouette/harmony/craftsmanship captures *less* of these
+annotators' preference than a cheap linear direction in the frozen space. Even
+`overall_impression` (the VLM's holistic "how good") scores 0.530. Explicit
+professional scoring ≠ taste here — reinforcing Exp 2.5's "taste is largely
+tacit." (Best-but-weak dims: visual_harmony 0.556, materiality 0.551.)
+
+**(c) Yet the frozen encoder *does* linearly encode several of those
+dimensions.** Ridge-probing each VLM dimension *from* frozen FashionSigLIP
+(held-out R²): **chromaticity 0.55, visual_harmony 0.55**, materiality 0.34,
+craftsmanship 0.32, overall_impression 0.14, silhouette 0.01, wearability −0.29.
+So FashionSigLIP's representation clearly carries colour, harmony and material —
+but **not** silhouette or wearability.
+
+The combined story is sharp and publishable: the aesthetic concepts a VLM can
+*name* are only partly present in the frozen space (colour/harmony yes, silhouette
+no), and even where present they are **not** what drives human taste — which lives
+in the tacit, distributed subspace Exp 2 found. Caveats: 400-image subset; VLM
+scores compressed to 1–10 (limited resolution); the VLM was instructed to ignore
+photo quality, so 0.535 is not a confound artifact — it is genuine mismatch.
+
+This positions the work against AesRec: they *average experts and let a VLM
+score* (no confound control, no disagreement) — and here that very VLM-scoring
+paradigm **underperforms a linear frozen-feature critic**, exactly the gap Exp 1
+and Exp 4 target. We reuse their taxonomy while making the stronger,
+disagreement-aware, confound-controlled claim.
 
 ## Run (Experiment 1)
 

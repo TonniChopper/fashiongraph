@@ -1,0 +1,63 @@
+{
+  "confound_floor": 0.573,
+  "zeroshot_concepts": 0.599,
+  "frozen_full": 0.684,
+  "human_ceiling": 0.732,
+  "dims_head_accuracy": 0.5349462365591398,
+  "fraction_frozen_explained": -0.3428266976654069,
+  "per_dimension": {
+    "silhouette": {
+      "acc": 0.521505376344086,
+      "weight": -0.030055386400940527
+    },
+    "chromaticity": {
+      "acc": 0.5161290322580645,
+      "weight": 0.12586918714284884
+    },
+    "materiality": {
+      "acc": 0.5510752688172043,
+      "weight": 0.08781263430434243
+    },
+    "craftsmanship": {
+      "acc": 0.5295698924731183,
+      "weight": 0.03368714736122416
+    },
+    "wearability": {
+      "acc": 0.5026881720430108,
+      "weight": -0.01103393485507233
+    },
+    "stylistic_synergy": {
+      "acc": 0.5376344086021505,
+      "weight": 0.008929347666258653
+    },
+    "visual_harmony": {
+      "acc": 0.5564516129032258,
+      "weight": -0.046826908819932477
+    },
+    "overall_impression": {
+      "acc": 0.5295698924731183,
+      "weight": 0.12294229198356596
+    }
+  },
+  "dimension_r2_from_frozen": {
+    "silhouette": 0.010046746905453818,
+    "chromaticity": 0.5473533160024675,
+    "materiality": 0.33641179309963576,
+    "craftsmanship": 0.31791626334322,
+    "wearability": -0.2852914186794637,
+    "stylistic_synergy": 0.06188058686794884,
+    "visual_harmony": 0.5447126907445426,
+    "overall_impression": 0.1403445388430432
+  },
+  "n_images_scored": 400,
+  "dims": [
+    "silhouette",
+    "chromaticity",
+    "materiality",
+    "craftsmanship",
+    "wearability",
+    "stylistic_synergy",
+    "visual_harmony",
+    "overall_impression"
+  ]
+}

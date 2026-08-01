@@ -16,9 +16,12 @@ awk '
 REF=""
 [ -f reference.docx ] && REF="--reference-doc=reference.docx"
 
+# --columns=30 forces pandoc to emit explicit table column widths; without it
+# pipe tables get 0-width "autofit" columns that LibreOffice collapses into col 1.
 pandoc .paper_nomermaid.md \
   -o PAPER.docx \
   --toc --toc-depth=2 \
+  --columns=30 \
   --resource-path=. \
   $REF \
   -V geometry:margin=1in

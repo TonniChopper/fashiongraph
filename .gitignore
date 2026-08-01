@@ -37,4 +37,6 @@ PHASE5_PLAN.md
 graphify-out/
 adapters/
 frontend/dist
-frontend/node_modules
+frontend/node_modulesexperiments/paper/PAPER.pdf
+experiments/paper/pg-*.jpg
+experiments/paper/.paper_nomermaid.md

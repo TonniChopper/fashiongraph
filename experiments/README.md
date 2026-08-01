@@ -314,6 +314,45 @@ This reframes the whole problem: not "score the outfit" but "whose taste, and
 how contested" — publishable as *modeling fashion taste as structured
 disagreement.*
 
+## Experiment 6 — mixture of tastes (taste personas) — RESULT
+
+Sequel to Exp 4. Full personalisation (0.763) beats consensus (0.675) but needs
+one model per person. The council's most original proposal (Response A) was a
+*mixture* of a few latent taste **personas**. `taste_mixture.py` clusters the 10
+per-annotator taste vectors into K personas (spherical k-means), fits one persona
+vector per cluster on its members' pooled votes, routes each annotator to their
+persona, and evaluates held-out.
+
+| model | held-out acc | gap to personalised closed |
+|---|---|---|
+| consensus (1 model) | 0.675 | — |
+| **mixture, 3 personas** | **0.719** | ~49% |
+| mixture, 4 personas | 0.724 | ~55% |
+| personalised (10 models) | 0.763 | 100% |
+
+**Taste is low-K structured:** 3 latent personas recover about half the
+personalisation gain over consensus using 3 models instead of 10 (K=4 barely
+adds, so 3 is the honest elbow). The clusters are stable with Exp 4's geometry —
+the most-similar pair there (#1/#2) lands in one persona; the orthogonal outlier
+(#5) heads an idiosyncratic persona.
+
+**Personas are partly interpretable** (correlating each persona's utility with the
+AesRec VLM dims): personas 1–3 are a *harmony / polish* mainstream — persona 1
+(#1,#2,#6) likes visual_harmony (+0.30), overall_impression (+0.30),
+craftsmanship (+0.22); personas 2,3 similar with different emphasis — while
+persona 0 (#5,#8) is *idiosyncratic*, weakly/negatively correlated with every
+nameable dimension. So there is a mainstream taste type and a minority whose taste
+doesn't map to conventional aesthetics — exactly the structure a scalar scorer
+erases. (Caveats: 10 annotators, small clusters; personas train on more pooled
+data than single annotators; dim correlations are weak/from 400 VLM-scored looks.)
+
+```bash
+python experiments/taste_mixture.py \
+    --emb  data/embeddings/surrey_fashionsiglip.npz \
+    --dims data/embeddings/surrey_aes_dims_400.json \
+    --out  experiments/out/taste_mixture          # numpy only
+```
+
 ## Experiment 5 — rich concept probe on the AesRec professional taxonomy
 
 Exp 2.5's zero-shot text concepts explained only ~24% of the frozen taste

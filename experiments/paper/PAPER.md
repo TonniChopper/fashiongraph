@@ -302,10 +302,13 @@ scalars a language model narrates.
 **What the encoder does and does not encode.** The rubric's failure is not the whole story.
 We ask, separately, whether each of the eight dimensions is even *present* in the frozen
 features by ridge-regressing the VLM's per-dimension scores onto the embeddings and reading
-held-out R². The answer is sharply uneven (Fig. 7): **chromaticity (0.55)** and **visual
-harmony (0.55)** are strongly linearly decodable, materiality (0.34) and craftsmanship
-(0.32) moderately, but **silhouette (0.01)** and **wearability (−0.29)** are essentially
-absent. FashionSigLIP was trained by contrastive image–text retrieval, whose captions are
+held-out R², reported over 20-fold cross-validation to keep the small values honest. The
+answer is sharply uneven (Fig. 7): **visual harmony (0.51 ± 0.07)** and **chromaticity
+(0.40 ± 0.11)** are robustly decodable, craftsmanship (0.34) and materiality (0.25)
+moderately, but **silhouette (0.11 ± 0.27)** and **wearability (0.09 ± 0.19)** are **≈ 0** —
+their means are no larger than their spread, so neither is reliably decodable, and both turn
+negative as probe capacity grows. FashionSigLIP was trained by contrastive image–text
+retrieval, whose captions are
 dominated by colour, material and category words; it therefore encodes global appearance
 statistics — colour, texture, overall palette — but *not* three-dimensional garment
 structure, cut, fit or proportion, which require geometric and pose reasoning that
@@ -320,8 +323,9 @@ is, correspondingly, the colour-and-harmony-flavoured slice the encoder can see:
 but partial account of taste.
 
 ![Fig 7](figures/fig7_dimension_r2.png)
-*Figure 7. Held-out R² decoding each AesRec dimension from frozen FashionSigLIP. Colour and
-visual harmony are strongly present; silhouette and wearability are not.*
+*Figure 7. Held-out R² decoding each AesRec dimension from frozen FashionSigLIP (PCA-64,
+20-fold cross-validation, mean ± std). Colour and visual harmony are robustly present;
+silhouette and wearability sit at ≈ 0.*
 
 **Table 2.** What predicts human pairwise preference (Surrey, image-disjoint). The ladder
 spans §4–§5.

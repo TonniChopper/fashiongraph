@@ -178,20 +178,21 @@ def fig_mixture():
 
 
 def fig_dim_r2():
-    rc = load("rich_concept_probe_results.json")
-    r2 = rc["dimension_r2_from_frozen"]
-    items = sorted(r2.items(), key=lambda kv: kv[1])
-    names = [k for k, _ in items]; vals = [v for _, v in items]
-    cols = [SCARLET if v > 0.3 else (GREY if v > 0 else "#c9c9c9") for v in vals]
+    cv = load("dim_r2_cv.json")["r2"]
+    items = sorted(cv.items(), key=lambda kv: kv[1]["mean"])
+    names = [k for k, _ in items]
+    means = [v["mean"] for _, v in items]
+    stds = [v["std"] for _, v in items]
+    cols = [SCARLET if m > 0.3 else GREY for m in means]
     fig, ax = plt.subplots(figsize=(6.8, 3.8))
     y = np.arange(len(names))
-    ax.barh(y, vals, color=cols, height=0.62)
-    for yi, v in zip(y, vals):
-        ax.text(v + (0.01 if v >= 0 else -0.01), yi, f"{v:+.2f}",
-                va="center", ha="left" if v >= 0 else "right", fontsize=9)
+    ax.barh(y, means, xerr=stds, color=cols, height=0.62,
+            error_kw=dict(ecolor="#555", capsize=3, lw=1))
+    for yi, m in zip(y, means):
+        ax.text(m + 0.02, yi, f"{m:+.2f}", va="center", fontsize=9)
     ax.axvline(0, color=INK, lw=0.8)
     ax.set_yticks(y); ax.set_yticklabels(names)
-    ax.set_xlabel("held-out $R^2$ decoding the dimension from frozen features")
+    ax.set_xlabel("held-out $R^2$ from frozen features (PCA-64, 20-fold CV, mean ± std)")
     ax.set_title("Which aesthetic concepts live in the frozen space",
                  loc="left", fontweight="bold")
     save(fig, "fig7_dimension_r2")

@@ -444,6 +444,17 @@ craftsmanship) alongside an *idiosyncratic minority* whose taste correlates with
 dimension at all. Fashion taste is therefore **low-dimensional in personas** — a structure
 a deployable stylist can exploit directly.
 
+**Few-shot persona assignment.** Deploying persona-aware taste means placing a new user
+among the personas from few labels. Leaving each annotator out in turn, we infer a convex
+mixture over the K=3 personas (fit on the other nine) from k of the held-out annotator's
+judgments — a softmax-parameterised Bradley-Terry fit on k support pairs, the FSPO recipe
+[23] restricted to a blend of learned personas — and evaluate on their remaining pairs. At
+k=40 the mixture reaches 0.667 against a 0.652 consensus baseline (≈13% of the gap to full
+personalisation) and far outperforms a direct 128-dimensional few-shot fit (0.578), which
+overfits so few labels. The three-parameter blend is identifiable from roughly twenty
+preferences where a full taste head is not; below k≈20 it merely matches consensus — a
+modest but real handle on cold-start personalisation [26].
+
 ![Fig 4](figures/fig4_personas.png)
 *Figure 4. Own taste (0.763) > pooled consensus (0.675) > someone else's taste (0.606);
 the dashed line is human agreement.*
@@ -596,6 +607,15 @@ represent garment geometry, so a whole register of taste — cut, fit, proportio
 reach until representations carry structure the way they already carry colour. Each negative
 points at a different future architecture, which is the most useful thing a negative can do.
 
+**Directions from the negatives.** Each one names a concrete next step. A pose- or
+body-shape-aware embedding [22] could recover the silhouette register the frozen encoder
+misses (§5); data-driven concept axes mined from a large critique corpus such as RPCD [24]
+would test whether grounded vocabulary explains more of the frozen signal than our ten
+hand-picked axes; and re-running the confound floor on a general-aesthetics benchmark such as
+TAD66K [25] bounds how domain-specific the result is — in a preliminary check there, the same
+low-level confounds explain general-photo aesthetic scores about as weakly as they explain
+fashion preference, so the low floor is not an artefact of crude features.
+
 ---
 
 ## 10. Conclusion
@@ -711,6 +731,11 @@ and colleagues who reviewed drafts.)*
 19. *Annotation-free multimodal knowledge graph construction*. arXiv:2503.12972.
 20. *Do Multimodal Large Language Models Have Good Taste?* PACLIC 2025.
 21. *ViBA-Net: Visual Body-shape-Aware Network for Fashion Compatibility.* WACV 2024.
+22. *Towards a 3D, Visual, Semantic-aware Human Pose embedding.* ECCV 2024.
+23. *FSPO: Few-Shot Preference Optimization.* 2025.
+24. *RPCD: Reddit Photo Critique Dataset* (~74k images, ~220k critique comments).
+25. He, S., et al. (2022). *TAD66K: Theme-and-Aesthetics dataset.*
+26. *Personalized Adaptive Meta-Learning for Cold-start Recommendation.* AAAI 2021.
 
 ---
 

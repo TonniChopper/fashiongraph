@@ -1,6 +1,10 @@
 # The Frozen Eye
 ### A frozen fashion encoder is blind to relational meaning and to taste — a knowledge-graph system that restores the first, and a confound-controlled study that dissects the second
 
+**Andrii Kozlov**\
+Leibniz Universität Hannover\
+Correspondence: `first.last@stud.uni-hannover.de` *(placeholder — set before submission)*
+
 ---
 
 ## Abstract
@@ -63,17 +67,15 @@ picture:
    reaches 0.684, but named style concepts and an explicit professional VLM rubric capture
    little of it — the rubric does *worse* than the confounds.
 3. **Taste is context-conditional.** On minimal pairs that change only the occasion, a
-   per-image scalar is *provably* at 0.5 while the encoder reaches 0.88 — taste is not a
-   number attached to an image.
+   per-image scalar is *provably* pinned at 0.5 while the encoder reaches 0.88.
 4. **Taste is structured disagreement.** The 10 annotators agree only ~61% with each
    other; treating that as structure rather than noise, individual taste is learnable
    (personalisation beats consensus), low-dimensional in a few **personas**, and even
    *controversy* — which looks will split a panel — is predictable.
 
-These are not four disconnected results. They are the shape of what a frozen encoder
-*cannot* do alone in one dimension — the aesthetic one — and the fix is external
-structure, not more training: a **context** to be right for, a **person** to have taste
-for.
+The four findings share a shape. They mark what a frozen encoder *cannot* do alone in one
+dimension — the aesthetic one — and in each case the remedy is external structure rather
+than further training: a **context** to be right for, a **person** to have taste for.
 
 The frozen eye is blind in a second dimension too, and this is where the study meets a
 built system. A FashionSigLIP encoder can tell a beige coat from a black one flawlessly,
@@ -228,11 +230,11 @@ directions are, for this task, noise the linear model overfits. This low-rank st
 what later lets a handful of personas (§7) and a small set of concept axes (§5) engage the
 signal at all.
 
-Finally, the frozen protocol is not merely convenient. We attempted to fine-tune the
-encoder for taste and it failed in the manner Kumar et al. (2022) predict — the adapted
+The frozen protocol is principled, not merely convenient. We attempted to fine-tune the
+encoder for taste, and it failed in the manner Kumar et al. (2022) predict: the adapted
 model collapsed on held-out collections while improving on the training distribution. We
-therefore report this as an **honest negative** and keep the encoder frozen: the taste that
-follows is taste the pretrained model already had, not taste an adapter memorised.
+report this as an **honest negative** and keep the encoder frozen, so that every taste
+result below reflects the pretrained representation itself.
 
 ![Fig 1](figures/fig1_ladder.png)
 *Figure 1. What predicts human preference (image-disjoint). Low-level confounds and an
@@ -247,8 +249,8 @@ full 768-d (0.589), so removing dimensions helps.*
 
 ## 5. What is legible? Taste is largely tacit
 
-A frozen encoder holds taste; can we *name* it? We probe the 0.684 signal two ways, both
-on the same image-disjoint split.
+Having established that the frozen encoder holds taste, we ask what that taste is made of,
+probing the 0.684 signal two ways on the same image-disjoint split.
 
 **Zero-shot style concepts.** Because FashionSigLIP shares an image–text space, a named
 style is simply a direction: for each of ten bipolar concepts (minimal↔ornate,
@@ -258,8 +260,7 @@ A Bradley-Terry head on these ten interpretable coordinates reaches **0.599** �
 confound floor, but explaining only about **24%** of the frozen signal above that floor.
 Each single concept is weak (the best, tailored-versus-shapeless, reaches 0.564), and the
 directions the model prefers are sensible for 2014-era looks: more tailored, more classic,
-better proportioned, and — revealingly — *more ornate over stark minimal*. Ten words
-recover a quarter of the taste.
+better proportioned, and — revealingly — *more ornate over stark minimal*.
 
 **A professional VLM rubric.** We then replace hand-picked concepts with AesRec's eight
 outfit dimensions (silhouette, chromaticity, materiality, craftsmanship, wearability,
@@ -271,8 +272,8 @@ holistic `overall_impression` scores 0.530. An explicit rubric, produced by a ca
 vision-language model, is a **worse** taste predictor than a cheap linear direction in the
 frozen space.
 
-Why should an explicit rubric underperform? Three mechanisms are plausible, and they have
-architectural consequences. First, **quantisation**: compressing a look to eight integers
+The rubric's underperformance has three plausible mechanisms, each with architectural
+consequences. First, **quantisation**: compressing a look to eight integers
 in 1–10 discards the fine, continuous differences that pairwise taste is made of — two
 looks a stylist ranks confidently may receive identical rounded scores, so the head sees
 ties where humans see a winner. Second, **prior mismatch**: a general VLM applies an
@@ -301,7 +302,7 @@ lesson is architectural: taste that turns on cut and proportion — much of what
 means by taste — is not reachable from a global CLIP-style embedding at all, and future
 work will need part-based, geometry- or pose-aware representations to reach it. The taste
 we *do* measure at 0.684 is, correspondingly, the colour-and-harmony-flavoured slice the
-encoder can see — real, but not the whole of taste.
+encoder can see: a genuine but partial account of taste.
 
 ![Fig 7](figures/fig7_dimension_r2.png)
 *Figure 7. Held-out R² decoding each AesRec dimension from frozen FashionSigLIP. Colour and
@@ -343,19 +344,23 @@ overall (Fig. 3, Table 3), and the per-axis split is itself informative: formali
 and occasion (0.901) beat season (0.790), because visual formality cues — tailoring versus
 sportswear — are strong, whereas weather-appropriateness must be *inferred* from a single
 garment. Every point above 0.500 is context sensitivity a scalar model is *mathematically
-incapable* of. Taste is not a number attached to an image.
+incapable* of.
 
 Rung one is, however, partly *recognition* — the wrong context is the opposite pole (a gym
 versus an opera), a contrast a garment recogniser passes without any fine judgment. We
 therefore build a **hard** variant in which the wrong context is a near neighbour on an
 ordered scale: a beach day against a *warm spring* afternoon, a formal wedding against a
 *smart-casual dinner*, an intense gym session against a *casual brunch*. Here accuracy
-falls to **0.639** (formality 0.633, season 0.649) and the mean compatibility margin
-shrinks with it. The drop is the finding, not a disappointment: it quantifies exactly how
-much of the easy 0.880 was coarse recognition and how much is genuine fine-grained
-appropriateness. That a real signal *survives* the near-neighbour test — 0.639 sits well
-above the 0.500 a scalar is nailed to — is the positive result; that it drops so far is the
-honest boundary. We release both benchmarks.
+falls to **0.639** and the mean compatibility margin shrinks with it. The hard variant is
+built for the formality and season axes only (0.633 and 0.649): the occasion (ethnic-wear)
+pairs have no well-defined near-neighbour on the catalogue's `usage` labels, so we omit them
+from the hard set — its **overall** 0.639 is pooled directly over the formality and season
+pairs (total correct over total pairs), not averaged across all three axes, which is why the
+occasion cell in Table 3 is empty. The drop is itself the finding: it quantifies how much of
+the easy 0.880 was coarse recognition and how much is genuine fine-grained appropriateness.
+That a real signal *survives* the near-neighbour test — 0.639 sits well above the 0.500 a
+scalar is nailed to — is the positive result; that it drops so far is the honest boundary.
+We release both benchmarks.
 
 ![Fig 3](figures/fig3_context.png)
 *Figure 3. Context-conditional accuracy by axis, easy (opposite-pole) versus hard
@@ -417,9 +422,8 @@ above (the aligned pair #1/#2 shares a persona; the orthogonal #5 heads its own)
 interpretable: correlating each persona's utility with the AesRec dimensions reveals a
 *harmony-and-polish mainstream* (persona one favours visual harmony, overall impression and
 craftsmanship) alongside an *idiosyncratic minority* whose taste correlates with no named
-dimension at all. Fashion taste is thus neither universal nor hopelessly individual; it is
-**low-dimensional in personas**, which is exactly the structure a deployable stylist can
-exploit.
+dimension at all. Fashion taste is therefore **low-dimensional in personas** — a structure
+a deployable stylist can exploit directly.
 
 ![Fig 4](figures/fig4_personas.png)
 *Figure 4. Own taste (0.763) > pooled consensus (0.675) > someone else's taste (0.606);
@@ -508,8 +512,7 @@ The taste study is not decorative for this system. Its §7 findings prescribe th
 stylist's "sense of a stronger look" be a *frozen-feature, context-conditional,
 persona-aware* head rather than a scalar beauty score, and they add the polarising-look
 detector — flagging looks that will divide an audience — as a first-class output. This is
-the one place the engineering and the science meet, and it runs from the science to the
-system, not the other way around.
+the one place the engineering and the science meet, with the science informing the system.
 
 
 ---
@@ -644,11 +647,14 @@ future work rather than assert here.
 
 ---
 
-## References
+## Acknowledgments
 
-*Working bibliography — author lists, venues and page numbers to be verified against the
-primary sources before submission. arXiv identifiers are given where a formal citation is
-still to be finalised.*
+*(Placeholder — to be completed before submission: advisor(s), funding, compute resources,
+and colleagues who reviewed drafts.)*
+
+---
+
+## References
 
 1. Bradley, R. A., & Terry, M. E. (1952). Rank analysis of incomplete block designs: I. The
    method of paired comparisons. *Biometrika*, 39(3/4).
@@ -684,12 +690,6 @@ still to be finalised.*
 17. *MR-MKG*: Multimodal reasoning with a multimodal knowledge graph. arXiv:2406.02030.
 18. *MMGraphRAG*: multimodal graph-augmented retrieval. arXiv:2507.20804.
 19. *Annotation-free multimodal knowledge graph construction*. arXiv:2503.12972.
-20. Karpathy, A. (2024–2025). LLM Council: multi-advisor deliberation with anonymised peer
-    review (methodology).
-
-*(Positioning-only surveys — fashion computer-vision and recommender-system reviews — are
-catalogued in `SOURCES.md` and cited in the thesis version; the full dataset list, including
-those referenced but not central to results, is also there.)*
 
 ---
 

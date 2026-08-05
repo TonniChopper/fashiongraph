@@ -148,6 +148,18 @@ taxonomy as an interpretable probe, and finds that the VLM's explicit scores are
 predictor of human pairwise taste than a linear read-out of the frozen encoder — a direct,
 quantitative argument against that paradigm.
 
+**Do multimodal models have taste?** A parallel line asks directly whether large multimodal
+models *understand* aesthetic judgment [20], comparing a model's verdicts against human
+aesthetic labels. We share the question and diverge on protocol. That work takes the model's
+verdict as the object of evaluation; we instead ask what a **frozen** representation already
+contains once **photographic confounds are partialled out** (§4) — a control absent from
+that setting, and one §5 shows is decisive, since an explicit VLM rubric there scores
+*below* the confound floor. And where it measures agreement with a pooled human consensus,
+we treat that consensus as suspect and model taste as **structured disagreement** across
+individual annotators (§7), a target to which a single "good/bad" verdict is by construction
+blind. The open question is not only whether a model matches human taste, but whether the
+averaged human label is the right thing to match.
+
 **Frozen versus fine-tuned features.** Kumar et al. (2022) show that full fine-tuning of a
 pretrained encoder can distort its features and hurt out-of-distribution performance,
 especially under limited data. Our own attempt to fine-tune FashionSigLIP for taste
@@ -300,9 +312,12 @@ structure, cut, fit or proportion, which require geometric and pose reasoning th
 image–text contrast never supplies. This is the deepest of the honest negatives, and its
 lesson is architectural: taste that turns on cut and proportion — much of what a tailor
 means by taste — is not reachable from a global CLIP-style embedding at all, and future
-work will need part-based, geometry- or pose-aware representations to reach it. The taste
-we *do* measure at 0.684 is, correspondingly, the colour-and-harmony-flavoured slice the
-encoder can see: a genuine but partial account of taste.
+work will need part-based, geometry- or pose-aware representations to reach it. Such
+representations already exist in adjacent tasks: body-shape-aware compatibility networks
+such as ViBA-Net [21] model garment fit against body geometry explicitly, and are the
+concrete architecture our silhouette gap points toward. The taste we *do* measure at 0.684
+is, correspondingly, the colour-and-harmony-flavoured slice the encoder can see: a genuine
+but partial account of taste.
 
 ![Fig 7](figures/fig7_dimension_r2.png)
 *Figure 7. Held-out R² decoding each AesRec dimension from frozen FashionSigLIP. Colour and
@@ -690,6 +705,8 @@ and colleagues who reviewed drafts.)*
 17. *MR-MKG*: Multimodal reasoning with a multimodal knowledge graph. arXiv:2406.02030.
 18. *MMGraphRAG*: multimodal graph-augmented retrieval. arXiv:2507.20804.
 19. *Annotation-free multimodal knowledge graph construction*. arXiv:2503.12972.
+20. *Do Multimodal Large Language Models Have Good Taste?* PACLIC 2025.
+21. *ViBA-Net: Visual Body-shape-Aware Network for Fashion Compatibility.* WACV 2024.
 
 ---
 

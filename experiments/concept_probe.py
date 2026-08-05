@@ -111,13 +111,20 @@ def main():
     ap.add_argument("--out", default="experiments/out/concept_probe")
     ap.add_argument("--concepts", choices=list(CONCEPT_SETS), default="default",
                     help="'default' = ad-hoc axes; 'aesrec' = AesRec 8-dim taxonomy")
+    ap.add_argument("--concepts-file", default=None,
+                    help="JSON list of [name, positive_prompt, negative_prompt] "
+                         "(e.g. axes mined from RPCD) — overrides --concepts")
     ap.add_argument("--test-frac", type=float, default=0.2)
     ap.add_argument("--seed", type=int, default=0)
     args = ap.parse_args()
     os.makedirs(os.path.dirname(args.out) or ".", exist_ok=True)
 
-    concepts = CONCEPT_SETS[args.concepts]
-    print(f"concept set: {args.concepts} ({len(concepts)} axes)")
+    if args.concepts_file:
+        concepts = [tuple(c) for c in json.load(open(args.concepts_file))]
+        print(f"concept set: {args.concepts_file} ({len(concepts)} axes)")
+    else:
+        concepts = CONCEPT_SETS[args.concepts]
+        print(f"concept set: {args.concepts} ({len(concepts)} axes)")
     rows, _ = load_comparisons("data/raw/surrey-aesthetics")
     d = np.load(args.emb, allow_pickle=True)
     names_img = list(d["names"])

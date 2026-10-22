@@ -180,6 +180,7 @@ def create_app() -> Any:
             _llm(), kg=_kg(),
             indexer=_indexer() if body.learn else None,
             context_builder=_context(),
+            compat=_compat(),
             max_steps=body.max_steps,
         )
         try:

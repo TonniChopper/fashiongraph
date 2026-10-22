@@ -69,6 +69,57 @@ class CompatibilityEngine:
     def _canon(self, category: str) -> str | None:
         return self._index.get(category.strip().lower())
 
+    #: Everyday words → Polyvore category names, for free-text resolution.
+    _ALIASES = {
+        "jeans": "Jeans", "denim": "Jeans", "boyfriend jeans": "Boyfriend Jeans",
+        "booties": "Ankle Booties", "ankle boots": "Ankle Booties",
+        "boots": "Ankle Booties", "over the knee boots": "Over-The-Knee Boots",
+        "heels": "Pumps", "pumps": "Pumps", "sandals": "Sandals",
+        "sneakers": "Athletic Shoes", "trainers": "Athletic Shoes",
+        "flats": "Flats", "loafers": "Loafers",
+        "dress": "Day Dresses", "day dress": "Day Dresses",
+        "cocktail dress": "Cocktail Dresses", "gown": "Gowns", "evening gown": "Gowns",
+        "jacket": "Jackets", "blazer": "Blazers", "coat": "Coats",
+        "sweater": "Sweaters", "jumper": "Sweaters", "knit": "Sweaters",
+        "sweatshirt": "Sweatshirts", "hoodie": "Sweatshirts",
+        "skirt": "Skirts", "shorts": "Shorts", "trousers": "Pants", "pants": "Pants",
+        "top": "Tops", "shirt": "Tops", "blouse": "Tops", "t-shirt": "Tops", "tee": "Tops",
+        "clutch": "Clutches", "bag": "Shoulder Bags", "handbag": "Shoulder Bags",
+        "tote": "Totes", "backbag": "Backpacks", "backpack": "Backpacks",
+        "earrings": "Earrings", "necklace": "Necklaces", "rings": "Rings",
+        "bracelet": "Bracelets & Bangles", "scarf": "Scarves", "belt": "Belts",
+        "sunglasses": "Sunglasses", "hat": "Hats", "watch": "Watches",
+    }
+
+    def resolve(self, text: str) -> list[str]:
+        """Extract known garment categories mentioned in free text.
+
+        Punctuation is normalised to spaces, then surface forms (exact category
+        names and alias phrases) are matched longest-first; each match consumes
+        its span so a long phrase ("cocktail dress", "ankle boots") blocks the
+        shorter generic word ("dress", "boots") from double-counting. Returns
+        de-duplicated canonical category names in first-seen order.
+        """
+        import re
+        t = " " + re.sub(r"[^a-z0-9& ]+", " ", text.lower()) + " "
+        t = re.sub(r"\s+", " ", t)
+        # (surface form, canonical category), longest surface first
+        surfaces: list[tuple[str, str]] = [(n, n) for n in self._index]
+        surfaces += [(p, c) for p, c in self._ALIASES.items()]
+        surfaces.sort(key=lambda sc: len(sc[0]), reverse=True)
+
+        found: list[str] = []
+        for surface, cat in surfaces:
+            key = self._canon(cat)
+            if not key or key in found:
+                continue
+            for variant in (f" {surface} ", f" {surface}s "):
+                if variant in t:
+                    found.append(key)
+                    t = t.replace(surface, " ", 1)  # consume the span
+                    break
+        return found
+
     def complements_of(self, category: str, *, min_lift: float = 1.1) -> list[dict]:
         """Raw ranked complements for a single category (lift ≥ ``min_lift``)."""
         key = self._canon(category)
@@ -165,7 +216,12 @@ class OutfitCompatibility(Capability):
                 text="Compatibility knowledge isn't built yet — run "
                      "`python scripts/build_goes_with.py` to learn it from Polyvore.",
                 data={"ready": False}, sources=[])
-        req = request if isinstance(request, dict) else {"have": list(request or [])}
+        if isinstance(request, str):
+            req: dict = {"have": self.engine.resolve(request)}
+        elif isinstance(request, dict):
+            req = request
+        else:
+            req = {"have": list(request or [])}
         have = req.get("have") or []
         outfit = req.get("outfit") or []
         data: dict[str, Any] = {"ready": True}

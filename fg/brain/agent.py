@@ -21,7 +21,7 @@ from fg.llm.base import LLM, Message
 
 logger: logging.Logger = logging.getLogger(__name__)
 
-_KNOWN_TOOLS = {"search", "kg", "style", "brand", "trend"}
+_KNOWN_TOOLS = {"search", "kg", "style", "brand", "trend", "goes_with"}
 _ACTION_RE = re.compile(r"Action:\s*(\w+)\s*\[(.+?)\]", re.IGNORECASE | re.DOTALL)
 _FINAL_RE = re.compile(r"Final(?:\s*Answer)?:\s*(.+)", re.IGNORECASE | re.DOTALL)
 
@@ -38,6 +38,7 @@ Action: kg[<entity>]        # facts + designer lineage from the knowledge graph
 Action: style[<request>]    # personal styling advice (outfits, occasion, capsule)
 Action: brand[<brief>]      # define a brand's DNA (aesthetic, values, materials, palette)
 Action: trend[<topic>]      # analyse a trend, or rate how plausible/emerging one is
+Action: goes_with[<pieces the user has>]  # what completes a look / rate an outfit (learned from real outfits)
 
 Or finish with:
 
@@ -79,6 +80,7 @@ class ReActAgent:
         kg: Any | None = None,
         indexer: Any | None = None,
         context_builder: Any | None = None,
+        compat: Any | None = None,
         max_steps: int = 4,
         k: int = 4,
         on_step: Callable[[str], None] | None = None,
@@ -100,6 +102,7 @@ class ReActAgent:
         self.kg = kg
         self.indexer = indexer
         self.context_builder = context_builder
+        self.compat = compat
         self.max_steps = max_steps
         self.k = k
         self.on_step = on_step
@@ -168,9 +171,21 @@ class ReActAgent:
             return self._tool_search(arg, sources)
         if tool == "kg":
             return self._tool_kg(arg)
+        if tool == "goes_with":
+            return self._tool_goes_with(arg)
         if tool in self._CARD_BUILDERS:
             return self._capability(tool, arg)
         return f"Unknown tool {tool!r}."
+
+    def _tool_goes_with(self, arg: str) -> str:
+        """Outfit compatibility from the Polyvore goes_with table (lazy-loaded)."""
+        if self.compat is None:
+            try:
+                from fg.capabilities.personal_stylist.compatibility import OutfitCompatibility
+                self.compat = OutfitCompatibility()
+            except Exception as exc:  # noqa: BLE001
+                return f"Compatibility knowledge unavailable ({exc})."
+        return self.compat.run(arg).text
 
     def _capability(self, tool: str, arg: str) -> str:
         """Runs a capability tool → a typed card (style/brand/trend), grounded in

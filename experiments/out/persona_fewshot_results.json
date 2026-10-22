@@ -1,0 +1,31 @@
+{
+  "personalised_ceiling": 0.763,
+  "by_k": {
+    "5": {
+      "mixture": 0.642301644031451,
+      "consensus": 0.6518370264474626,
+      "direct_fewshot": 0.5241601143674053,
+      "frac_gap_closed": -0.08577840364719118
+    },
+    "10": {
+      "mixture": 0.6504005722460658,
+      "consensus": 0.6519027181688126,
+      "direct_fewshot": 0.5445350500715308,
+      "frac_gap_closed": -0.013520996175489628
+    },
+    "20": {
+      "mixture": 0.6624212034383953,
+      "consensus": 0.6518051575931232,
+      "direct_fewshot": 0.5507163323782235,
+      "frac_gap_closed": 0.09547246630762386
+    },
+    "40": {
+      "mixture": 0.6665804597701149,
+      "consensus": 0.6518103448275863,
+      "direct_fewshot": 0.5776867816091953,
+      "frac_gap_closed": 0.13283713237194342
+    }
+  },
+  "K": 3,
+  "n_annotators": 10
+}

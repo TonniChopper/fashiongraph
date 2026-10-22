@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FashionGraph — Session Log · The Frozen Eye</title>
+<style>
+  :root { color-scheme: light; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; background: #f6f5f2; color: #1a1a1a;
+    font: 15px/1.6 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  }
+  .wrap { max-width: 900px; margin: 0 auto; padding: 32px 22px 80px; }
+  h1 { font-size: 30px; margin: 0 0 4px; letter-spacing: -.5px; }
+  .sub { color: #666; font-size: 15px; margin: 0 0 6px; }
+  .meta { color: #8a8a8a; font-size: 13px; margin: 0 0 26px; }
+  h2 { font-size: 20px; margin: 34px 0 10px; border-bottom: 2px solid #c8102e; padding-bottom: 5px; }
+  h3 { font-size: 16px; margin: 20px 0 4px; }
+  .accent { color: #c8102e; }
+  .step { background: #fff; border: 1px solid #e6e3dd; border-radius: 10px; padding: 14px 16px; margin: 12px 0; }
+  .ask { font-weight: 600; color: #1a1a1a; }
+  .ask::before { content: "▸ "; color: #c8102e; }
+  .did { color: #333; margin: 6px 0 0; }
+  .res { color: #0b6b3a; font-weight: 600; }
+  code { background: #efece6; padding: 1px 5px; border-radius: 4px; font-size: 13px; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; background: #fff; font-size: 14px; }
+  th, td { border: 1px solid #e0ddd6; padding: 7px 10px; text-align: left; }
+  th { background: #f0ede7; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .b { font-weight: 700; }
+  ul { margin: 6px 0 6px 4px; padding-left: 18px; }
+  li { margin: 3px 0; }
+  .tag { display: inline-block; background: #efece6; color: #555; border-radius: 20px; padding: 2px 10px; font-size: 12px; margin: 2px 4px 2px 0; }
+  .note { background: #fff8e6; border: 1px solid #f0e0a8; border-radius: 8px; padding: 10px 14px; font-size: 13px; color: #6b5a00; margin: 14px 0; }
+  footer { color: #9a9a9a; font-size: 12px; margin-top: 40px; border-top: 1px solid #e6e3dd; padding-top: 14px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>The Frozen Eye — <span class="accent">Session Log</span></h1>
+  <p class="sub">FashionGraph · machine-taste research + paper build</p>
+  <p class="meta">Reconstructed from the working session · branch <code>experiments/taste-confound-baseline</code></p>
+
+  <div class="note">A faithful recap of what was asked and what was produced this session — not a verbatim
+  chat transcript. Every number below is emitted by a script in <code>experiments/</code> and committed to the branch.</div>
+
+  <h2>1 · The research question</h2>
+  <div class="step">
+    <p class="ask">Give the work scientific grounding — develop a genuine <em>sense of taste</em>; run an LLM council for novel approaches.</p>
+    <p class="did">Convened a 5-advisor council + anonymised peer review + chairman. Verdict: reframe taste away from a
+    scalar beauty score toward <b>confound-controlled, context-conditional, structured-disagreement</b> modelling on
+    a frozen encoder. Guiding question adopted: <em>“does the machine have taste, or just good lighting?”</em></p>
+  </div>
+
+  <h2>2 · The six experiments (Surrey pairwise, frozen FashionSigLIP)</h2>
+
+  <div class="step">
+    <h3>Exp 1 — Confound floor</h3>
+    <p class="did">Bradley-Terry head on low-level photo confounds only.</p>
+    <p><span class="res">0.573</span> vs 0.537 chance; honest human ceiling 0.732 → preference is <b>semantic, not lighting</b>.</p>
+  </div>
+  <div class="step">
+    <h3>Exp 2 — Frozen critic</h3>
+    <p class="did">Same head on frozen embeddings; PCA sweep.</p>
+    <p><span class="res">0.684</span> (closes ~70% of the gap), <b>low-rank</b> — full 768-d overfits to 0.589.</p>
+  </div>
+  <div class="step">
+    <h3>Exp 2.5 / 5 — What is the taste axis? (interpretability)</h3>
+    <p class="did">Zero-shot style concepts, then AesRec’s 8 professional dimensions scored by a VLM; ridge-probe each dim from frozen features.</p>
+    <p>Named concepts <span class="res">0.599</span> (≈24%); VLM rubric <span class="res">0.535</span> — <b>worse than the confound floor</b>.
+    Frozen space encodes colour/harmony (R²≈0.55) but <b>not silhouette</b> (R²≈0.01). Taste is largely <b>tacit</b>.</p>
+  </div>
+  <div class="step">
+    <h3>Exp 3 — Taste is context-conditional</h3>
+    <p class="did">Released a minimal-pair benchmark (<b>11,899</b> pairs + <b>8,811</b> near-neighbour hard) — same image, change only the occasion.</p>
+    <p>A per-image scalar is <span class="res">0.500</span> by construction; the encoder reaches <span class="res">0.880</span> (0.639 hard).</p>
+  </div>
+  <div class="step">
+    <h3>Exp 4 — Taste is structured disagreement</h3>
+    <p class="did">Modelled the raw 10-annotator votes (never averaged).</p>
+    <p>Own taste <span class="res">0.763</span> &gt; consensus 0.675 &gt; someone else’s 0.606; ~48% shared / 52% personal;
+    polarising-look detector <b>AUC 0.696</b>.</p>
+  </div>
+  <div class="step">
+    <h3>Exp 6 — Mixture of tastes</h3>
+    <p class="did">Clustered the 10 taste vectors into K latent personas; routed each annotator to their persona.</p>
+    <p>3 personas <span class="res">0.719</span> — roughly half the personalisation gain with 3 models instead of 10.</p>
+  </div>
+
+  <h2>3 · Results ladder</h2>
+  <table>
+    <tr><th>Model (Surrey, image-disjoint)</th><th>Accuracy</th></tr>
+    <tr><td>Chance (majority)</td><td class="num">0.537</td></tr>
+    <tr><td>VLM aesthetic dims (AesRec, 8)</td><td class="num">0.535</td></tr>
+    <tr><td>Photo confounds only</td><td class="num">0.573</td></tr>
+    <tr><td>Zero-shot style concepts (10)</td><td class="num">0.599</td></tr>
+    <tr><td class="b">Frozen FashionSigLIP critic</td><td class="num b">0.684</td></tr>
+    <tr><td>Human agreement (ceiling)</td><td class="num">0.732</td></tr>
+  </table>
+  <table>
+    <tr><th>Taste is personal &amp; low-K</th><th>Held-out acc</th></tr>
+    <tr><td>cross-taste (someone else’s)</td><td class="num">0.606</td></tr>
+    <tr><td>consensus (1 model)</td><td class="num">0.675</td></tr>
+    <tr><td>mixture, 3 personas</td><td class="num">0.719</td></tr>
+    <tr><td class="b">personalised (10 models)</td><td class="num b">0.763</td></tr>
+  </table>
+
+  <h2>4 · Literature &amp; datasets surveyed</h2>
+  <p><span class="tag">AesRec (2026, arXiv:2602.03416)</span><span class="tag">WEAR / GPT-4V (SIGGRAPH Asia 2024)</span>
+  <span class="tag">Fashionpedia-Taste (2023)</span><span class="tag">PARA / FLICKR-AES</span>
+  <span class="tag">Kumar et al. 2022 (feature distortion)</span><span class="tag">Surrey / Gaur &amp; Mikolajczyk 2014</span>
+  <span class="tag">KG4MM ↔ MM4KG</span><span class="tag">Bradley–Terry 1952</span></p>
+
+  <h2>5 · The paper — “The Frozen Eye”</h2>
+  <div class="step">
+    <p class="did">Built the full write-up: taste study as the scientific core (§4–7) + FashionGraph system (§8, grounding
+    top-1 ≈ 0.41, ~4.6× random), Related Work, Setup, Limitations/threats-to-validity, Ethics &amp; Broader Impact,
+    Appendix A (internal harness), and a References list.</p>
+    <ul>
+      <li>7 publication figures (<code>make_figures.py</code>) + real Tables 1–4 &amp; A1.</li>
+      <li><code>PAPER.md</code> → black-only <code>PAPER.docx</code> (19 pp) via <code>build_docx.sh</code>.</li>
+      <li>Supporting: <code>SOURCES.md</code> (full bibliography), <code>PAPER_OUTLINE.md</code> (council verdict).</li>
+      <li>Several results kept as <b>honest negatives</b> (encoder fine-tune; VLM rubric; silhouette R²).</li>
+    </ul>
+  </div>
+
+  <h2>6 · Housekeeping</h2>
+  <ul>
+    <li>All work committed <b>locally</b> to the <code>experiments/taste-confound-baseline</code> branch — <b>not pushed</b>.</li>
+    <li>Confirmed the <code>experiments/paper</code> folder is <b>not on GitHub</b>; <code>origin/main</code> untouched.</li>
+    <li>Updated the <code>main</code> README with a “Research branch — The Frozen Eye” section (committed locally).</li>
+  </ul>
+
+  <footer>Generated as a Cowork artifact · FashionGraph session · private to your workspace.</footer>
+</div>
+</body>
+</html>

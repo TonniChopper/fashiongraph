@@ -38,3 +38,6 @@ graphify-out/
 adapters/
 frontend/dist
 frontend/node_modules
+experiments/paper/PAPER.pdf
+experiments/paper/pg-*.jpg
+experiments/paper/.paper_nomermaid.md

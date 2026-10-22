@@ -1,0 +1,398 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FashionGraph — AI креативный директор для моды</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..900;1,9..144,400&family=Archivo:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bone:#efe8db; --bone-2:#e6ddcc; --ink:#15120d; --ink-soft:#2a251d;
+  --ox:#c0462b; --ox-deep:#9c3220; --gold:#b89355; --muted:#8a7f6c;
+  --paper:#f4efe4;
+  --serif:"Fraunces",Georgia,serif; --sans:"Archivo",system-ui,sans-serif; --mono:"Space Mono",monospace;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--sans);background:var(--paper);color:var(--ink);
+  -webkit-font-smoothing:antialiased;overflow-x:hidden;line-height:1.5}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+.kick{font-family:var(--mono);font-size:11px;letter-spacing:.28em;text-transform:uppercase;color:var(--ox)}
+a{color:inherit;text-decoration:none}
+
+/* grain overlay */
+body::before{content:"";position:fixed;inset:0;z-index:9999;pointer-events:none;opacity:.045;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* ---------- nav ---------- */
+nav{position:fixed;top:0;left:0;right:0;z-index:100;transition:.4s;
+  display:flex;align-items:center;justify-content:space-between;padding:18px 28px;
+  color:var(--bone);mix-blend-mode:difference}
+nav.solid{mix-blend-mode:normal}
+.brand{font-family:var(--serif);font-weight:600;font-size:22px;letter-spacing:-.01em}
+.brand b{color:var(--ox);font-style:italic;font-weight:400}
+.nav-links{display:flex;gap:30px;align-items:center;font-size:14px}
+.nav-links a{opacity:.85;transition:.2s}
+.nav-links a:hover{opacity:1}
+.nav-cta{border:1px solid currentColor;padding:9px 18px;border-radius:40px;font-size:13px;transition:.25s}
+.nav-cta:hover{background:var(--bone);color:var(--ink)}
+@media(max-width:760px){.nav-links a:not(.nav-cta){display:none}}
+
+/* ---------- hero ---------- */
+.hero{position:relative;min-height:100vh;background:var(--ink);color:var(--bone);
+  display:flex;align-items:center;overflow:hidden}
+#graph{position:absolute;inset:0;width:100%;height:100%}
+.hero-grad{position:absolute;inset:0;background:radial-gradient(60% 55% at 70% 40%,rgba(192,70,43,.22),transparent 70%),radial-gradient(50% 50% at 15% 85%,rgba(184,147,85,.14),transparent 70%)}
+.hero .wrap{position:relative;z-index:3;padding-top:90px;padding-bottom:70px}
+.hero h1{font-family:var(--serif);font-weight:340;font-size:clamp(2.7rem,7.5vw,6rem);
+  line-height:.98;letter-spacing:-.02em;max-width:14ch;margin:22px 0 0}
+.hero h1 em{font-style:italic;color:var(--ox)}
+.hero .lede{max-width:46ch;margin:26px 0 0;font-size:clamp(1rem,1.6vw,1.22rem);color:#cfc6b4;line-height:1.55}
+.rotor{display:inline-block;color:var(--gold);font-style:italic}
+.hero-cta{display:flex;gap:14px;flex-wrap:wrap;margin-top:38px}
+.btn{font-size:15px;padding:15px 26px;border-radius:44px;font-weight:500;transition:.28s cubic-bezier(.2,.8,.2,1);cursor:pointer;border:1px solid transparent;display:inline-flex;gap:10px;align-items:center}
+.btn-primary{background:var(--ox);color:#fff}
+.btn-primary:hover{background:#fff;color:var(--ink);transform:translateY(-2px)}
+.btn-ghost{border-color:#5a5243;color:var(--bone)}
+.btn-ghost:hover{border-color:var(--bone);transform:translateY(-2px)}
+.hero-foot{position:absolute;bottom:26px;left:0;right:0;z-index:3;
+  display:flex;justify-content:space-between;align-items:end;gap:20px}
+.scrollhint{font-family:var(--mono);font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:#8d8372;display:flex;align-items:center;gap:10px}
+.scrollhint .ln{width:40px;height:1px;background:#8d8372;animation:ln 2s ease-in-out infinite}
+@keyframes ln{0%,100%{transform:scaleX(.4);opacity:.4}50%{transform:scaleX(1);opacity:1}}
+
+/* floating lineage chip demo */
+.lchip{position:absolute;z-index:3;right:6%;top:30%;background:rgba(21,18,13,.72);
+  border:1px solid #3a342a;border-radius:16px;padding:16px 18px;backdrop-filter:blur(2px);
+  width:260px;box-shadow:0 30px 60px -20px rgba(0,0,0,.6)}
+.lchip .kick{color:var(--gold)}
+.lchip h4{font-family:var(--serif);font-weight:500;font-size:19px;margin:8px 0 12px}
+.lrow{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:13px;color:#cfc6b4;opacity:0;transform:translateX(8px)}
+.lrow.in{animation:lin .5s forwards}
+.lrow .bar{flex:1;height:5px;background:#332e25;border-radius:3px;overflow:hidden}
+.lrow .bar i{display:block;height:100%;background:var(--ox);width:0;transition:width 1s .2s}
+@keyframes lin{to{opacity:1;transform:none}}
+@media(max-width:900px){.lchip{display:none}}
+
+/* ---------- section shells ---------- */
+section{position:relative}
+.band{padding:110px 0}
+.reveal{opacity:0;transform:translateY(26px);transition:.9s cubic-bezier(.2,.8,.2,1)}
+.reveal.in{opacity:1;transform:none}
+.eyebrow{display:flex;align-items:center;gap:12px;margin-bottom:20px}
+.eyebrow .dot{width:7px;height:7px;background:var(--ox);border-radius:50%}
+h2.big{font-family:var(--serif);font-weight:360;font-size:clamp(2rem,4.4vw,3.4rem);line-height:1.02;letter-spacing:-.02em;max-width:18ch}
+h2.big em{font-style:italic;color:var(--ox)}
+.sub{color:var(--ink-soft);max-width:56ch;margin-top:18px;font-size:1.05rem}
+
+/* beige test */
+.beige{background:var(--bone)}
+.cmp{display:grid;grid-template-columns:1fr 1fr;gap:26px;margin-top:48px}
+@media(max-width:780px){.cmp{grid-template-columns:1fr}}
+.cmp .card{border:1px solid var(--bone-2);border-radius:20px;padding:28px;background:var(--paper)}
+.cmp .card.them{filter:grayscale(.3)}
+.cmp h3{font-family:var(--serif);font-weight:500;font-size:1.4rem;margin-bottom:6px}
+.cmp .tag{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.swrow{display:flex;gap:8px;margin-top:18px}
+.sw{height:46px;flex:1;border-radius:8px}
+.beige-them .sw{background:#d8cdbb}.beige-them .sw:nth-child(2){background:#cfc4b1}.beige-them .sw:nth-child(3){background:#d2c8b6}.beige-them .sw:nth-child(4){background:#cabfad}
+.beige-us .sw:nth-child(1){background:#1d1a14}.beige-us .sw:nth-child(2){background:var(--ox)}.beige-us .sw:nth-child(3){background:var(--gold)}.beige-us .sw:nth-child(4){background:#2f4a3f}
+.cmp .note{margin-top:16px;font-size:14px;color:var(--ink-soft)}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-top:54px;border:1px solid var(--bone-2);border-radius:22px;overflow:hidden;background:var(--bone-2)}
+@media(max-width:780px){.steps{grid-template-columns:1fr}}
+.step{background:var(--paper);padding:34px 28px;transition:.4s}
+.step:hover{background:var(--ink);color:var(--bone)}
+.step:hover .snum{color:var(--ox)}
+.snum{font-family:var(--serif);font-size:3rem;font-weight:300;color:var(--bone-2);line-height:1;transition:.4s}
+.step h4{font-family:var(--serif);font-weight:500;font-size:1.35rem;margin:14px 0 8px}
+.step p{font-size:14.5px;color:var(--ink-soft)}
+.step:hover p{color:#cfc6b4}
+
+/* capabilities */
+.caps{background:var(--ink);color:var(--bone)}
+.caps h2.big em{color:var(--gold)}
+.grid4{display:grid;grid-template-columns:1fr 1fr;gap:1px;margin-top:52px;background:#2a251d;border:1px solid #2a251d;border-radius:22px;overflow:hidden}
+@media(max-width:780px){.grid4{grid-template-columns:1fr}}
+.cap{background:var(--ink);padding:36px 32px;transition:.45s;position:relative}
+.cap:hover{background:#1d1912}
+.cap .num{font-family:var(--mono);font-size:12px;color:var(--gold);letter-spacing:.1em}
+.cap h4{font-family:var(--serif);font-weight:500;font-size:1.5rem;margin:14px 0 10px}
+.cap p{color:#b7ad99;font-size:14.5px;max-width:42ch}
+.cap .metric{margin-top:18px;font-family:var(--mono);font-size:12.5px;color:var(--bone);
+  border:1px solid #3a342a;border-radius:30px;padding:6px 13px;display:inline-block}
+.cap .metric b{color:var(--ox)}
+
+/* pricing */
+.price{background:var(--paper)}
+.toggle{display:inline-flex;gap:4px;margin-top:26px;background:var(--bone-2);border-radius:40px;padding:4px}
+.toggle button{border:0;background:transparent;font-family:var(--sans);font-size:13.5px;padding:9px 18px;border-radius:40px;cursor:pointer;color:var(--ink-soft);transition:.25s}
+.toggle button.on{background:var(--ink);color:var(--bone)}
+.tiers{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:40px}
+@media(max-width:980px){.tiers{grid-template-columns:1fr 1fr}}
+@media(max-width:520px){.tiers{grid-template-columns:1fr}}
+.tier{border:1px solid var(--bone-2);border-radius:20px;padding:26px 24px;background:var(--bone);
+  display:flex;flex-direction:column;transition:.35s cubic-bezier(.2,.8,.2,1)}
+.tier:hover{transform:translateY(-6px);box-shadow:0 30px 50px -28px rgba(21,18,13,.4);border-color:var(--ink)}
+.tier.feat{background:var(--ink);color:var(--bone);border-color:var(--ink)}
+.tier.feat .kick{color:var(--gold)}
+.tier .tname{font-family:var(--serif);font-weight:500;font-size:1.5rem;margin-top:12px}
+.tier .amt{font-family:var(--serif);font-size:2.3rem;font-weight:340;margin:14px 0 2px;letter-spacing:-.02em}
+.tier .amt small{font-size:.9rem;font-family:var(--sans);color:var(--muted)}
+.tier.feat .amt small{color:#b7ad99}
+.tier .who{font-size:13px;color:var(--muted);min-height:34px}
+.tier.feat .who{color:#b7ad99}
+.tier ul{list-style:none;margin:18px 0 22px;display:flex;flex-direction:column;gap:10px}
+.tier li{font-size:13.5px;display:flex;gap:9px;align-items:flex-start;line-height:1.4}
+.tier li::before{content:"→";color:var(--ox);flex:none}
+.tier.feat li::before{color:var(--gold)}
+.tier .pick{margin-top:auto;text-align:center;padding:12px;border-radius:40px;font-size:14px;font-weight:500;cursor:pointer;transition:.25s;border:1px solid var(--ink)}
+.tier .pick:hover{background:var(--ink);color:var(--bone)}
+.tier.feat .pick{background:var(--ox);border-color:var(--ox);color:#fff}
+.tier.feat .pick:hover{background:#fff;color:var(--ink);border-color:#fff}
+.price .fineprint{margin-top:26px;font-size:12.5px;color:var(--muted);font-family:var(--mono)}
+
+/* closing */
+.closing{background:var(--ink);color:var(--bone);text-align:center;padding:130px 0}
+.closing h2{font-family:var(--serif);font-weight:340;font-size:clamp(2.2rem,5vw,4rem);line-height:1.02;letter-spacing:-.02em}
+.closing h2 em{font-style:italic;color:var(--ox)}
+footer{background:var(--ink);color:#8d8372;border-top:1px solid #2a251d;padding:34px 0;font-size:13px}
+footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center}
+.hon{font-size:12px;color:#6f6656;max-width:48ch}
+</style>
+</head>
+<body>
+
+<nav id="nav">
+  <div class="brand">Fashion<b>Graph</b></div>
+  <div class="nav-links">
+    <a href="#beige">Проблема</a>
+    <a href="#how">Как это</a>
+    <a href="#caps">Возможности</a>
+    <a href="#price">Тарифы</a>
+    <a href="#price" class="nav-cta">Начать</a>
+  </div>
+</nav>
+
+<!-- HERO -->
+<header class="hero">
+  <canvas id="graph"></canvas>
+  <div class="hero-grad"></div>
+  <div class="wrap">
+    <span class="kick">AI creative director · knowledge graph × зрение</span>
+    <h1>Знает, на что это похоже — <em>и&nbsp;почему.</em></h1>
+    <p class="lede">Не ещё один стилист, который усредняет вкус интернета. FashionGraph показывает <span class="rotor">родословную</span> образа по реальным подиумным коллекциям — и помогает инди-дизайнеру собрать из вкуса бренд.</p>
+    <div class="hero-cta">
+      <a href="#price" class="btn btn-primary">Собрать свой бренд →</a>
+      <a href="#how" class="btn btn-ghost">Как это работает</a>
+    </div>
+  </div>
+
+  <div class="lchip" id="lchip">
+    <span class="kick">Lineage · с доказательствами</span>
+    <h4>Этот образ читается как…</h4>
+    <div class="lrow" data-d="1"><span style="width:92px">Marni</span><div class="bar"><i style="--w:74%"></i></div><span>0.54</span></div>
+    <div class="lrow" data-d="2"><span style="width:92px">Rick Owens</span><div class="bar"><i style="--w:48%"></i></div><span>0.31</span></div>
+    <div class="lrow" data-d="3"><span style="width:92px">Jil Sander</span><div class="bar"><i style="--w:30%"></i></div><span>0.18</span></div>
+  </div>
+
+  <div class="wrap hero-foot">
+    <div class="scrollhint"><span class="ln"></span> листай вниз</div>
+    <div class="scrollhint">11 домов · 2 221 образ · самообучающийся граф</div>
+  </div>
+</header>
+
+<!-- BEIGE TEST -->
+<section class="band beige" id="beige">
+  <div class="wrap reveal">
+    <div class="eyebrow"><span class="dot"></span><span class="kick">The beige test</span></div>
+    <h2 class="big">Все ИИ-стилисты выдают <em>одно и то же бежевое.</em></h2>
+    <p class="sub">Независимые обзоры 2026 года: приложения усредняют «групповое мышление интернета» и предлагают всем одинаковые нейтральные капсулы. Никто не решил персонализацию. Мы заходим с другой стороны — объяснимый вкус и происхождение, а не усреднение.</p>
+    <div class="cmp">
+      <div class="card them beige-them">
+        <span class="tag">Остальные</span>
+        <h3>Безопасно. Нейтрально. Забываемо.</h3>
+        <div class="swrow"><div class="sw"></div><div class="sw"></div><div class="sw"></div><div class="sw"></div></div>
+        <p class="note">«Тянется к базовым вещам, скучные образы» — обзор Cladwell. «Dress Me — просто случайный shuffle» — про Whering.</p>
+      </div>
+      <div class="card beige-us">
+        <span class="tag" style="color:var(--ox)">FashionGraph</span>
+        <h3>Характер. Направление. Родословная.</h3>
+        <div class="swrow"><div class="sw"></div><div class="sw"></div><div class="sw"></div><div class="sw"></div></div>
+        <p class="note">Персонализация <b>0.763</b> против консенсуса 0.675 (наше исследование «Frozen Eye»): вкус контекстно-зависим и структурирован как несогласие.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- HOW -->
+<section class="band" id="how">
+  <div class="wrap reveal">
+    <div class="eyebrow"><span class="dot"></span><span class="kick">Креативный директор в браузере</span></div>
+    <h2 class="big">От вкуса — <em>к бренду</em>, за один вечер.</h2>
+    <p class="sub">Между бесплатным ChatGPT и enterprise-платформами за €12K/год — пусто. Мы закрываем этот разрыв для тех, кто запускает первую капсулу.</p>
+    <div class="steps">
+      <div class="step"><div class="snum">01</div><h4>Интервью из 10 вопросов</h4><p>Разговор, а не анкета. Система вытягивает твою эстетику и переводит её в структуру.</p></div>
+      <div class="step"><div class="snum">02</div><h4>Brand DNA + lineage</h4><p>Позиционирование, палитра, силуэты и референсы — каждый с доказанной родословной по реальным коллекциям.</p></div>
+      <div class="step"><div class="snum">03</div><h4>Бриф первой коллекции</h4><p>Направление, настроение и mood board — живьём на canvas, который можно двигать и дорабатывать.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- CAPABILITIES -->
+<section class="band caps" id="caps">
+  <div class="wrap reveal">
+    <div class="eyebrow"><span class="dot"></span><span class="kick" style="color:var(--gold)">Что умеет движок</span></div>
+    <h2 class="big">Один граф — <em>много режимов.</em></h2>
+    <div class="grid4">
+      <div class="cap"><div class="num">01 / lineage</div><h4>Объяснимая атрибуция</h4><p>Образ → ближайшие реальные подиумные дома с уверенностью. Обучаемая голова, не наивное голосование.</p><span class="metric">top-3 <b>0.54</b> · top-5 <b>0.72</b></span></div>
+      <div class="cap"><div class="num">02 / compose</div><h4>Что с чем носить</h4><p>Complete-the-Look на реальных аутфитах: сочетаемость по lift-сигналу, а не по частотности.</p><span class="metric">20 614 аутфитов Polyvore</span></div>
+      <div class="cap"><div class="num">03 / forecast</div><h4>Прогноз спроса</h4><p>Траектория продаж новой вещи по похожим прошлым продуктам — с коридором уверенности.</p><span class="metric">5 355 продуктов VISUELLE</span></div>
+      <div class="cap"><div class="num">04 / taste</div><h4>Анти-бежевый стилист</h4><p>Контекстно-условная оценка образа и флаг «это поделит мнения» — вместо усреднения.</p><span class="metric">persona <b>0.763</b> vs 0.675</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- PRICING -->
+<section class="band price" id="price">
+  <div class="wrap reveal">
+    <div class="eyebrow"><span class="dot"></span><span class="kick">Тарифы</span></div>
+    <h2 class="big">Платишь за <em>направление</em>, не за софт.</h2>
+    <div class="toggle" id="toggle">
+      <button class="on" data-m="mo">Помесячно</button>
+      <button data-m="yr">Год · −20%</button>
+    </div>
+    <div class="tiers">
+      <div class="tier">
+        <span class="kick">Free</span>
+        <div class="tname">Проба</div>
+        <div class="amt">$0</div>
+        <div class="who">Для всех — попробовать вкус продукта</div>
+        <ul><li>Ограниченный разбор образа</li><li>1 доска</li><li>Базовые рекомендации</li></ul>
+        <div class="pick">Начать бесплатно</div>
+      </div>
+      <div class="tier feat">
+        <span class="kick">Designer · популярный</span>
+        <div class="tname">Дизайнер</div>
+        <div class="amt" data-mo="$39" data-yr="$31">$39<small>/мес</small></div>
+        <div class="who">Инди-дизайнеры и основатели первой капсулы</div>
+        <ul><li>Brand Bootstrapper целиком</li><li>Brand DNA + lineage-референсы</li><li>Безлимитные доски и брифы</li><li>Экспорт борда и брифа</li></ul>
+        <div class="pick">Выбрать Дизайнер</div>
+      </div>
+      <div class="tier">
+        <span class="kick">Studio</span>
+        <div class="tname">Студия</div>
+        <div class="amt" data-mo="$199" data-yr="$159">$199<small>/мес</small></div>
+        <div class="who">Малые бренды с несколькими проектами</div>
+        <ul><li>Несколько проектов + shared canvas</li><li>Карты родословной</li><li>Прогноз тренда</li><li>API-доступ</li></ul>
+        <div class="pick">Выбрать Студию</div>
+      </div>
+      <div class="tier">
+        <span class="kick">Enterprise</span>
+        <div class="tname">Дом моды</div>
+        <div class="amt">Custom</div>
+        <div class="who">Приватный граф и данные бренда</div>
+        <ul><li>Приватный KG</li><li>Данные и архивы бренда</li><li>Интеграции и SSO</li><li>Выделенная поддержка</li></ul>
+        <div class="pick">Связаться</div>
+      </div>
+    </div>
+    <p class="fineprint">Цены — стартовые гипотезы для валидации · тяжёлые операции (генерация) — в кредитах · лёгкие (граф, поиск) — безлимитно в платных тарифах</p>
+  </div>
+</section>
+
+<!-- CLOSING -->
+<section class="closing reveal">
+  <div class="wrap">
+    <span class="kick">Готов вывести вкус в бренд?</span>
+    <h2 style="margin-top:20px">Перестань одеваться в <em>чужой консенсус.</em></h2>
+    <div class="hero-cta" style="justify-content:center;margin-top:34px">
+      <a href="#price" class="btn btn-primary">Собрать свой бренд →</a>
+      <a href="#how" class="btn btn-ghost">Посмотреть, как это работает</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div class="brand" style="color:var(--bone)">Fashion<b>Graph</b></div>
+    <div class="hon">Университетский проект на стыке knowledge-graph и моды. Деплой, лицензии данных и фандрайзинг — осознанно за рамками: это прототип и анализ, а не задеплоенный продукт.</div>
+    <div style="font-family:var(--mono);font-size:12px">© 2026 · research prototype</div>
+  </div>
+</footer>
+
+<script>
+/* ---- nav solidify on scroll ---- */
+const nav=document.getElementById('nav');
+addEventListener('scroll',()=>{nav.classList.toggle('solid',scrollY>window.innerHeight*.75)});
+
+/* ---- scroll reveals ---- */
+const io=new IntersectionObserver((es)=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.18});
+document.querySelectorAll('.reveal').forEach(el=>io.observe(el));
+
+/* ---- lineage chip bars ---- */
+setTimeout(()=>{document.querySelectorAll('#lchip .lrow').forEach((r,i)=>{
+  setTimeout(()=>{r.classList.add('in');const bar=r.querySelector('i');if(bar)bar.style.width=bar.style.getPropertyValue('--w');},400+i*260);
+});},700);
+
+/* ---- rotor word ---- */
+const words=['родословную','вкус','направление','почерк'];let wi=0;
+const rotor=document.querySelector('.rotor');
+setInterval(()=>{wi=(wi+1)%words.length;rotor.style.opacity=0;setTimeout(()=>{rotor.textContent=words[wi];rotor.style.transition='.4s';rotor.style.opacity=1;},300);},2600);
+
+/* ---- pricing toggle ---- */
+document.getElementById('toggle').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  document.querySelectorAll('#toggle button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
+  const m=b.dataset.m;
+  document.querySelectorAll('.amt[data-mo]').forEach(a=>{
+    const v=a.dataset[m];a.innerHTML=v+'<small>/мес'+(m==='yr'?' · год':'')+'</small>';
+  });
+});
+
+/* ---- hero knowledge-graph constellation ---- */
+const cv=document.getElementById('graph'),ctx=cv.getContext('2d');
+let W,H,DPR,nodes,mouse={x:-999,y:-999};
+const NAMES=['Marni','Prada','Rick Owens','Gucci','Loewe','Celine','Balenciaga','Jacquemus','Bottega','McQueen','Margiela'];
+function size(){DPR=Math.min(devicePixelRatio||1,2);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);}
+function init(){
+  const N=Math.min(70,Math.round(W*H/16000));nodes=[];
+  for(let i=0;i<N;i++){nodes.push({x:Math.random()*W,y:Math.random()*H,
+    vx:(Math.random()-.5)*.28,vy:(Math.random()-.5)*.28,
+    r:Math.random()*1.7+.8,label:i<9?NAMES[i]:null,hub:i<9});}
+}
+function frame(){
+  ctx.clearRect(0,0,W,H);
+  for(const n of nodes){
+    n.x+=n.vx;n.y+=n.vy;
+    if(n.x<0||n.x>W)n.vx*=-1;if(n.y<0||n.y>H)n.vy*=-1;
+    const dx=n.x-mouse.x,dy=n.y-mouse.y,md=Math.hypot(dx,dy);
+    if(md<140){n.x+=dx/md*1.4;n.y+=dy/md*1.4;}
+  }
+  // edges
+  for(let i=0;i<nodes.length;i++)for(let j=i+1;j<nodes.length;j++){
+    const a=nodes[i],b=nodes[j],d=Math.hypot(a.x-b.x,a.y-b.y);
+    if(d<132){const o=(1-d/132)*.5;
+      ctx.strokeStyle='rgba(184,147,85,'+o*.7+')';ctx.lineWidth=.6;
+      ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
+  }
+  // nodes
+  for(const n of nodes){
+    const near=Math.hypot(n.x-mouse.x,n.y-mouse.y)<150;
+    ctx.beginPath();ctx.arc(n.x,n.y,n.hub?n.r+1.4:n.r,0,7);
+    ctx.fillStyle=n.hub?(near?'#e8623f':'#c0462b'):'rgba(239,232,219,'+(near?.9:.5)+')';
+    ctx.fill();
+    if(n.hub){ctx.font='10px "Space Mono",monospace';ctx.fillStyle='rgba(239,232,219,'+(near?.95:.45)+')';
+      ctx.fillText(n.label,n.x+8,n.y+3);}
+  }
+  requestAnimationFrame(frame);
+}
+addEventListener('resize',()=>{size();init();});
+cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect();mouse.x=e.clientX-r.left;mouse.y=e.clientY-r.top;});
+cv.addEventListener('pointerleave',()=>{mouse.x=mouse.y=-999;});
+size();init();frame();
+</script>
+</body>
+</html>

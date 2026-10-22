@@ -58,8 +58,10 @@ final submission.
 - **Fashion RS: From Single Items to Outfits** — IJCEDS 2025 (personalization / compatibility / context / special incl. **body-shape**).
 - **Computer Vision for Fashion: A Systematic Review** — Information 2026 (MDPI, PRISMA). Names data scarcity, compute constraints, **transparency** as open challenges.
 - **Artificial Intelligence in Fashion** — Evangelista, POLITesi MSc thesis 2020 (structural precedent for a fashion-AI Master's thesis).
+- **Exploring AI in Fashion: Aesthetics, Personalization, Virtual Try-On, Forecasting** — Khalid & Gong, arXiv:2101.08301 (v2 2026, *Multimedia Systems*). Closest positioning survey to our aesthetics + personalization + trend scope; dataset/metric catalog; names cross-domain dependencies.
 
 ### 2.2 Primary methods (what the system builds on)
+- **Fashion-RAG — Multimodal Fashion Image Editing via Retrieval-Augmented Generation** — Sanguigni, Morelli, Cornia, Cucchiara, arXiv:2504.14011 (2025). Retrieve garments from a text spec → textual-inversion into Stable Diffusion → generate. The blueprint for our deferred generative head; reuses our existing retrieval index.
 - **Farfetch — Enriching a Fashion KG from Product Descriptions** — arXiv:2206.01087. NER + entity linking under a fixed ontology → `fg/kg/`.
 - **FashionKLIP** — ACL 2023. Multimodal conceptual-KG alignment for VLP (adapted lightly; embedder-alignment option).
 - **FashionCLIP** — Chia et al. 2022 (fashion-tuned CLIP).

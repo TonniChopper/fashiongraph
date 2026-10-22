@@ -120,7 +120,8 @@ habit we push against. It is also general-domain: its images are photographs jud
 *photographs*, so the very production-value cues we treat as confounds are, there, part of
 the target. Our contribution is orthogonal — we ask what survives once those cues are
 partialled out, and we do it on *fashion* looks, where "good" is about the garment and its
-context rather than the photograph.
+context rather than the photograph; recent fashion-AI surveys catalogue this
+aesthetics-and-personalisation landscape in full [27].
 
 **Personalised aesthetics.** PARA and FLICKR-AES model per-user aesthetic preference on
 general images and establish that aesthetic judgment decomposes into a shared component
@@ -633,7 +634,9 @@ benchmark to make the latter two cheap to adopt. The negatives mark the road tha
 geometry-aware representations for the cut-and-proportion taste a global encoder cannot see,
 few-shot assignment of new users to the persona mixture, and a confound-controlled
 minimal-pair benchmark on real runway photography, where production value co-varies with
-perceived quality far more strongly than in the controlled setting studied here.
+perceived quality far more strongly than in the controlled setting studied here. And beyond
+measurement, the same retrieval stack that grounds the system invites a retrieval-augmented
+generative head [28], turning look *analysis* into look *synthesis*.
 
 ---
 
@@ -736,6 +739,10 @@ and colleagues who reviewed drafts.)*
 24. *RPCD: Reddit Photo Critique Dataset* (~74k images, ~220k critique comments).
 25. He, S., et al. (2022). *TAD66K: Theme-and-Aesthetics dataset.*
 26. *Personalized Adaptive Meta-Learning for Cold-start Recommendation.* AAAI 2021.
+27. Khalid, L., & Gong, W. (2026). *Exploring AI in Fashion: A Review of Aesthetics,
+    Personalization, Virtual Try-On, and Forecasting.* Multimedia Systems. arXiv:2101.08301.
+28. Sanguigni, F., Morelli, D., Cornia, M., & Cucchiara, R. (2025). *Fashion-RAG:
+    Multimodal Fashion Image Editing via Retrieval-Augmented Generation.* arXiv:2504.14011.
 
 ---
 

@@ -12,6 +12,8 @@ const KIND = {
   look: "Look Review",
   answer: "Note",
   source: "Source",
+  compatibility: "Goes With",
+  forecast: "Sales Forecast",
 };
 
 function Head({ kind, right }) {
@@ -200,9 +202,82 @@ function AnswerCard({ card }) {
   );
 }
 
+function CompatibilityCard({ card }) {
+  const sugg = card.suggestions || [];
+  const max = Math.max(1, ...sugg.map((s) => s.score || 0));
+  return (
+    <div className="card">
+      <Head kind="compatibility"
+            right={card.coherence != null ? <span className="label">{card.coherence}/100</span> : null} />
+      <div className="body">
+        {card.have?.length > 0 && (
+          <div className="chips" style={{ marginBottom: 12 }}>
+            {card.have.map((h, i) => <span className="chip node-self" key={i}>{h}</span>)}
+          </div>
+        )}
+        {sugg.map((s, i) => (
+          <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, margin: "6px 0" }}>
+            <span className="item" style={{ minWidth: 120 }}>{s.category}</span>
+            <div className="meter" style={{ flex: 1 }}>
+              <i style={{ width: `${Math.round((100 * (s.score || 0)) / max)}%` }} />
+            </div>
+            {s.support != null && <span className="label" style={{ whiteSpace: "nowrap" }}>{s.support}×</span>}
+          </div>
+        ))}
+        {sugg.length === 0 && card.text && <p>{card.text}</p>}
+      </div>
+    </div>
+  );
+}
+
+function Sparkline({ values = [], low = [], high = [] }) {
+  if (!values.length) return null;
+  const W = 320, H = 72, pad = 5;
+  const top = Math.max(...values, ...(high.length ? high : values)) || 1;
+  const x = (i) => pad + (i * (W - 2 * pad)) / (values.length - 1);
+  const y = (v) => H - pad - (v / top) * (H - 2 * pad);
+  const line = values.map((v, i) => `${x(i)},${y(v)}`).join(" ");
+  const peak = values.indexOf(Math.max(...values));
+  const band = low.length && high.length
+    ? "M " + high.map((v, i) => `${x(i)},${y(v)}`).join(" L ") +
+      " L " + low.map((v, i) => `${x(i)},${y(v)}`).reverse().join(" L ") + " Z"
+    : null;
+  return (
+    <svg className="spark" viewBox={`0 0 ${W} ${H}`} width="100%" height={H} style={{ color: "var(--accent, #c0392b)" }}>
+      {band && <path d={band} fill="currentColor" opacity="0.12" />}
+      <polyline points={line} fill="none" stroke="currentColor" strokeWidth="2" />
+      <circle cx={x(peak)} cy={y(values[peak])} r="3" fill="currentColor" />
+    </svg>
+  );
+}
+
+function ForecastCard({ card }) {
+  const attrs = card.attributes || {};
+  const desc = Object.values(attrs).filter(Boolean).join(" · ");
+  return (
+    <div className="card">
+      <Head kind="forecast"
+            right={card.confidence ? <span className="label">conf: {card.confidence}</span> : null} />
+      <div className="body">
+        {desc && <h3 style={{ marginBottom: 10 }}>{desc}</h3>}
+        <Sparkline values={card.trajectory} low={card.band_low} high={card.band_high} />
+        <div className="chips" style={{ marginTop: 10 }}>
+          {card.demand && <span className="chip">demand: {card.demand}</span>}
+          {card.volume_index != null && <span className="chip">vol {card.volume_index}/100</span>}
+          {card.shape && <span className="chip">{card.shape}</span>}
+          {card.peak_week != null && <span className="chip">peak wk {card.peak_week + 1}</span>}
+        </div>
+        {card.n_support != null && (
+          <div className="why" style={{ marginTop: 8 }}>based on {card.n_support} similar past products</div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export const CARD_WIDTH = {
   style: 340, brand_dna: 360, trend: 360, lineage: 320,
-  look: 340, answer: 320, source: 260,
+  look: 340, answer: 320, source: 260, compatibility: 340, forecast: 340,
 };
 
 export function CardView({ card }) {
@@ -213,6 +288,8 @@ export function CardView({ card }) {
     case "brand_dna": return <BrandCard card={card} />;
     case "look": return <LookCard card={card} />;
     case "source": return <SourceCard card={card} />;
+    case "compatibility": return <CompatibilityCard card={card} />;
+    case "forecast": return <ForecastCard card={card} />;
     default: return <AnswerCard card={card} />;
   }
 }

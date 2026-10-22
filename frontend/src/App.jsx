@@ -28,7 +28,7 @@ const STARTERS = {
   ],
 };
 
-export const EST_H = { style: 340, brand_dna: 320, trend: 280, lineage: 240, look: 260, answer: 150, source: 96, image: 300, text: 150, sketch: 400, starter: 150 };
+export const EST_H = { style: 340, brand_dna: 320, trend: 280, lineage: 240, look: 260, answer: 150, source: 96, image: 300, text: 150, sketch: 400, starter: 150, compatibility: 260, forecast: 240 };
 const W = { image: 300, text: 280, sketch: 300 };
 const COL_W = 372, GAP = 26, START_X = 24, START_Y = 24;
 const STORE = "fg_canvas_v3";

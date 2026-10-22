@@ -5,7 +5,7 @@ const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const VIEW = "fg_view_v2";
 const loadView = () => { try { return JSON.parse(localStorage.getItem(VIEW)) || null; } catch { return null; } };
 
-const NH = { style: 340, brand_dna: 320, trend: 280, lineage: 240, look: 260, answer: 150, source: 96, text: 150, sketch: 400, starter: 150 };
+const NH = { style: 340, brand_dna: 320, trend: 280, lineage: 240, look: 260, answer: 150, source: 96, text: 150, sketch: 400, starter: 150, compatibility: 260, forecast: 240 };
 const nodeH = (n) => n.h || NH[n.type] || NH[n.kind] || 180;
 const centerOf = (n) => [n.x + (n.w || CARD_WIDTH[n.type] || 320) / 2, n.y + nodeH(n) / 2];
 

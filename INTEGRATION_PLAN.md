@@ -53,6 +53,15 @@ generation.
 The retrieval + KG grounding (steps 1, and the query side of 5) are reusable today; the only
 genuinely new, weight-dependent pieces are the inversion adapter and the SDXL wrapper.
 
+**Where does Fashion-RAG get its RAG corpus?** (asked directly.) Its "external database D" is
+simply the **Dress Code garment gallery itself** — the ~53k in-domain garment images; at
+inference it OpenCLIP-encodes all of D and takes the top-Nr by text↔image cosine. There is no
+special large external corpus. So "ours is too small" is not really the constraint for
+*retrieval*: our **product index (~44k fashion-product images) + runway index (~2,200 looks)**
+is already a comparable-or-larger retrieval pool D. To enrich it, fold in Polyvore/IQON/POG
+garments (more variety, part B); the only place we truly need Dress Code is as *paired*
+garment↔model-wearing data to **train** the inpainting/try-on generation itself.
+
 ---
 
 ## B. Khalid & Gong survey → datasets + how we use them
@@ -128,6 +137,43 @@ Prioritised; each item names the component.
 
 **Suggested order:** P0.4 (trivial) → P0.1 (`goes_with`, high value, no new models) →
 P0.2 (VISUELLE trend) → P0.3 (persona/context stylist) → P1 onboarding/ops → P2 generation.
+
+---
+
+## D. KG enrichment from Wikidata / DBpedia (structured, free, no scraping)
+
+The KG is thin on hard facts (founders, parent companies, cities, eras). Wikidata and DBpedia
+already hold exactly these, structured and canonical — confirmed live: DBpedia's Gucci record
+carries `foundedBy` Guccio Gucci, `parentCompany` Kering, `keyPerson` Demna, `foundingYear`
+1921, location Florence; Wikidata mirrors this via P112/P749/P169/P571/P159. These map 1:1 to
+our relations:
+
+| Wikidata / DBpedia | FashionGraph relation |
+|---|---|
+| P112 founder / `foundedBy` | `founded_by` |
+| P749 parent / `parentCompany` | `part_of` |
+| P159 HQ / location city | `based_in` |
+| P571 inception / `foundingYear` | `from_era` (year → decade, e.g. 1921 → 1920s) |
+| P737 influenced-by | `influenced_by` |
+| P169 CEO / `keyPerson` | `creative_director` (noisy — verify; left out of the auto-ingest) |
+
+**Built: `fg/kg/wikidata_enrich.py`.** SPARQL-queries fashion houses (wd:Q3661311) from the
+Wikidata endpoint, maps each binding to a canonical `Triple` (reusing our `canonical_entity` /
+`is_plausible_entity`, so it dedups and self-loops like "Balenciaga founded_by Cristóbal
+Balenciaga" are dropped), and `add_triples(source="wikidata")`. Verified on synthetic records;
+runs on the M4 (the public SPARQL endpoint has no URL cap, unlike the sandbox):
+
+    python -m fg.kg.wikidata_enrich --dry-run           # preview triples
+    python -m fg.kg.wikidata_enrich --limit 400         # add all fashion houses
+    python -m fg.kg.wikidata_enrich --only-existing      # just enrich brands already in our KG
+
+**Usage plan:** (1) run `--only-existing` first to harden the 11 houses we already ground
+(founder/parent/city/era), then (2) `--limit` to broaden coverage to the full fashion-house
+set, then (3) extend the query to designers (occupation Q3501317) for `successor_of` /
+`influenced_by` / `collaborated_with`. DBpedia is the cross-check and the `creative_director`
+source (its `keyPerson` is usually the current creative director, more accurate than Wikidata's
+CEO field) — add a DBpedia pass behind a verify step. Provenance stays `source=wikidata` /
+`dbpedia` so these facts are distinguishable from the LLM-extracted and web-agent ones.
 
 ---
 

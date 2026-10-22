@@ -38,6 +38,7 @@ RELATION_TYPES: frozenset[str] = frozenset({
     "has_property",        # material -> property (lightweight, breathable, …)
     "suits_season",        # material -> season
     "has_texture",         # material -> texture (smooth, plush, crisp, …)
+    "goes_with",           # garment/category -> garment/category (outfit compatibility, from Polyvore)
 })
 
 

@@ -125,28 +125,38 @@ class RunwayLinker:
         index: The runway ``VisualIndex``.
     """
 
-    def __init__(self, index_path: str | Path | None = None) -> None:
-        """Loads the runway visual index.
+    def __init__(self, index_path: str | Path | None = None, classifier: Any | None = None) -> None:
+        """Loads the runway visual index (and, if present, the designer head).
 
         Args:
             index_path: Path to the runway ``.npz``; defaults to config.
+            classifier: Optional ``RunwayClassifier``; auto-loaded if ``None`` and
+                a trained head exists (falls back to k-NN voting otherwise).
 
         Raises:
             FileNotFoundError: If the index is missing.
         """
         self.index = VisualIndex.load(index_path or _default_runway_index_path())
+        if classifier is None:
+            try:
+                from fg.vision.runway_classifier import RunwayClassifier
+                classifier = RunwayClassifier.load()
+            except Exception as exc:  # noqa: BLE001
+                logger.info("runway designer head not loaded (%s) — using k-NN vote.", exc)
+                classifier = None
+        self.classifier = classifier
 
     def link(self, look_vec: np.ndarray, top_k: int = 12, n_designers: int = 3) -> dict:
-        """Finds nearest runway looks and aggregates designers/collections.
+        """Finds nearest runway looks and attributes designers/collections.
 
-        Args:
-            look_vec: The user look's image embedding.
-            top_k: Neighbours to retrieve and vote over.
-            n_designers: How many aggregated designers to return.
+        Designers come from the trained linear head when available (it beats
+        k-NN voting on the honest cross-collection metric); collections always
+        come from nearest-neighbour matches. Both degrade to k-NN voting if the
+        head is absent.
 
         Returns:
             ``{"designers": [(name, score)], "collections": [(show, score)],
-            "nearest": [hit, …]}``.
+            "nearest": [hit, …], "attribution": "head" | "knn"}``.
         """
         hits = self.index.search(look_vec, top_k=top_k)
         by_designer: dict[str, float] = defaultdict(float)
@@ -156,10 +166,22 @@ class RunwayLinker:
             by_designer[d] += h["score"]
             show = h.get("title") or h.get("show") or d
             by_collection[show] += h["score"]
-        designers = sorted(by_designer.items(), key=lambda kv: -kv[1])[:n_designers]
+
+        q = np.asarray(look_vec, dtype=np.float32).reshape(-1)
+        use_head = (self.classifier is not None
+                    and getattr(self.classifier, "coef", None) is not None
+                    and self.classifier.coef.shape[1] == q.shape[0])
+        if use_head:
+            designers = self.classifier.predict(q, top_k=n_designers)
+            attribution = "head"
+        else:
+            designers = [(d, round(s, 3)) for d, s in
+                         sorted(by_designer.items(), key=lambda kv: -kv[1])[:n_designers]]
+            attribution = "knn"
         collections = sorted(by_collection.items(), key=lambda kv: -kv[1])[:n_designers]
         return {
-            "designers": [(d, round(s, 3)) for d, s in designers],
+            "designers": designers,
             "collections": [(c, round(s, 3)) for c, s in collections],
             "nearest": hits[:5],
+            "attribution": attribution,
         }

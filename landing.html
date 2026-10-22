@@ -6,167 +6,206 @@
 <title>FASHIONGRAPH — taste has a bloodline</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..800&family=Archivo:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,400..900;1,6..96,400..800&family=Archivo:wght@300;400;500;600&family=Space+Mono:wght@400;700&family=Caveat:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root{
-  --void:#0b0a09; --void2:#121010; --bone:#efe7d7; --ash:#8a8073;
-  --ox:#e6442a; --acid:#d8ff47; --gold:#c9a24b;
+  --void:#0b0a09; --void2:#141110; --bone:#efe7d7; --ash:#8a8073;
+  --ox:#e6442a; --acid:#d8ff47; --gold:#c9a24b; --hot:#e5457e;
+  /* theme-mapped */
+  --bg:var(--void); --bg2:var(--void2); --fg:var(--bone); --dim:#9d9484; --line:#1e1a16;
+  --thread:201,162,75; --node:239,231,215;
   --didone:"Bodoni Moda",Didot,"Times New Roman",serif;
   --sans:"Archivo",system-ui,sans-serif; --mono:"Space Mono",monospace;
+  --scrawl:"Caveat",cursive;
+}
+body.light{
+  --bg:#e9e2d0; --bg2:#f1ebdc; --fg:#17130d; --dim:#5b5346; --line:#cdc3ab;
+  --thread:23,19,13; --node:40,30,20;
 }
 *{margin:0;padding:0;box-sizing:border-box}
 html{scroll-behavior:smooth}
-body{background:var(--void);color:var(--bone);font-family:var(--sans);overflow-x:hidden;
-  -webkit-font-smoothing:antialiased;cursor:none}
+body{background:var(--bg);color:var(--fg);font-family:var(--sans);overflow-x:hidden;
+  -webkit-font-smoothing:antialiased;cursor:none;transition:background .6s,color .6s}
 @media(pointer:coarse){body{cursor:auto}.cursor{display:none!important}}
 a{color:inherit;text-decoration:none}
-::selection{background:var(--acid);color:var(--void)}
+::selection{background:var(--hot);color:#fff}
 .mono{font-family:var(--mono);letter-spacing:.2em;text-transform:uppercase;font-size:11px}
 
-/* grain + vignette */
-body::after{content:"";position:fixed;inset:0;z-index:9998;pointer-events:none;opacity:.06;mix-blend-mode:overlay;
+/* grain + newsprint (light) */
+body::after{content:"";position:fixed;inset:0;z-index:9998;pointer-events:none;opacity:.07;mix-blend-mode:overlay;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
-.vig{position:fixed;inset:0;z-index:2;pointer-events:none;box-shadow:inset 0 0 240px 60px rgba(0,0,0,.7)}
+body.light::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;opacity:.5;
+  background:
+    repeating-linear-gradient(90deg,transparent 0 118px,rgba(23,19,13,.07) 118px 119px),
+    repeating-linear-gradient(0deg,transparent 0 26px,rgba(23,19,13,.025) 26px 27px)}
+.vig{position:fixed;inset:0;z-index:2;pointer-events:none;box-shadow:inset 0 0 240px 60px rgba(0,0,0,.6);transition:.6s}
+body.light .vig{box-shadow:inset 0 0 200px 40px rgba(60,40,20,.12)}
 
 /* custom cursor */
 .cursor{position:fixed;z-index:10000;top:0;left:0;pointer-events:none;mix-blend-mode:difference}
-.cursor .dot{position:absolute;width:7px;height:7px;background:var(--bone);border-radius:50%;transform:translate(-50%,-50%)}
-.cursor .ring{position:absolute;width:40px;height:40px;border:1px solid var(--bone);border-radius:50%;transform:translate(-50%,-50%);transition:width .25s,height .25s,opacity .25s}
-.cursor.hot .ring{width:74px;height:74px;border-color:var(--acid)}
-.cursor .lab{position:absolute;transform:translate(-50%,calc(-50% - 44px));font-family:var(--mono);font-size:9px;letter-spacing:.2em;color:var(--acid);opacity:0;white-space:nowrap;text-transform:uppercase}
+.cursor .dot{position:absolute;width:7px;height:7px;background:#fff;border-radius:50%;transform:translate(-50%,-50%)}
+.cursor .ring{position:absolute;width:40px;height:40px;border:1px solid #fff;border-radius:50%;transform:translate(-50%,-50%);transition:width .25s,height .25s}
+.cursor.hot .ring{width:76px;height:76px;border-color:var(--hot)}
+.cursor .lab{position:absolute;transform:translate(-50%,calc(-50% - 46px)) rotate(-4deg);font-family:var(--scrawl);font-size:18px;color:var(--hot);opacity:0;white-space:nowrap}
 .cursor.hot .lab{opacity:1}
 
-/* intro loader */
-#intro{position:fixed;inset:0;z-index:9999;background:var(--void);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:22px;transition:opacity .8s,visibility .8s}
+/* ===== chaos primitives ===== */
+.scrawl{font-family:var(--scrawl);color:var(--hot);font-weight:700;line-height:.9;position:absolute;z-index:6;
+  transform:rotate(-7deg);pointer-events:none;text-shadow:0 1px 0 rgba(0,0,0,.15)}
+.wob{animation:wob 3.5s ease-in-out infinite}
+@keyframes wob{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(-3deg) translateY(-3px)}}
+.stamp{font-family:var(--mono);font-weight:700;letter-spacing:.14em;text-transform:uppercase;font-size:12px;
+  border:2.5px solid var(--ox);color:var(--ox);padding:7px 12px;display:inline-block;border-radius:3px;
+  opacity:.72;mix-blend-mode:var(--stampblend,screen);transform:rotate(-9deg);position:relative}
+body.light .stamp{mix-blend-mode:multiply;opacity:.8}
+.tape{position:absolute;z-index:6;height:34px;width:120px;background:rgba(216,255,71,.16);
+  border-left:1px dashed rgba(255,255,255,.2);border-right:1px dashed rgba(255,255,255,.2);
+  clip-path:polygon(6% 0,100% 4%,96% 100%,0 94%);transform:rotate(-5deg);pointer-events:none}
+body.light .tape{background:rgba(229,69,126,.18)}
+.pin{width:13px;height:13px;border-radius:50%;position:absolute;z-index:7;
+  background:radial-gradient(circle at 35% 30%,#fff,var(--ox) 60%,#7a2013);box-shadow:0 4px 8px rgba(0,0,0,.5)}
+.torn{clip-path:polygon(0 2%,4% 0,12% 3%,24% 0,38% 2%,52% 0,66% 3%,80% 0,92% 2%,100% 0,100% 98%,94% 100%,82% 97%,68% 100%,54% 98%,40% 100%,26% 97%,14% 100%,5% 98%,0 100%)}
+
+/* intro */
+#intro{position:fixed;inset:0;z-index:9999;background:var(--void);color:var(--bone);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:20px;transition:opacity .8s,visibility .8s}
 #intro.gone{opacity:0;visibility:hidden}
 #intro .mono{color:var(--ash)}
-#intro .count{font-family:var(--didone);font-size:clamp(4rem,16vw,13rem);font-weight:500;line-height:1;font-feature-settings:"tnum"}
+#intro .count{font-family:var(--didone);font-size:clamp(4rem,16vw,13rem);font-weight:500;line-height:1}
 #intro .bar{width:min(320px,60vw);height:1px;background:#2a2622;overflow:hidden}
 #intro .bar i{display:block;height:100%;width:0;background:var(--ox)}
+#intro .scr{font-family:var(--scrawl);color:var(--hot);font-size:22px;transform:rotate(-5deg)}
 
 /* canvas */
 #field{position:fixed;inset:0;z-index:0}
 
+/* theme toggle */
+.tgl{position:fixed;z-index:60;right:5vw;top:68px;font-family:var(--mono);font-size:10px;letter-spacing:.16em;text-transform:uppercase;
+  border:2px solid var(--fg);border-radius:3px;padding:8px 12px;transform:rotate(3deg);transition:.3s;background:transparent;color:var(--fg)}
+.tgl:hover{transform:rotate(-2deg) scale(1.05);background:var(--hot);border-color:var(--hot);color:#fff}
+@media(max-width:700px){.tgl{top:60px;right:4vw}}
+
 /* HERO */
 .hero{position:relative;z-index:3;min-height:100svh;display:flex;flex-direction:column;justify-content:center;padding:0 5vw}
-.topbar{position:fixed;z-index:50;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:22px 5vw;mix-blend-mode:difference}
-.topbar .wm{font-family:var(--didone);font-size:19px;letter-spacing:.02em;font-weight:600}
+.topbar{position:fixed;z-index:50;top:0;left:0;right:0;display:flex;justify-content:space-between;align-items:center;padding:22px 5vw;mix-blend-mode:difference;color:#fff}
+.topbar .wm{font-family:var(--didone);font-size:19px;font-weight:600}
 .topbar .wm i{color:var(--ox);font-style:italic}
 .topbar nav{display:flex;gap:26px}
 .topbar nav a{font-family:var(--mono);font-size:11px;letter-spacing:.18em;text-transform:uppercase;opacity:.75}
 .topbar nav a:hover{opacity:1}
-@media(max-width:700px){.topbar nav{display:none}}
+@media(max-width:760px){.topbar nav{display:none}}
 
-.hero .eye{display:flex;gap:16px;align-items:center;color:var(--ash)}
+.hero .eye{display:flex;gap:16px;align-items:center;color:var(--dim)}
 .hero .eye .l{width:46px;height:1px;background:var(--ox)}
 .hero h1{font-family:var(--didone);font-weight:500;font-size:clamp(3.4rem,15vw,13rem);line-height:.82;
-  letter-spacing:-.03em;margin:3vh 0 0;text-transform:uppercase}
+  letter-spacing:-.03em;margin:3vh 0 0;text-transform:uppercase;position:relative}
 .hero h1 .it{font-style:italic;font-weight:400;
-  background:linear-gradient(100deg,var(--ox),var(--acid),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent;
-  background-size:200% auto;animation:flow 7s linear infinite}
-@keyframes flow{to{background-position:200% center}}
-.hero .sub{margin-top:5vh;max-width:40ch;font-size:clamp(1rem,1.5vw,1.25rem);line-height:1.5;color:#bcb3a2}
-.hero .readout{margin-top:26px;font-family:var(--mono);font-size:12px;color:var(--acid);letter-spacing:.08em;min-height:16px}
-.hero .readout .amb{color:var(--ash)}
-.hero .cta{display:flex;gap:16px;margin-top:5vh;flex-wrap:wrap}
+  background:linear-gradient(100deg,var(--ox),var(--hot),var(--acid),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent;background-size:220% auto;animation:flow 7s linear infinite}
+body.light .hero h1 .it{background:linear-gradient(100deg,var(--hot),var(--ox),var(--gold));-webkit-background-clip:text;background-clip:text;background-size:220% auto;animation:flow 7s linear infinite}
+@keyframes flow{to{background-position:220% center}}
+.hero .sub{margin-top:5vh;max-width:40ch;font-size:clamp(1rem,1.5vw,1.25rem);line-height:1.5;color:var(--dim)}
+.hero .sub em{color:var(--fg);font-style:normal;font-weight:600}
+.hero .readout{margin-top:24px;font-family:var(--mono);font-size:12px;color:var(--ox);letter-spacing:.08em;min-height:16px}
+.hero .readout .amb{color:var(--dim)}
+.hero .cta{display:flex;gap:16px;margin-top:5vh;flex-wrap:wrap;position:relative}
 .mag{position:relative;font-family:var(--mono);font-size:12px;letter-spacing:.16em;text-transform:uppercase;
-  padding:17px 30px;border-radius:50px;border:1px solid #39332c;transition:color .3s,border-color .3s;will-change:transform}
+  padding:17px 30px;border-radius:50px;border:1px solid var(--line);transition:color .3s,border-color .3s,background .3s;will-change:transform;color:var(--fg)}
 .mag.fill{background:var(--ox);border-color:var(--ox);color:#fff}
-.mag.fill:hover{background:var(--acid);border-color:var(--acid);color:var(--void)}
-.mag:hover{border-color:var(--bone)}
-.scrollrail{position:absolute;bottom:26px;left:5vw;display:flex;align-items:center;gap:12px;color:var(--ash)}
-.scrollrail .l{width:60px;height:1px;background:var(--ash);transform-origin:left;animation:sc 2.4s ease-in-out infinite}
+.mag.fill:hover{background:var(--hot);border-color:var(--hot)}
+.mag:hover{border-color:var(--fg)}
+.scrollrail{position:absolute;bottom:26px;left:5vw;display:flex;align-items:center;gap:12px;color:var(--dim)}
+.scrollrail .l{width:60px;height:1px;background:var(--dim);transform-origin:left;animation:sc 2.4s ease-in-out infinite}
 @keyframes sc{0%,100%{transform:scaleX(.3)}50%{transform:scaleX(1)}}
 
 /* marquee */
-.marq{position:relative;z-index:3;border-top:1px solid #1e1a16;border-bottom:1px solid #1e1a16;padding:22px 0;overflow:hidden;background:rgba(11,10,9,.6)}
-.marq .track{display:flex;gap:60px;width:max-content;animation:mv 30s linear infinite;white-space:nowrap}
-.marq span{font-family:var(--didone);font-size:34px;font-style:italic;color:#3a342c;transition:color .3s}
-.marq span:hover{color:var(--bone)}
+.marq{position:relative;z-index:3;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:22px 0;overflow:hidden;background:var(--bg);transform:rotate(-1.4deg) scale(1.03)}
+.marq .track{display:flex;gap:56px;width:max-content;animation:mv 28s linear infinite;white-space:nowrap}
+.marq span{font-family:var(--didone);font-size:34px;font-style:italic;color:var(--line);transition:color .2s}
+.marq span:hover{color:var(--hot)}
 .marq span b{color:var(--ox);font-style:normal}
 @keyframes mv{to{transform:translateX(-50%)}}
 
-/* generic plate section */
-.act{position:relative;z-index:3;padding:16vh 5vw;max-width:1300px;margin:0 auto}
+/* act shell */
+.act{position:relative;z-index:3;padding:15vh 5vw;max-width:1300px;margin:0 auto}
 .reveal{opacity:0;transform:translateY(40px);transition:1s cubic-bezier(.19,1,.22,1)}
 .reveal.in{opacity:1;transform:none}
 .tag{font-family:var(--mono);font-size:11px;letter-spacing:.26em;text-transform:uppercase;color:var(--ox)}
-.huge{font-family:var(--didone);font-weight:500;font-size:clamp(2.4rem,7vw,6rem);line-height:.92;letter-spacing:-.02em;text-transform:uppercase;margin:18px 0}
-.huge em{font-style:italic;color:var(--acid)}
-.lead{max-width:52ch;color:#a79e8e;font-size:clamp(1rem,1.4vw,1.15rem);line-height:1.6}
+.huge{font-family:var(--didone);font-weight:500;font-size:clamp(2.4rem,7vw,6rem);line-height:.92;letter-spacing:-.02em;text-transform:uppercase;margin:18px 0;position:relative}
+.huge em{font-style:italic;color:var(--hot)}
+.lead{max-width:52ch;color:var(--dim);font-size:clamp(1rem,1.4vw,1.15rem);line-height:1.6}
 
 /* beige test */
-.beigebox{position:relative;margin-top:7vh;border:1px solid #1e1a16;border-radius:4px;overflow:hidden;cursor:none}
+.beigebox{position:relative;margin-top:7vh;border:1px solid var(--line);overflow:hidden;cursor:none;transform:rotate(.6deg)}
 .beigebox .layer{display:grid;grid-template-columns:1fr 1fr}
 @media(max-width:720px){.beigebox .layer{grid-template-columns:1fr}}
 .beigebox .pane{padding:48px 40px;min-height:300px}
-.beigebox .pane.them{background:#15130f;filter:grayscale(1) brightness(.8)}
+.beigebox .pane.them{background:var(--bg2);filter:grayscale(1) brightness(.8)}
+body.light .beigebox .pane.them{filter:grayscale(1) contrast(.85) brightness(.97)}
 .beigebox .pane h3{font-family:var(--didone);font-size:2rem;font-weight:500;margin-bottom:10px}
-.beigebox .pane .mono{color:var(--ash);display:block;margin-bottom:22px}
-.beigebox .pane p{color:#a79e8e;max-width:34ch;line-height:1.6;font-size:14.5px}
+.beigebox .pane .mono{color:var(--dim);display:block;margin-bottom:22px}
+.beigebox .pane p{color:var(--dim);max-width:34ch;line-height:1.6;font-size:14.5px}
 .chips{display:flex;gap:8px;margin-top:26px;flex-wrap:wrap}
-.chips b{font-family:var(--mono);font-size:11px;padding:7px 12px;border-radius:40px;border:1px solid #2a2520;color:#6f685b;font-weight:400}
+.chips b{font-family:var(--mono);font-size:11px;padding:7px 12px;border-radius:40px;border:1px solid var(--line);color:var(--dim);font-weight:400}
 .us .chips b{border-color:var(--ox);color:var(--ox)}
-.us .chips b:nth-child(2){border-color:var(--acid);color:var(--acid)}
+.us .chips b:nth-child(2){border-color:var(--hot);color:var(--hot)}
 .us .chips b:nth-child(3){border-color:var(--gold);color:var(--gold)}
-.lensnote{position:absolute;bottom:14px;right:16px;font-family:var(--mono);font-size:10px;color:var(--ash);letter-spacing:.14em}
+.lensnote{position:absolute;bottom:14px;right:16px;font-family:var(--scrawl);font-size:18px;color:var(--hot)}
 
-/* engine grid */
+/* engine plates */
 .plates{display:grid;grid-template-columns:repeat(12,1fr);gap:18px;margin-top:8vh}
-.plate{border:1px solid #1e1a16;border-radius:4px;padding:34px 30px;background:rgba(18,16,16,.5);transition:.5s cubic-bezier(.19,1,.22,1)}
-.plate:hover{background:var(--void2);border-color:#352f28;transform:translateY(-6px)}
+.plate{border:1px solid var(--line);padding:34px 30px;background:var(--bg2);transition:.5s cubic-bezier(.19,1,.22,1);position:relative}
+.plate:hover{transform:translateY(-6px) rotate(-.6deg);border-color:var(--hot)}
 .plate .idx{font-family:var(--mono);font-size:11px;color:var(--gold);letter-spacing:.1em}
 .plate h4{font-family:var(--didone);font-size:1.9rem;font-weight:500;margin:14px 0 10px}
-.plate p{color:#9d9484;font-size:14px;line-height:1.55;max-width:38ch}
+.plate p{color:var(--dim);font-size:14px;line-height:1.55;max-width:38ch}
 .plate .big{font-family:var(--didone);font-size:clamp(2.4rem,5vw,4.4rem);font-weight:500;line-height:1;margin-top:20px;letter-spacing:-.02em}
-.plate .big small{font-family:var(--mono);font-size:12px;color:var(--ash);letter-spacing:.1em;display:block;margin-top:8px;text-transform:uppercase}
+.plate .big small{font-family:var(--mono);font-size:12px;color:var(--dim);letter-spacing:.1em;display:block;margin-top:8px;text-transform:uppercase}
 .plate .big b{color:var(--ox)}
-.p1{grid-column:span 7}.p2{grid-column:span 5}.p3{grid-column:span 5}.p4{grid-column:span 7}
-@media(max-width:860px){.p1,.p2,.p3,.p4{grid-column:span 12}}
+.p1{grid-column:span 7;transform:rotate(-.5deg)}.p2{grid-column:span 5;transform:rotate(.7deg)}.p3{grid-column:span 5;transform:rotate(-.8deg)}.p4{grid-column:span 7;transform:rotate(.5deg)}
+@media(max-width:860px){.p1,.p2,.p3,.p4{grid-column:span 12;transform:none}}
 
-/* acts / how */
-.howrow{display:grid;grid-template-columns:repeat(3,1fr);gap:0;margin-top:8vh;border-top:1px solid #1e1a16}
+/* how */
+.howrow{display:grid;grid-template-columns:repeat(3,1fr);margin-top:8vh;border-top:1px solid var(--line)}
 @media(max-width:800px){.howrow{grid-template-columns:1fr}}
-.howrow .c{padding:40px 30px 50px;border-right:1px solid #1e1a16;position:relative;transition:.4s}
+.howrow .c{padding:40px 30px 50px;border-right:1px solid var(--line);transition:.4s;position:relative}
 .howrow .c:last-child{border-right:0}
-.howrow .c:hover{background:var(--void2)}
-.howrow .n{font-family:var(--didone);font-size:clamp(4rem,9vw,7rem);font-weight:400;font-style:italic;color:#2a241d;line-height:1;transition:.4s}
-.howrow .c:hover .n{color:var(--ox)}
+.howrow .c:hover{background:var(--bg2)}
+.howrow .n{font-family:var(--didone);font-size:clamp(4rem,9vw,7rem);font-weight:400;font-style:italic;color:var(--line);line-height:1;transition:.4s}
+.howrow .c:hover .n{color:var(--hot)}
 .howrow h4{font-family:var(--didone);font-size:1.5rem;margin:12px 0 8px}
-.howrow p{color:#9d9484;font-size:14px;line-height:1.55}
+.howrow p{color:var(--dim);font-size:14px;line-height:1.55}
 
-/* pricing — atelier menu */
-.menu{margin-top:8vh;border-top:1px solid #1e1a16}
-.swch{display:inline-flex;gap:2px;margin:26px 0 10px;border:1px solid #2a2520;border-radius:40px;padding:3px}
-.swch button{background:transparent;border:0;font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--ash);padding:9px 16px;border-radius:40px;cursor:none;transition:.25s}
-.swch button.on{background:var(--bone);color:var(--void)}
-.row{display:grid;grid-template-columns:1.1fr .8fr 2.4fr auto;gap:24px;align-items:center;padding:30px 10px;border-bottom:1px solid #1e1a16;transition:.4s;position:relative}
-.row:hover{padding-left:24px;background:linear-gradient(90deg,rgba(230,68,42,.06),transparent)}
+/* access menu */
+.menu{margin-top:7vh;border-top:1px solid var(--line)}
+.swch{display:inline-flex;gap:2px;margin:26px 0 10px;border:1px solid var(--line);border-radius:40px;padding:3px}
+.swch button{background:transparent;border:0;font-family:var(--mono);font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--dim);padding:9px 16px;border-radius:40px;cursor:none;transition:.25s}
+.swch button.on{background:var(--fg);color:var(--bg)}
+.row{display:grid;grid-template-columns:1.1fr .8fr 2.4fr auto;gap:24px;align-items:center;padding:30px 10px;border-bottom:1px solid var(--line);transition:.4s;position:relative}
+.row:hover{padding-left:24px;background:linear-gradient(90deg,rgba(229,69,126,.08),transparent)}
 .row .t{font-family:var(--didone);font-size:1.8rem;font-weight:500}
-.row .t .k{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--ash);text-transform:uppercase;margin-bottom:4px}
+.row .t .k{display:block;font-family:var(--mono);font-size:10px;letter-spacing:.2em;color:var(--dim);text-transform:uppercase;margin-bottom:4px}
 .row .amt{font-family:var(--didone);font-size:2rem;font-weight:500}
-.row .amt small{font-family:var(--mono);font-size:11px;color:var(--ash)}
-.row .feat{font-size:13px;color:#9d9484;line-height:1.5}
-.row .pick{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;border:1px solid #39332c;padding:12px 20px;border-radius:40px;white-space:nowrap;transition:.3s}
+.row .amt small{font-family:var(--mono);font-size:11px;color:var(--dim)}
+.row .feat{font-size:13px;color:var(--dim);line-height:1.5}
+.row .pick{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;border:1px solid var(--line);padding:12px 20px;border-radius:40px;white-space:nowrap;transition:.3s;color:var(--fg)}
 .row .pick:hover{background:var(--acid);border-color:var(--acid);color:var(--void)}
-.row.hl .amt{color:var(--ox)}
+.row.hl{position:relative}.row.hl .amt{color:var(--ox)}
 @media(max-width:820px){.row{grid-template-columns:1fr;gap:10px}.row .pick{justify-self:start}}
-.fine{margin-top:22px;font-family:var(--mono);font-size:11px;color:#5f584d;letter-spacing:.06em}
+.fine{margin-top:22px;font-family:var(--mono);font-size:11px;color:var(--dim);letter-spacing:.06em}
 
 /* closing */
-.closing{position:relative;z-index:3;text-align:center;padding:22vh 5vw}
-.closing .big{font-family:var(--didone);font-weight:500;font-size:clamp(2.6rem,10vw,9rem);line-height:.9;letter-spacing:-.02em;text-transform:uppercase}
+.closing{position:relative;z-index:3;text-align:center;padding:20vh 5vw}
+.closing .big{font-family:var(--didone);font-weight:500;font-size:clamp(2.6rem,10vw,9rem);line-height:.9;letter-spacing:-.02em;text-transform:uppercase;position:relative;display:inline-block}
 .closing .big em{font-style:italic;color:var(--ox)}
-footer{position:relative;z-index:3;border-top:1px solid #1e1a16;padding:40px 5vw;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:flex-end}
+footer{position:relative;z-index:3;border-top:1px solid var(--line);padding:40px 5vw;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:flex-end}
 footer .wm{font-family:var(--didone);font-size:17px}
 footer .wm i{color:var(--ox);font-style:italic}
-footer .hon{max-width:52ch;font-size:12px;color:#5f584d;line-height:1.5}
-footer .mono{color:#5f584d}
+footer .hon{max-width:52ch;font-size:12px;color:var(--dim);line-height:1.5}
+footer .mono{color:var(--dim)}
 </style>
 </head>
 <body>
 
-<div class="cursor" id="cur"><div class="ring"></div><div class="dot"></div><div class="lab">explore</div></div>
+<div class="cursor" id="cur"><div class="ring"></div><div class="dot"></div><div class="lab">look</div></div>
 <div class="vig"></div>
 <canvas id="field"></canvas>
 
@@ -174,7 +213,10 @@ footer .mono{color:#5f584d}
   <span class="mono">Decoding taste</span>
   <div class="count" id="count">00</div>
   <div class="bar"><i id="pbar"></i></div>
+  <div class="scr">hold on, pinning the muslin…</div>
 </div>
+
+<button class="tgl" id="tgl" data-cur="flip">◐ lights</button>
 
 <div class="topbar">
   <div class="wm">FASHION<i>GRAPH</i></div>
@@ -187,44 +229,51 @@ footer .mono{color:#5f584d}
 
 <!-- HERO -->
 <section class="hero">
-  <div class="eye"><span class="l"></span><span class="mono" style="color:var(--ash)">A knowledge-graph couture engine · est. in a thesis</span></div>
-  <h1><span data-scramble>Taste</span> has a<br><span class="it" data-scramble>bloodline.</span></h1>
-  <p class="sub">Every other AI stylist averages the internet into beige. This one reads the <em style="color:var(--bone);font-style:normal">lineage</em> of a look against real runway collections — and turns a designer's instinct into a brand.</p>
+  <span class="scrawl wob" style="top:16vh;right:8vw;font-size:30px;rotate:8deg">couture,<br>but feral ✦</span>
+  <div class="tape" style="top:13vh;right:7vw;width:150px"></div>
+  <div class="eye"><span class="l"></span><span class="mono" style="color:var(--dim)">A knowledge-graph couture engine · est. in a thesis</span></div>
+  <h1><span data-scramble>Taste</span> has a<br><span class="it" data-scramble>bloodline.</span>
+    <span class="scrawl" style="right:2vw;bottom:-18px;font-size:26px;rotate:-10deg">↑ not vibes.<br>receipts.</span>
+  </h1>
+  <p class="sub">Every other AI stylist averages the internet into beige. This one reads the <em>lineage</em> of a look against real runway collections — and turns a designer's instinct into a brand.</p>
   <div class="readout" id="readout"></div>
   <div class="cta">
-    <a href="#access" class="mag fill" data-cur="enter">Build your house</a>
-    <a href="#test" class="mag" data-cur="scroll">See the proof</a>
+    <a href="#access" class="mag fill" data-cur="yes!">Build your house</a>
+    <a href="#test" class="mag" data-cur="go on">See the proof</a>
+    <span class="stamp" style="align-self:center;transform:rotate(-7deg)">FW26 · sample</span>
   </div>
   <div class="scrollrail"><span class="l"></span><span class="mono">scroll to decode</span></div>
 </section>
 
 <!-- MARQUEE -->
-<div class="marq">
-  <div class="track" id="track"></div>
-</div>
+<div class="marq"><div class="track" id="track"></div></div>
 
 <!-- BEIGE TEST -->
 <section class="act" id="test">
   <div class="reveal">
     <span class="tag">// the beige test</span>
-    <h2 class="huge">Every AI stylist<br>speaks in <em>beige.</em></h2>
-    <p class="lead">Independent 2026 reviews found the same failure everywhere: apps flatten personal taste into the average opinion of the internet and hand everyone the same safe capsule. We move the pointer the other way — provenance over averaging. Hover the panel; watch the colour come back.</p>
-    <div class="beigebox" id="beigebox" data-cur="reveal">
+    <h2 class="huge">Every AI stylist<br>speaks in <em>beige.</em>
+      <span class="scrawl" style="right:4vw;top:-10px;font-size:28px;rotate:6deg">yawn.</span>
+    </h2>
+    <p class="lead">Independent 2026 reviews found the same failure everywhere: apps flatten personal taste into the average opinion of the internet and hand everyone the same safe capsule. We move the pointer the other way — provenance over averaging. Drag across the panel; watch the colour crawl back.</p>
+    <div class="beigebox torn" id="beigebox" data-cur="rub it">
+      <span class="pin" style="left:-5px;top:-5px"></span><span class="pin" style="right:-5px;top:-5px"></span>
       <div class="layer">
         <div class="pane them">
           <span class="mono">Them</span>
           <h3>Safe. Neutral. Forgettable.</h3>
           <p>"Gravitates to basic neutrals — safe or boring looks." "Dress Me is a random shuffle, not styling." — independent reviews, 2026.</p>
           <div class="chips"><b>beige</b><b>beige</b><b>beige-ish</b></div>
+          <span class="scrawl" style="right:18px;bottom:60px;font-size:20px;color:var(--dim);rotate:-8deg">the enemy →</span>
         </div>
         <div class="pane us">
           <span class="mono" style="color:var(--ox)">FashionGraph</span>
           <h3>Character. Direction. Bloodline.</h3>
-          <p>Personalised taste scores <b style="color:var(--bone)">0.763</b> vs a 0.675 consensus in our "Frozen Eye" study — taste is context-dependent and structured as disagreement, not a safe mean.</p>
-          <div class="chips"><b>oxblood</b><b>acid</b><b>gilt</b></div>
+          <p>Personalised taste scores <b style="color:var(--fg)">0.763</b> vs a 0.675 consensus in our "Frozen Eye" study — taste is context-dependent and structured as disagreement, not a safe mean.</p>
+          <div class="chips"><b>oxblood</b><b>fuchsia</b><b>gilt</b></div>
         </div>
       </div>
-      <span class="lensnote" id="lensnote">— move cursor to un-beige —</span>
+      <span class="lensnote" id="lensnote">rub to un-beige →</span>
     </div>
   </div>
 </section>
@@ -233,29 +282,28 @@ footer .mono{color:#5f584d}
 <section class="act" id="engine">
   <div class="reveal">
     <span class="tag">// one graph, many minds</span>
-    <h2 class="huge">The engine reads a look<br>four <em>ways at once.</em></h2>
+    <h2 class="huge">The engine reads a look<br>four <em>ways at once.</em>
+      <span class="scrawl" style="left:0;bottom:-26px;font-size:24px;rotate:-5deg">science, darling 💅</span>
+    </h2>
     <div class="plates">
-      <div class="plate p1" data-cur>
-        <div class="idx">01 — lineage</div>
-        <h4>Explainable attribution</h4>
+      <div class="plate p1" data-cur><span class="pin" style="right:16px;top:-6px"></span>
+        <div class="idx">01 — lineage</div><h4>Explainable attribution</h4>
         <p>A look becomes its nearest real runway houses, with calibrated confidence — a trained head over frozen vision features, not a naïve nearest-neighbour vote.</p>
-        <div class="big"><b>0.54</b> / 0.72<small>top-3 / top-5 designer recall · honest cross-collection</small></div>
+        <div class="big"><b>0.54</b> / 0.72<small>top-3 / top-5 recall · honest cross-collection</small></div>
+        <span class="scrawl" style="right:24px;bottom:18px;font-size:20px;rotate:7deg">look at that!!</span>
       </div>
       <div class="plate p2" data-cur>
-        <div class="idx">02 — compose</div>
-        <h4>What goes with what</h4>
-        <p>Complete-the-look learned from real outfits by lift, not by popularity.</p>
+        <div class="idx">02 — compose</div><h4>What goes with what</h4>
+        <p>Complete-the-look learned from real outfits by lift, not popularity.</p>
         <div class="big">20,614<small>curated outfits · polyvore</small></div>
       </div>
       <div class="plate p3" data-cur>
-        <div class="idx">03 — forecast</div>
-        <h4>Demand, before launch</h4>
+        <div class="idx">03 — forecast</div><h4>Demand, before launch</h4>
         <p>A new piece's sales trajectory from its nearest past products, with a confidence band.</p>
-        <div class="big">5,355<small>products · visuelle sales</small></div>
+        <div class="big">5,355<small>products · visuelle</small></div>
       </div>
-      <div class="plate p4" data-cur>
-        <div class="idx">04 — taste</div>
-        <h4>The anti-beige critic</h4>
+      <div class="plate p4" data-cur><span class="tape" style="left:20px;top:-14px;width:110px"></span>
+        <div class="idx">04 — taste</div><h4>The anti-beige critic</h4>
         <p>Context-conditional scoring plus a "this will divide opinion" flag — it tells you when a look is brave, instead of sanding it flat.</p>
         <div class="big">persona <b>0.763</b><small>vs 0.675 consensus · frozen eye</small></div>
       </div>
@@ -270,7 +318,8 @@ footer .mono{color:#5f584d}
     <h2 class="huge">From a feeling to a<br>label, by <em>midnight.</em></h2>
     <div class="howrow">
       <div class="c" data-cur><div class="n">I</div><h4>Ten questions</h4><p>A conversation, not a form. The engine pulls your aesthetic and gives it structure.</p></div>
-      <div class="c" data-cur><div class="n">II</div><h4>Brand DNA + lineage</h4><p>Positioning, palette, silhouettes, references — each one carrying a proven bloodline to real collections.</p></div>
+      <div class="c" data-cur><div class="n">II</div><h4>Brand DNA + lineage</h4><p>Positioning, palette, silhouettes, references — each carrying a proven bloodline to real collections.</p>
+        <span class="scrawl" style="right:18px;top:24px;font-size:19px;rotate:9deg">this bit ♥</span></div>
       <div class="c" data-cur><div class="n">III</div><h4>The first brief</h4><p>Direction, mood and board — alive on a canvas you can drag, cut and push further.</p></div>
     </div>
   </div>
@@ -285,12 +334,13 @@ footer .mono{color:#5f584d}
     <div class="menu">
       <div class="row" data-cur>
         <div class="t"><span class="k">00 · free</span>Trial</div>
-        <div class="amt">$0</div>
+        <div class="amt">$0 <span class="scrawl" style="position:static;display:inline-block;font-size:18px;color:var(--hot);rotate:-6deg">steal</span></div>
         <div class="feat">A taste of the engine — limited look review, one board, base recommendations.</div>
         <div class="pick">Start free</div>
       </div>
       <div class="row hl" data-cur>
-        <div class="t"><span class="k">01 · most chosen</span>Designer</div>
+        <span class="stamp" style="position:absolute;right:120px;top:4px;z-index:8">most wanted</span>
+        <div class="t"><span class="k">01 · the one</span>Designer</div>
         <div class="amt" data-mo="$39" data-yr="$31">$39<small>/mo</small></div>
         <div class="feat">The full Brand Bootstrapper · Brand DNA + lineage references · unlimited boards & briefs · export.</div>
         <div class="pick">Choose Designer</div>
@@ -315,11 +365,11 @@ footer .mono{color:#5f584d}
 <!-- CLOSING -->
 <section class="closing">
   <div class="reveal">
-    <span class="mono" style="color:var(--ash)">ready to leave the average behind?</span>
-    <div class="big" style="margin-top:28px">Stop dressing in<br><em>consensus.</em></div>
-    <div class="cta" style="justify-content:center;margin-top:7vh">
-      <a href="#access" class="mag fill" data-cur="enter">Build your house</a>
+    <span class="mono" style="color:var(--dim)">ready to leave the average behind?</span>
+    <div class="big" style="margin-top:28px">Stop dressing in<br><em>consensus.</em>
+      <span class="scrawl" style="right:-2vw;bottom:-10px;font-size:40px;rotate:-12deg">mwah x</span>
     </div>
+    <div class="cta" style="display:flex;justify-content:center;margin-top:6vh"><a href="#access" class="mag fill" data-cur="finally">Build your house</a></div>
   </div>
 </section>
 
@@ -330,9 +380,15 @@ footer .mono{color:#5f584d}
 </footer>
 
 <script>
-/* ===== custom cursor ===== */
-const cur=document.getElementById('cur');
-let cx=innerWidth/2,cy=innerHeight/2,tx=cx,ty=cy;
+/* theme */
+const tgl=document.getElementById('tgl');
+let light=false;try{light=localStorage.getItem('fg-theme')==='light'}catch(e){}
+function applyTheme(){document.body.classList.toggle('light',light);tgl.textContent=(light?'◑ dark':'◐ lights');try{localStorage.setItem('fg-theme',light?'light':'dark')}catch(e){}}
+applyTheme();
+tgl.addEventListener('click',()=>{light=!light;applyTheme();});
+
+/* cursor */
+const cur=document.getElementById('cur');let cx=innerWidth/2,cy=innerHeight/2,tx=cx,ty=cy;
 addEventListener('pointermove',e=>{tx=e.clientX;ty=e.clientY});
 (function loop(){cx+=(tx-cx)*.18;cy+=(ty-cy)*.18;cur.style.transform=`translate(${cx}px,${cy}px)`;requestAnimationFrame(loop)})();
 const lab=cur.querySelector('.lab');
@@ -341,96 +397,70 @@ document.querySelectorAll('[data-cur]').forEach(el=>{
   el.addEventListener('pointerleave',()=>cur.classList.remove('hot'));
 });
 
-/* ===== magnetic buttons ===== */
+/* magnetic */
 document.querySelectorAll('.mag').forEach(b=>{
   b.addEventListener('pointermove',e=>{const r=b.getBoundingClientRect();
-    const mx=e.clientX-r.left-r.width/2,my=e.clientY-r.top-r.height/2;
-    b.style.transform=`translate(${mx*.35}px,${my*.45}px)`;});
-  b.addEventListener('pointerleave',()=>b.style.transform='');
-});
+    b.style.transform=`translate(${(e.clientX-r.left-r.width/2)*.35}px,${(e.clientY-r.top-r.height/2)*.45}px)`;});
+  b.addEventListener('pointerleave',()=>b.style.transform='');});
 
-/* ===== text scramble ===== */
+/* scramble */
 const GL='ABCDEFGHIJKLMNOPQRSTUVWXYZ#*%&/0123456789';
-function scramble(el){
-  const final=el.dataset.final||el.textContent;el.dataset.final=final;
-  let f=0;const dur=38;
-  const run=()=>{let out='';for(let i=0;i<final.length;i++){
-    if(final[i]===' '){out+=' ';continue;}
-    if(i< f/1.6)out+=final[i];else out+=GL[Math.floor(Math.random()*GL.length)];}
-    el.textContent=out;f++;if(f/1.6<final.length)setTimeout(run,dur);else el.textContent=final;};
-  run();
-}
+function scramble(el){const final=el.dataset.final||el.textContent;el.dataset.final=final;let f=0;
+  const run=()=>{let out='';for(let i=0;i<final.length;i++){if(final[i]===' '){out+=' ';continue;}
+    if(i<f/1.6)out+=final[i];else out+=GL[Math.floor(Math.random()*GL.length)];}
+    el.textContent=out;f++;if(f/1.6<final.length)setTimeout(run,38);else el.textContent=final;};run();}
 
-/* ===== intro loader ===== */
-const countEl=document.getElementById('count'),pbar=document.getElementById('pbar');
-let p=0;const iv=setInterval(()=>{p+=Math.random()*14+4;if(p>=100){p=100;clearInterval(iv);done();}
+/* intro */
+const countEl=document.getElementById('count'),pbar=document.getElementById('pbar');let p=0;
+const iv=setInterval(()=>{p+=Math.random()*14+4;if(p>=100){p=100;clearInterval(iv);done();}
   countEl.textContent=String(Math.floor(p)).padStart(2,'0');pbar.style.width=p+'%';},130);
 function done(){setTimeout(()=>{document.getElementById('intro').classList.add('gone');
-  document.querySelectorAll('[data-scramble]').forEach((e,i)=>setTimeout(()=>scramble(e),200+i*220));
-  startReadout();},350);}
+  document.querySelectorAll('[data-scramble]').forEach((e,i)=>setTimeout(()=>scramble(e),200+i*220));startReadout();},350);}
 
-/* ===== hero lineage readout ===== */
+/* readout */
 const lines=[['BOTTEGA VENETA FW26','0.57'],['RICK OWENS SS26','0.41'],['MARNI FW26','0.54'],['MARGIELA · DECONSTRUCTION','0.38'],['PRADA MINIMAL','0.49'],['LOEWE CRAFT','0.44']];
 function startReadout(){const r=document.getElementById('readout');let k=0;
-  const tick=()=>{const [n,s]=lines[k%lines.length];
-    r.innerHTML=`<span class="amb">reads like →</span> ${n} <span class="amb">·</span> ${s}`;k++;setTimeout(tick,2200);};tick();}
+  const tick=()=>{const[n,s]=lines[k%lines.length];r.innerHTML=`<span class="amb">reads like →</span> ${n} <span class="amb">·</span> ${s}`;k++;setTimeout(tick,2200);};tick();}
 
-/* ===== marquee ===== */
+/* marquee */
 const houses=['MARNI','PRADA','RICK OWENS','GUCCI','LOEWE','CELINE','BALENCIAGA','JACQUEMUS','BOTTEGA','MCQUEEN','MARGIELA','ACNE'];
-const track=document.getElementById('track');
 const build=()=>houses.map(h=>`<span>${h}<b> ✦ </b></span>`).join('');
-track.innerHTML=build()+build();
+document.getElementById('track').innerHTML=build()+build();
 
-/* ===== reveals ===== */
+/* reveals */
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.14});
 document.querySelectorAll('.reveal').forEach(e=>io.observe(e));
 
-/* ===== beige test lens ===== */
+/* beige lens */
 const bb=document.getElementById('beigebox'),them=bb.querySelector('.pane.them'),note=document.getElementById('lensnote');
-bb.addEventListener('pointermove',e=>{const r=bb.getBoundingClientRect();
-  const x=(e.clientX-r.left)/r.width;
-  // the more you move right, the more the "them" side regains colour (hope)
-  const g=Math.max(0,1-x*1.4),b=.8+x*.2;
-  them.style.filter=`grayscale(${g}) brightness(${b})`;note.style.opacity=.25;});
-bb.addEventListener('pointerleave',()=>{them.style.filter='grayscale(1) brightness(.8)';note.style.opacity=1;});
+bb.addEventListener('pointermove',e=>{const r=bb.getBoundingClientRect();const x=(e.clientX-r.left)/r.width;
+  them.style.filter=`grayscale(${Math.max(0,1-x*1.4)}) brightness(${.8+x*.25}) saturate(${x*2.4})`;note.style.opacity=.2;});
+bb.addEventListener('pointerleave',()=>{them.style.filter='';note.style.opacity=1;});
 
-/* ===== pricing toggle ===== */
+/* pricing toggle */
 document.getElementById('swch').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
-  document.querySelectorAll('#swch button').forEach(x=>x.classList.remove('on'));b.classList.add('on');
-  const m=b.dataset.m;document.querySelectorAll('.amt[data-mo]').forEach(a=>{
-    a.innerHTML=a.dataset[m]+'<small>/mo'+(m==='yr'?' · billed yearly':'')+'</small>';});
-});
+  document.querySelectorAll('#swch button').forEach(x=>x.classList.remove('on'));b.classList.add('on');const m=b.dataset.m;
+  document.querySelectorAll('.amt[data-mo]').forEach(a=>{a.innerHTML=a.dataset[m]+'<small>/mo'+(m==='yr'?' · billed yearly':'')+'</small>';});});
 
-/* ===== generative lineage field ===== */
-const cv=document.getElementById('field'),ctx=cv.getContext('2d');
-let W,H,DPR,P,mx=-999,my=-999,scrollY2=0;
+/* field */
+const cv=document.getElementById('field'),ctx=cv.getContext('2d');let W,H,DPR,P,mx=-999,my=-999,sy=0;
 const HUBS=['Marni','Prada','Rick Owens','Gucci','Loewe','Celine','Balenciaga','Jacquemus','Bottega','McQueen'];
 function size(){DPR=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;cv.width=W*DPR;cv.height=H*DPR;ctx.setTransform(DPR,0,0,DPR,0,0);}
-function init(){const N=Math.min(90,Math.round(W*H/15000));P=[];
-  for(let i=0;i<N;i++)P.push({x:Math.random()*W,y:Math.random()*H,
-    vx:(Math.random()-.5)*.25,vy:(Math.random()-.5)*.25,r:Math.random()*1.6+.7,
-    hub:i<HUBS.length,label:i<HUBS.length?HUBS[i]:null});}
-addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY});
-addEventListener('scroll',()=>scrollY2=scrollY);
-function draw(){ctx.clearRect(0,0,W,H);
-  const drift=scrollY2*.04;
+function init(){const N=Math.min(90,Math.round(W*H/15000));P=[];for(let i=0;i<N;i++)P.push({x:Math.random()*W,y:Math.random()*H,vx:(Math.random()-.5)*.25,vy:(Math.random()-.5)*.25,r:Math.random()*1.6+.7,hub:i<HUBS.length,label:i<HUBS.length?HUBS[i]:null});}
+addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY});addEventListener('scroll',()=>sy=scrollY);
+function draw(){ctx.clearRect(0,0,W,H);const drift=sy*.04;
+  const th=getComputedStyle(document.body).getPropertyValue('--thread').trim();
+  const nd=getComputedStyle(document.body).getPropertyValue('--node').trim();
   for(const n of P){n.x+=n.vx;n.y+=n.vy;
     if(n.x<-20)n.x=W+20;if(n.x>W+20)n.x=-20;if(n.y<-20)n.y=H+20;if(n.y>H+20)n.y=-20;
-    const dx=n.x-mx,dy=n.y-(my+drift),d=Math.hypot(dx,dy);
-    if(d<170){n.x+=dx/d*1.1;n.y+=dy/d*1.1;}}
-  for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){
-    const a=P[i],b=P[j],d=Math.hypot(a.x-b.x,a.y-b.y);
-    if(d<140){const o=(1-d/140);
-      ctx.strokeStyle=`rgba(201,162,75,${o*.4})`;ctx.lineWidth=.55;
-      ctx.beginPath();ctx.moveTo(a.x,a.y-drift);ctx.lineTo(b.x,b.y-drift);ctx.stroke();}}
-  for(const n of P){const near=Math.hypot(n.x-mx,n.y-(my+drift))<180;
-    ctx.beginPath();ctx.arc(n.x,n.y-drift,n.hub?n.r+1.3:n.r,0,7);
-    ctx.fillStyle=n.hub?(near?'#d8ff47':'#e6442a'):`rgba(239,231,215,${near?.85:.4})`;ctx.fill();
-    if(n.hub){ctx.font='10px "Space Mono",monospace';ctx.fillStyle=`rgba(239,231,215,${near?.9:.35})`;
-      ctx.fillText(n.label,n.x+9,n.y-drift+3);}}
+    const dx=n.x-mx,dy=n.y-(my+drift),d=Math.hypot(dx,dy);if(d<170){n.x+=dx/d*1.1;n.y+=dy/d*1.1;}}
+  for(let i=0;i<P.length;i++)for(let j=i+1;j<P.length;j++){const a=P[i],b=P[j],d=Math.hypot(a.x-b.x,a.y-b.y);
+    if(d<140){ctx.strokeStyle=`rgba(${th},${(1-d/140)*.4})`;ctx.lineWidth=.55;ctx.beginPath();ctx.moveTo(a.x,a.y-drift);ctx.lineTo(b.x,b.y-drift);ctx.stroke();}}
+  for(const n of P){const near=Math.hypot(n.x-mx,n.y-(my+drift))<180;ctx.beginPath();ctx.arc(n.x,n.y-drift,n.hub?n.r+1.3:n.r,0,7);
+    ctx.fillStyle=n.hub?(near?'#e5457e':'#e6442a'):`rgba(${nd},${near?.85:.4})`;ctx.fill();
+    if(n.hub){ctx.font='10px "Space Mono",monospace';ctx.fillStyle=`rgba(${nd},${near?.9:.4})`;ctx.fillText(n.label,n.x+9,n.y-drift+3);}}
   requestAnimationFrame(draw);}
-addEventListener('resize',()=>{size();init();});
-size();init();draw();
+addEventListener('resize',()=>{size();init();});size();init();draw();
 </script>
 </body>
 </html>

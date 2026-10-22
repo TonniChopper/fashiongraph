@@ -190,8 +190,7 @@ def _resource_candidates(brand: str) -> list[str]:
     title = "_".join(w if w.isupper() else w.capitalize() for w in name.split())
     if title not in bases:
         bases.append(title)
-    suffixes = ["", "_(brand)", "_(fashion_house)", "_(company)",
-                "_(fashion_brand)", "_(label)", "_(fashion_label)"]
+    suffixes = ["", "_(brand)", "_(fashion_house)"]
     cands: list[str] = []
     for base in bases:
         for suf in suffixes:
@@ -215,10 +214,10 @@ def dbpedia_triples(brand: str, session, *, require_fashion: bool, verbose: bool
     for cand in _resource_candidates(brand):
         url = DBPEDIA_DATA.format(urllib.parse.quote(cand))
         try:
-            r = session.get(url, timeout=30)
+            r = session.get(url, timeout=(5, 20))  # (connect, read) — don't hang on a dead endpoint
         except Exception as exc:  # noqa: BLE001
             if verbose:
-                print(f"    ! {brand}: request error {exc}")
+                print(f"    ! {brand}: request error {exc}", flush=True)
             continue
         if r.status_code != 200:
             continue
@@ -352,7 +351,7 @@ def main() -> None:
     brands = kg_brands(args.db)
     if args.limit:
         brands = brands[:args.limit]
-    print(f"{len(brands)} KG brands to enrich via {args.source}")
+    print(f"{len(brands)} KG brands to enrich via {args.source}", flush=True)
 
     session = _session()
     all_triples: list[Triple] = []
@@ -363,8 +362,11 @@ def main() -> None:
                 b, session, require_fashion=not args.no_fashion_gate, verbose=args.verbose)
             if args.sleep:
                 time.sleep(args.sleep)
-            if not args.verbose and i % 25 == 0:
-                print(f"  …{i}/{len(brands)} brands, {len(all_triples)} triples so far")
+            if not args.verbose:
+                print(f"\r  …{i}/{len(brands)} brands, {len(all_triples)} triples",
+                      end="", flush=True)
+        if not args.verbose:
+            print(flush=True)
 
     if args.source in ("wikidata", "both"):
         all_triples += wikidata_triples(brands, session, args.verbose)

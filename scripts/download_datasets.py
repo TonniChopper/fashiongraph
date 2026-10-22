@@ -26,6 +26,10 @@ Sets:
     art         WikiArt (art movements, for aesthetic lineage) — LARGE
     polyvore    Polyvore outfits: likes + compatibility (LARGE) — outfit-level taste
     aesthetics-plus  AVA subset + TAD66K general image-aesthetics priors (LARGE)
+
+Plus a MANUAL catalog of survey (arXiv:2101.08301) datasets that are gated/by-request
+(compatibility, forecasting, try-on, 3D geometry, parsing). `--list` prints them with
+source + intended use; INTEGRATION_PLAN.md maps each to a roadmap feature.
 """
 
 from __future__ import annotations
@@ -95,6 +99,60 @@ SETS: dict[str, list[tuple]] = {
 }
 
 BIG_SETS = {"hnm", "art", "polyvore", "aesthetics-plus"}
+
+# Datasets catalogued from the Khalid & Gong fashion-AI survey (arXiv:2101.08301)
+# that are useful to FashionGraph but are gated / by-request / lack a stable public
+# mirror, so we document the source + our intended use here rather than auto-fetching
+# an unverified repo id. `--list` prints this. Wire a confirmed mirror into
+# HF_DATASETS + SETS when you have one. Fields: source, size, use (our roadmap use).
+MANUAL_DATASETS: dict[str, dict[str, str]] = {
+    # --- compatibility / outfit-level taste (feeds goes_with KG edges + compose) ---
+    "polyvore-outfits-maryland": {
+        "source": "github mvasil/fashion-compatibility (Polyvore Outfits, Vasileva 2018)",
+        "size": "~68k outfits", "domain": "personalization/compatibility",
+        "use": "FITB + compatibility -> `goes_with` KG edges; grounds the canvas 'compose outfit' call"},
+    "iqon3000": {
+        "source": "github kang205/IQON3000 (Song 2019) — request",
+        "size": "~308k outfits / 672k items", "domain": "personalization",
+        "use": "large outfit-compatibility + implicit likes -> persona/preference signal, compose"},
+    "taobao-ifashion-pog": {
+        "source": "Alibaba POG (tianchi) — same base as AesRec",
+        "size": "~1.01M outfits, 583k items, 3.57M users", "domain": "personalization",
+        "use": "user-item-outfit recommendation at scale -> cold-start personas, trend popularity"},
+    # --- forecasting (B2B trend/'predict & rate trend' mode) ---
+    "visuelle": {
+        "source": "github HumaticsLAB/GTM-Transformer (VISUELLE, Skenderi 2022)",
+        "size": "5,577 products + sales time-series + Google Trends", "domain": "forecasting",
+        "use": "new-product SALES forecasting -> the B2B 'predict / rate an estimated trend' feature"},
+    "neo-fashion": {
+        "source": "Neo-Fashion (Kim 2022) — request", "size": "runway/designer collections",
+        "domain": "forecasting", "use": "designer-level trend evolution over seasons"},
+    "streetstyle-27k": {
+        "source": "github / Matzen 2017 StreetStyle (Instagram)", "size": "~27k / 100M superset",
+        "domain": "forecasting/aesthetics",
+        "use": "REAL street photos -> the confound-controlled real-photo benchmark (taste item 6) + trend signal"},
+    # --- virtual try-on + the generative head (Fashion-RAG blueprint) ---
+    "dresscode": {
+        "source": "github aimagelab/dress-code (Morelli 2022) — request form",
+        "size": "~53k image pairs, 3 categories", "domain": "try-on/generation",
+        "use": "the dataset Fashion-RAG trains on -> our retrieval-augmented generative head (fg/generate/)"},
+    "viton-hd": {
+        "source": "github shadow2496/VITON-HD (Choi 2021)", "size": "~13k 1024x768 pairs",
+        "domain": "try-on", "use": "high-res try-on baseline for the generative head"},
+    # --- 3D body/garment geometry (the silhouette/fit gap, taste S5 + future 3D) ---
+    "cloth3d": {
+        "source": "chalearnlap.cvc.uab.cat CLOTH3D (Bertiche 2020) — request",
+        "size": "~7k sequences of 3D clothed humans", "domain": "3D/geometry",
+        "use": "garment-on-body geometry -> the silhouette register FashionSigLIP misses (taste S5)"},
+    "tailornet": {
+        "source": "github chaitanya100100/TailorNet (Patel 2020)", "size": "3D garments on SMPL",
+        "domain": "3D/geometry", "use": "pose/shape-conditioned garment geometry -> pose-aware embedding (item 4)"},
+    # --- parsing / attributes (vision layer) ---
+    "deepfashion": {
+        "source": "mmlab.ie.cuhk.edu.hk DeepFashion (Liu 2016)",
+        "size": "~800k images, landmarks + 50 categories + 1k attributes", "domain": "vision",
+        "use": "attribute + landmark supervision for parsing / segmentation eval"},
+}
 
 # Curated Wikipedia pages — houses, designers, eras, garments, fabrics, weeks.
 WIKI_TITLES: list[str] = [
@@ -235,10 +293,16 @@ def main() -> None:
     args = p.parse_args()
 
     if args.list:
-        print("Available sets:")
+        print("Available auto-download sets:")
         for name, tasks in SETS.items():
             big = " (LARGE)" if name in BIG_SETS else ""
             print(f"  {name}{big}: {len(tasks)} task(s)")
+        print("\nSurvey-catalogued datasets (manual — gated / by-request; see "
+              "INTEGRATION_PLAN.md for how each is used):")
+        for name, meta in MANUAL_DATASETS.items():
+            print(f"  {name} [{meta['domain']}, {meta['size']}]")
+            print(f"      source: {meta['source']}")
+            print(f"      use:    {meta['use']}")
         sys.exit(0)
 
     sets = [s.strip() for s in args.sets.split(",") if s.strip()]

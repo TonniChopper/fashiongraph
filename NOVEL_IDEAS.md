@@ -157,6 +157,36 @@ To resume later:
 Honest caveat when resumed: fabric ID needs close-up crops (segmenter garment
 crops), not full-outfit photos.
 
+## Generative head via retrieval-augmented generation (Fashion-RAG blueprint)
+
+The deferred generative module now has a concrete 2025 blueprint: **Fashion-RAG**
+(Sanguigni, Morelli, Cornia, Cucchiara — arXiv:2504.14011), the first
+retrieval-augmented *generation* for multimodal fashion image editing. Given a text
+spec it retrieves garments that match, projects the retrieved garment images into the
+**Stable Diffusion text-embedding space via textual inversion**, and generates a look
+that carries fine-grained attributes from the retrieved items (validated on Dress Code).
+
+Why it fits us — **we already own the retrieval half**:
+- **Retriever = our existing visual index.** `VisualIndex` / `FashionRetriever` over the
+  ~2,200 runway looks (11 houses) + the product index already does text→garment and
+  image→garment retrieval. That *is* Fashion-RAG's retrieval stage — no new infra.
+- **Grounding bonus the original lacks:** we can retrieve **KG-grounded** (designer
+  lineage, fabric, aesthetic era) instead of flat similarity — e.g. "generate a look in
+  the Margiela-deconstruction lineage in wool suiting" — a KG4MM upgrade over a plain
+  text spec.
+- **Textual-inversion head, not a retrain:** a small adapter projecting retrieved
+  FashionSigLIP garment embeddings into the SDXL text-encoder token space (the Fashion-RAG
+  mechanism). Diffusion stays frozen — a projection head, consistent with our
+  frozen-features-plus-linear-head philosophy.
+- **Closes the Atelier design loop:** "compose these board items into one look" and
+  "generate a variant" become one retrieve → invert → generate call.
+
+Build order when resumed: (1) reuse `FashionRetriever` for retrieval; (2) textual-inversion
+adapter (retrieved embedding → SD tokens); (3) SDXL + ControlNet/IP-Adapter for pose/layout
+(already in the roadmap); (4) evaluate retrieved-attribute fidelity on held-out looks, as
+Fashion-RAG does on Dress Code. Honest scope: generation is the last phase; the retrieval +
+KG grounding we already have is the reusable ~80%.
+
 ## Open decisions
 - Prototype (centroid) vs k-NN vs both for look→node — start with **both**
   (centroid coarse, k-NN fine), measure.

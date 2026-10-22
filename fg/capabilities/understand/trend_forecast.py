@@ -97,35 +97,61 @@ def _extract_curve(row: dict) -> list[float]:
     return []
 
 
-def load_visuelle(path: str = DEFAULT_DIR) -> list[Product]:
-    """Load VISUELLE products (tolerant to the exact CSV layout).
+#: Source CSVs in priority order. ``sales.csv`` carries RAW weekly units (true
+#: demand magnitude); the ``stfore_*`` splits are globally-normalised. We read ONE
+#: source so magnitudes stay comparable and products aren't duplicated across files.
+_SOURCE_FILES = (("sales.csv",), ("stfore_train.csv", "stfore_test.csv"))
+_CODE = ("external_code", "product", "code", "id")
 
-    Reads any ``*.csv`` under ``path`` (train/test/stfore…), keeping rows that
-    yield a non-empty sales curve. Returns ``[]`` if the dataset is absent.
+
+def _pick_sources(path: str) -> list[str]:
+    for group in _SOURCE_FILES:
+        paths = [os.path.join(path, f) for f in group]
+        if all(os.path.exists(p) for p in paths):
+            return paths
+    # fallback: any csv that is not an auxiliary (gtrends/weather/customer/price)
+    aux = ("gtrends", "weather", "customer", "price", "restock", "labels")
+    return [os.path.join(path, f) for f in sorted(os.listdir(path))
+            if f.lower().endswith(".csv") and not any(a in f.lower() for a in aux)]
+
+
+def load_visuelle(path: str = DEFAULT_DIR) -> list[Product]:
+    """Load VISUELLE products, aggregated per product.
+
+    Rows are per product × shop/week, so weekly sales are summed by product code
+    into one curve with a true total volume. Prefers ``sales.csv`` (raw units);
+    falls back to the ``stfore_*`` splits. Returns ``[]`` if the dataset is absent.
     """
     if not os.path.isdir(path):
         return []
-    products: list[Product] = []
-    for root, _dirs, files in os.walk(path):
-        for fn in files:
-            if not fn.lower().endswith(".csv"):
-                continue
-            fp = os.path.join(root, fn)
-            try:
-                with open(fp, newline="", encoding="utf-8", errors="ignore") as fh:
-                    reader = csv.DictReader(fh)
-                    for row in reader:
-                        curve = _extract_curve(row)
-                        total = sum(curve)
-                        if total <= 0:
-                            continue
-                        norm = [v / total for v in curve]
-                        products.append(Product(
+    agg: dict[str, list[float]] = {}
+    meta: dict[str, Product] = {}
+    for fp in _pick_sources(path):
+        try:
+            with open(fp, newline="", encoding="utf-8", errors="ignore") as fh:
+                for row in csv.DictReader(fh):
+                    curve = _extract_curve(row)
+                    if not curve or sum(curve) <= 0:
+                        continue
+                    code = _first(row, _CODE) or f"{fp}:{len(agg)}"  # unique if no code col
+                    if code not in agg:
+                        agg[code] = [0.0] * HORIZON
+                        meta[code] = Product(
                             category=_first(row, _CAT), color=_first(row, _COLOR),
-                            fabric=_first(row, _FABRIC), season=_first(row, _SEASON),
-                            curve=norm, total=total))
-            except Exception as exc:  # noqa: BLE001
-                logger.warning("skip %s (%s)", fp, exc)
+                            fabric=_first(row, _FABRIC), season=_first(row, _SEASON))
+                    for i, v in enumerate(curve[:HORIZON]):
+                        agg[code][i] += v
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("skip %s (%s)", fp, exc)
+    products: list[Product] = []
+    for code, weekly in agg.items():
+        total = sum(weekly)
+        if total <= 0:
+            continue
+        p = meta[code]
+        p.curve = [v / total for v in weekly]
+        p.total = total
+        products.append(p)
     return products
 
 
@@ -187,12 +213,13 @@ class TrendForecaster:
             return {"ready": True, "n_support": len(neighbours), "trajectory": [],
                     "confidence": "insufficient", "matched_on": attributes}
 
-        traj, band_lo, band_hi = [], [], []
+        traj, band_lo, band_hi, sds = [], [], [], []
         for w in range(HORIZON):
             col = [p.curve[w] for p in neighbours if len(p.curve) > w]
             m = statistics.mean(col) if col else 0.0
             sd = statistics.pstdev(col) if len(col) > 1 else 0.0
             traj.append(round(m, 4))
+            sds.append(sd)
             band_lo.append(round(max(0.0, m - sd), 4))
             band_hi.append(round(m + sd, 4))
 
@@ -202,10 +229,12 @@ class TrendForecaster:
         demand = "high" if vol_pct >= 66 else "moderate" if vol_pct >= 33 else "low"
         # trajectory slope over the horizon: rising (building) vs front-loaded (fad)
         slope = round(traj[-1] - traj[0], 4) if traj else 0.0
-        # confidence: more neighbours + tighter band ⇒ higher
-        spread = statistics.mean(band_hi[i] - band_lo[i] for i in range(HORIZON)) if traj else 1.0
-        conf_score = max(0, min(100, round(100 * (min(1.0, len(neighbours) / k)) * (1 - min(1.0, spread * HORIZON)))))
-        confidence = "high" if conf_score >= 66 else "moderate" if conf_score >= 33 else "low"
+        # confidence = coverage (enough similar products) × shape agreement (how
+        # tight the neighbour curves are, relative to a uniform 1/HORIZON baseline).
+        coverage = min(1.0, len(neighbours) / 20)
+        agreement = max(0.0, 1 - (statistics.mean(sds) / (1 / HORIZON))) if sds else 0.0
+        conf_score = max(0, min(100, round(100 * coverage * agreement)))
+        confidence = "high" if conf_score >= 60 else "moderate" if conf_score >= 30 else "low"
 
         return {
             "ready": True,

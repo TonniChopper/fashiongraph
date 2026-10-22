@@ -39,13 +39,15 @@ DBP = "http://dbpedia.org/property/"
 RES = "http://dbpedia.org/resource/"
 UA = "FashionGraph/0.2 (research; KG enrichment; mailto:research@example.org)"
 
-# DBpedia predicate local-name -> (relation, object_type). Entity-valued ones.
+# DBpedia predicate local-name -> (relation, object_type). Entity-valued, read
+# from the *ontology* (dbo:) namespace only — dbp: is raw infobox text and
+# injects errors (e.g. Armani "part_of LVMH"). keyPerson is intentionally NOT
+# mapped: it is usually a CEO/board member and yields role-strings ("Chief
+# executive officer") rather than designers.
 DBPEDIA_ENTITY_PREDS = {
     "foundedBy":      ("founded_by", "designer"),
     "parentCompany":  ("part_of", "brand"),
     "owningCompany":  ("part_of", "brand"),
-    "owner":          ("part_of", "brand"),
-    "keyPerson":      ("associated_with", "designer"),  # conservative: not creative_director
 }
 # Year-bearing predicates (literal or date) -> from_era.
 DBPEDIA_YEAR_PREDS = ("foundingYear", "formationYear", "foundingDate", "foundation", "formationDate")
@@ -63,10 +65,16 @@ FASHION_SIGNALS = ("fashion", "clothing", "apparel", "luxury", "couture",
 # pure helpers (unit-tested without network)
 # --------------------------------------------------------------------------- #
 def _local_name(uri: str) -> str:
-    """http://dbpedia.org/resource/Cristóbal_Balenciaga -> 'Cristóbal Balenciaga'."""
-    tail = uri.rsplit("/", 1)[-1].rsplit("#", 1)[-1]
-    tail = urllib.parse.unquote(tail)
-    return tail.replace("_", " ").strip()
+    """http://dbpedia.org/resource/Cristóbal_Balenciaga -> 'Cristóbal Balenciaga'.
+
+    Also strips a trailing disambiguation qualifier: 'Thomas Rabe (business
+    manager)' -> 'Thomas Rabe', 'Alexander McQueen (brand)' -> 'Alexander McQueen'.
+    """
+    import re
+    tail = str(uri).rsplit("/", 1)[-1].rsplit("#", 1)[-1]
+    tail = urllib.parse.unquote(tail).replace("_", " ")
+    tail = re.sub(r"\s*\([^)]*\)\s*$", "", tail)
+    return tail.strip()
 
 
 def _first_year(text: str) -> str:
@@ -81,9 +89,9 @@ def _decade(year: str) -> str:
     return f"{year[:3]}0s"
 
 
-def _city(value: str) -> str:
-    """'Paris, France' -> 'Paris'; a bare 'Florence' -> 'Florence'."""
-    return value.split(",")[0].strip()
+def _city(value) -> str:
+    """'Paris, France' -> 'Paris'; a bare 'Florence' -> 'Florence'. Coerces to str."""
+    return str(value).split(",")[0].strip()
 
 
 def _is_fashion_node(node: dict) -> bool:
@@ -130,11 +138,11 @@ def node_to_triples(brand: str, node: dict, *, require_fashion: bool = True) -> 
     out: list[Triple] = []
 
     for pred, (rel, otype) in DBPEDIA_ENTITY_PREDS.items():
-        for v in node.get(DBO + pred, []) + node.get(DBP + pred, []):
-            if v.get("type") == "uri" and v.get("value", "").startswith(RES):
+        for v in node.get(DBO + pred, []):  # ontology namespace only (dbp: is noisy)
+            if v.get("type") == "uri" and str(v.get("value", "")).startswith(RES):
                 out.append(Triple(brand, rel, _local_name(v["value"]), "brand", otype, "dbpedia"))
             elif v.get("type") == "literal" and v.get("value"):
-                out.append(Triple(brand, rel, v["value"].strip(), "brand", otype, "dbpedia"))
+                out.append(Triple(brand, rel, str(v["value"]).strip(), "brand", otype, "dbpedia"))
 
     year = ""
     for pred in DBPEDIA_YEAR_PREDS:
@@ -150,9 +158,9 @@ def node_to_triples(brand: str, node: dict, *, require_fashion: bool = True) -> 
     for pred in DBPEDIA_LOC_PREDS:
         got = False
         for v in node.get(DBO + pred, []) + node.get(DBP + pred, []):
-            val = v["value"] if v.get("type") == "literal" else _local_name(v.get("value", ""))
+            val = v["value"] if v.get("type") == "literal" else _local_name(str(v.get("value", "")))
             city = _city(val)
-            if city:
+            if city and any(ch.isalpha() for ch in city) and not _first_year(city):
                 out.append(Triple(brand, "based_in", city, "brand", "city", "dbpedia"))
                 got = True
                 break
@@ -172,12 +180,24 @@ def node_to_triples(brand: str, node: dict, *, require_fashion: bool = True) -> 
 
 
 def _resource_candidates(brand: str) -> list[str]:
-    """DBpedia resource-name candidates for a brand surface form."""
+    """DBpedia resource-name candidates for a brand surface form.
+
+    Includes disambiguation suffixes so a name that resolves to the *designer*
+    (Alexander McQueen, Alaïa, Ann Demeulemeester) still reaches the brand node.
+    """
     name = brand.strip()
-    cands = [name.replace(" ", "_")]
+    bases = [name.replace(" ", "_")]
     title = "_".join(w if w.isupper() else w.capitalize() for w in name.split())
-    if title not in cands:
-        cands.append(title)
+    if title not in bases:
+        bases.append(title)
+    suffixes = ["", "_(brand)", "_(fashion_house)", "_(company)",
+                "_(fashion_brand)", "_(label)", "_(fashion_label)"]
+    cands: list[str] = []
+    for base in bases:
+        for suf in suffixes:
+            c = base + suf
+            if c not in cands:
+                cands.append(c)
     return cands
 
 

@@ -47,6 +47,18 @@ class ChatIn(BaseModel):
     learn: bool = True
 
 
+class CompatIn(BaseModel):
+    """Request body for /compatibility (outfit compatibility, from Polyvore).
+
+    Provide ``have`` to get completions ("what goes with these"), ``outfit`` to
+    score a full set, or both. Categories are fine-grained garment types
+    (e.g. "Day Dresses", "Ankle Booties").
+    """
+    have: list[str] = Field(default_factory=list)
+    outfit: list[str] = Field(default_factory=list)
+    top_k: int = 5
+
+
 def _render_selection(items: list[SelItem]) -> str:
     """Turns selected canvas objects into a compact referent string."""
     lines = []
@@ -131,6 +143,14 @@ def _reviewer() -> Any:
             context_builder=ctx, vision=True,
         )
     return _state["reviewer"]
+
+
+def _compat() -> Any:
+    """Loads the outfit-compatibility capability once (Polyvore goes_with table)."""
+    if "compat" not in _state:
+        from fg.capabilities.personal_stylist.compatibility import OutfitCompatibility
+        _state["compat"] = OutfitCompatibility()
+    return _state["compat"]
 
 
 def create_app() -> Any:
@@ -332,6 +352,17 @@ def create_app() -> Any:
             raise HTTPException(500, f"Compose failed: {exc}") from exc
         return {"answer": text, "card": {"type": "look", "review": text, "garments": [],
                                          "text": text[:180]}}
+
+    @app.post("/compatibility")
+    def compatibility(body: CompatIn) -> dict:
+        """Outfit compatibility: complete-the-look suggestions and/or outfit scoring.
+
+        Category-level ``goes_with`` learned from Polyvore (lift-normalised). Returns
+        the capability's readable summary plus a structured payload for the canvas.
+        """
+        result = _compat().run({"have": body.have, "outfit": body.outfit,
+                                "top_k": body.top_k})
+        return {"text": result.text, "data": result.data, "sources": result.sources}
 
     # Serve the built front end (if present) so the whole app is one process on one
     # port — no separate dev server, no CORS. Registered LAST so API routes win.

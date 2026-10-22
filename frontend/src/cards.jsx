@@ -166,11 +166,24 @@ function BrandCard({ card }) {
 function LookCard({ card }) {
   return (
     <div className="card">
-      <Head kind="look" />
+      <Head kind="look"
+            right={card.polarising
+              ? <span className="label" style={{ color: "#c0392b", border: "1px solid #c0392b", borderRadius: 12, padding: "2px 8px", fontSize: 11 }}>divides opinion</span>
+              : null} />
       <div className="body">
         {card.garments?.length > 0 && (
-          <div className="chips" style={{ marginBottom: 12 }}>
+          <div className="chips" style={{ marginBottom: 10 }}>
             {card.garments.map((g, i) => <span className="chip" key={i}>{g}</span>)}
+          </div>
+        )}
+        {card.viewpoints?.length > 0 && (
+          <div className="chips" style={{ marginBottom: 10 }}>
+            {card.viewpoints.map((v, i) => <span className="chip" key={i} style={{ opacity: 0.75 }}>{v}</span>)}
+          </div>
+        )}
+        {card.occasion_fit?.text && (
+          <div className="why" style={{ marginBottom: 10 }}>
+            <span className="label" style={{ marginRight: 6 }}>Occasion</span>{card.occasion_fit.text}
           </div>
         )}
         <Prose text={card.review} />

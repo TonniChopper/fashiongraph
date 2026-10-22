@@ -206,12 +206,29 @@ def build_forecast_card(attributes: dict, fc: dict) -> dict:
     }
 
 
-def build_look_card(review_text: str, garments: list[str], sources: list[str]) -> dict:
-    """Packages a look review (from /analyze) as a card."""
-    return {
+def build_look_card(review_text: str, garments: list[str], sources: list[str],
+                    data: dict | None = None) -> dict:
+    """Packages a look review (from /analyze) as a card.
+
+    ``data`` is the capability's structured payload; we lift the polarising flag,
+    occasion fit and style viewpoints onto the card so the canvas can badge them.
+    """
+    data = data or {}
+    card = {
         "type": "look",
         "garments": garments,
         "review": review_text,
         "sources": sources,
         "text": review_text[:200],
+        "viewpoints": [v[0] if isinstance(v, (list, tuple)) else v
+                       for v in (data.get("viewpoints") or [])][:3],
+        "polarising": bool(data.get("polarising")),
     }
+    pol = data.get("polarisation") or {}
+    if card["polarising"] and pol.get("text"):
+        card["polarising_text"] = pol["text"]
+    fit = data.get("context_fit")
+    if fit:
+        card["occasion_fit"] = {"verdict": fit.get("verdict"), "score": fit.get("score"),
+                                "text": fit.get("text")}
+    return card

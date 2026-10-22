@@ -43,6 +43,21 @@ class Perception:
     runway_designers: list[tuple[str, float]] = field(default_factory=list)
     runway_collections: list[tuple[str, float]] = field(default_factory=list)
     runway_lineage: list[str] = field(default_factory=list)
+    viewpoints: list[tuple[str, float]] = field(default_factory=list)
+    polarisation: dict[str, Any] = field(default_factory=dict)
+    context_fit: dict[str, Any] | None = None
+
+    def viewpoints_text(self) -> str:
+        """Renders the style viewpoints the look reads as, + polarisation/fit."""
+        if not self.viewpoints:
+            return ""
+        vps = ", ".join(f"{n} ({s})" for n, s in self.viewpoints)
+        out = f"Reads as: {vps}"
+        if self.polarisation.get("flag"):
+            out += f"\nPolarising: {self.polarisation.get('text', '')}"
+        if self.context_fit:
+            out += f"\nOccasion fit: {self.context_fit.get('text', '')}"
+        return out
 
     def runway_text(self) -> str:
         """Renders nearest runway designers/collections + top-match lineage."""
@@ -107,6 +122,7 @@ class LookReview(Capability):
         visual_index: Any | None = None,
         aesthetic_scorer: Any | None = None,
         movement_matcher: Any | None = None,
+        style_viewpoints: Any | None = None,
         kg_linker: Any | None = None,
         runway_linker: Any | None = None,
         kg: Any | None = None,
@@ -130,6 +146,7 @@ class LookReview(Capability):
         self.visual_index = visual_index
         self.aesthetic_scorer = aesthetic_scorer
         self.movement_matcher = movement_matcher
+        self.style_viewpoints = style_viewpoints
         self.kg_linker = kg_linker
         self.runway_linker = runway_linker
         self.kg = kg
@@ -169,7 +186,7 @@ class LookReview(Capability):
             The styling review result.
         """
         contract = contract or OutputContract(Depth.DETAILED, Format.REPORT)
-        perception = self._perceive(image)
+        perception = self._perceive(image, occasion)
         ctx = self.context_builder.build(
             self._retrieval_query(perception, occasion), n_rag=5
         )
@@ -192,13 +209,19 @@ class LookReview(Capability):
         source_set.discard("")
         return CapabilityResult(
             text=text,
-            data={"garments": perception.garments, "occasion": occasion},
+            data={
+                "garments": perception.garments, "occasion": occasion,
+                "viewpoints": perception.viewpoints,
+                "polarising": bool(perception.polarisation.get("flag")),
+                "polarisation": perception.polarisation,
+                "context_fit": perception.context_fit,
+            },
             sources=sorted(source_set),
         )
 
     # ---- perception ---------------------------------------------------
 
-    def _perceive(self, image: Any) -> Perception:
+    def _perceive(self, image: Any, occasion: str = "") -> Perception:
         """Runs the available vision components over *image*.
 
         Embeds the look once and reuses that vector for both similar-look
@@ -240,6 +263,17 @@ class LookReview(Capability):
             except Exception as exc:  # noqa: BLE001
                 logger.warning("Movement matching failed (%s).", exc)
 
+        viewpoints: list[tuple[str, float]] = []
+        polarisation: dict[str, Any] = {}
+        context_fit: dict[str, Any] | None = None
+        if vec is not None and self.style_viewpoints is not None:
+            try:
+                viewpoints = self.style_viewpoints.profile(vec, top_k=3)
+                polarisation = self.style_viewpoints.polarisation(vec)
+                context_fit = self.style_viewpoints.context_fit(vec, occasion)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("Style viewpoints failed (%s).", exc)
+
         associations: list[dict] = []
         if vec is not None and self.kg_linker is not None:
             try:
@@ -264,7 +298,8 @@ class LookReview(Capability):
             garments=garments, similar=similar, aesthetic_score=score,
             movements=movements, associations=associations,
             runway_designers=rw_designers, runway_collections=rw_collections,
-            runway_lineage=rw_lineage,
+            runway_lineage=rw_lineage, viewpoints=viewpoints,
+            polarisation=polarisation, context_fit=context_fit,
         )
 
     @staticmethod
@@ -341,10 +376,19 @@ class LookReview(Capability):
             f"what is driving it, don't just repeat the number.\n"
             if perception.aesthetic_score is not None else ""
         )
+        viewpoint_line = (
+            f"Style reading (which fashion camps this look speaks to): "
+            f"{perception.viewpoints_text()}\n"
+            "If it's flagged polarising, say so honestly and explain who will love it "
+            "and who won't — don't sand down a strong look into something safe. If an "
+            "occasion fit is given, let it shape your verdict (what works for that "
+            "setting, what to adjust).\n"
+            if perception.viewpoints else ""
+        )
         user = (
             f"## The look\n"
             f"Detected garments: {perception.garments_text()}\n"
-            f"{score_line}{movement_line}{occasion_line}"
+            f"{score_line}{viewpoint_line}{movement_line}{occasion_line}"
             f"{runway_block}{association_block}\n"
             # With vision on, the model reads the real outfit; the (womenswear-
             # skewed) catalog matches only mislead, so we omit them.

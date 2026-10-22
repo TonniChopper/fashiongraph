@@ -40,6 +40,7 @@ class PerceptionStack:
     visual_index: Any | None = None
     aesthetic_scorer: Any | None = None
     movement_matcher: Any | None = None
+    style_viewpoints: Any | None = None
     kg: Any | None = None
     kg_linker: Any | None = None
     runway_linker: Any | None = None
@@ -102,6 +103,11 @@ def build_perception_stack(
             from fg.vision.aesthetic_movements import MovementMatcher
             return MovementMatcher(s.embedder)
         s.movement_matcher = _try(note, "movement matcher", _load_matcher)
+
+        def _load_viewpoints():
+            from fg.vision.style_viewpoints import StyleViewpoints
+            return StyleViewpoints(s.embedder)
+        s.style_viewpoints = _try(note, "style viewpoints", _load_viewpoints)
 
         if s.kg is not None:
             def _load_kg_linker():

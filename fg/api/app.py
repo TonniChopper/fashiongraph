@@ -146,7 +146,8 @@ def _reviewer() -> Any:
         _state["reviewer"] = LookReview(
             llm, embedder=stack.embedder, segmenter=stack.segmenter,
             visual_index=stack.visual_index, aesthetic_scorer=stack.aesthetic_scorer,
-            movement_matcher=stack.movement_matcher, kg_linker=stack.kg_linker,
+            movement_matcher=stack.movement_matcher,
+            style_viewpoints=stack.style_viewpoints, kg_linker=stack.kg_linker,
             runway_linker=stack.runway_linker, kg=stack.kg,
             context_builder=ctx, vision=True,
         )
@@ -338,7 +339,7 @@ def create_app() -> Any:
             "garments": garments,
             "occasion": occasion,
             "sources": result.sources,
-            "card": build_look_card(result.text, garments, result.sources),
+            "card": build_look_card(result.text, garments, result.sources, result.data),
         }
 
     @app.post("/compose")

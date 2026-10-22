@@ -21,7 +21,7 @@ from fg.llm.base import LLM, Message
 
 logger: logging.Logger = logging.getLogger(__name__)
 
-_KNOWN_TOOLS = {"search", "kg", "style", "brand", "trend", "goes_with"}
+_KNOWN_TOOLS = {"search", "kg", "style", "brand", "trend", "goes_with", "forecast"}
 _ACTION_RE = re.compile(r"Action:\s*(\w+)\s*\[(.+?)\]", re.IGNORECASE | re.DOTALL)
 _FINAL_RE = re.compile(r"Final(?:\s*Answer)?:\s*(.+)", re.IGNORECASE | re.DOTALL)
 
@@ -39,6 +39,7 @@ Action: style[<request>]    # personal styling advice (outfits, occasion, capsul
 Action: brand[<brief>]      # define a brand's DNA (aesthetic, values, materials, palette)
 Action: trend[<topic>]      # analyse a trend, or rate how plausible/emerging one is
 Action: goes_with[<pieces the user has>]  # what completes a look / rate an outfit (learned from real outfits)
+Action: forecast[<product attributes>]    # predict/rate a new product's sales trajectory (B2B, from real sales data)
 
 Or finish with:
 
@@ -81,6 +82,7 @@ class ReActAgent:
         indexer: Any | None = None,
         context_builder: Any | None = None,
         compat: Any | None = None,
+        forecaster: Any | None = None,
         max_steps: int = 4,
         k: int = 4,
         on_step: Callable[[str], None] | None = None,
@@ -103,6 +105,7 @@ class ReActAgent:
         self.indexer = indexer
         self.context_builder = context_builder
         self.compat = compat
+        self.forecaster = forecaster
         self.max_steps = max_steps
         self.k = k
         self.on_step = on_step
@@ -173,6 +176,8 @@ class ReActAgent:
             return self._tool_kg(arg)
         if tool == "goes_with":
             return self._tool_goes_with(arg)
+        if tool == "forecast":
+            return self._tool_forecast(arg)
         if tool in self._CARD_BUILDERS:
             return self._capability(tool, arg)
         return f"Unknown tool {tool!r}."
@@ -195,6 +200,23 @@ class ReActAgent:
             from fg.brain import cards
             card = cards.build_compat_card(
                 data.get("have", []), data.get("suggestions", []), data.get("score"))
+            self._cards.append(card)
+            if self.on_card:
+                self.on_card(card)
+        return result.text
+
+    def _tool_forecast(self, arg: str) -> str:
+        """New-product sales forecast from VISUELLE (lazy-loaded); emits a card."""
+        if self.forecaster is None:
+            try:
+                from fg.capabilities.understand.trend_forecast import TrendForecast
+                self.forecaster = TrendForecast()
+            except Exception as exc:  # noqa: BLE001
+                return f"Forecast capability unavailable ({exc})."
+        result = self.forecaster.run(arg)
+        if result.data.get("trajectory"):
+            from fg.brain import cards
+            card = cards.build_forecast_card(result.data.get("matched_on", {}), result.data)
             self._cards.append(card)
             if self.on_card:
                 self.on_card(card)

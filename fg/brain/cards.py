@@ -176,6 +176,36 @@ def build_compat_card(have: list[str], suggestions: list[dict],
     return card
 
 
+def build_forecast_card(attributes: dict, fc: dict) -> dict:
+    """Sales-forecast card (no LLM) — a normalised trajectory for a sparkline.
+
+    ``fc`` is the payload from ``TrendForecaster.forecast``. The canvas draws
+    ``trajectory`` (+ optional band) as a 12-week sparkline and shows the demand /
+    confidence read.
+    """
+    desc = ", ".join(f"{k}={v}" for k, v in (attributes or {}).items() if v) or "product"
+    peak = fc.get("peak_week")
+    text = (f"{desc}: demand {fc.get('demand','?')} (vol {fc.get('volume_index','?')}), "
+            f"{fc.get('shape','?')}"
+            + (f", peaks wk {peak+1}" if peak is not None else "")
+            + f"; confidence {fc.get('confidence','?')}")
+    return {
+        "type": "forecast",
+        "attributes": attributes,
+        "trajectory": fc.get("trajectory", []),
+        "band_low": fc.get("band_low", []),
+        "band_high": fc.get("band_high", []),
+        "demand": fc.get("demand"),
+        "volume_index": fc.get("volume_index"),
+        "shape": fc.get("shape"),
+        "peak_week": peak,
+        "confidence": fc.get("confidence"),
+        "n_support": fc.get("n_support"),
+        "text": text,
+        "sources": ["visuelle"],
+    }
+
+
 def build_look_card(review_text: str, garments: list[str], sources: list[str]) -> dict:
     """Packages a look review (from /analyze) as a card."""
     return {

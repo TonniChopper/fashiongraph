@@ -59,6 +59,14 @@ class CompatIn(BaseModel):
     top_k: int = 5
 
 
+class ForecastIn(BaseModel):
+    """Request body for /trend/forecast (VISUELLE sales trajectory)."""
+    category: str = ""
+    color: str = ""
+    fabric: str = ""
+    season: str = ""
+
+
 def _render_selection(items: list[SelItem]) -> str:
     """Turns selected canvas objects into a compact referent string."""
     lines = []
@@ -153,6 +161,14 @@ def _compat() -> Any:
     return _state["compat"]
 
 
+def _forecaster() -> Any:
+    """Loads the trend-forecast capability once (VISUELLE sales trajectories)."""
+    if "forecaster" not in _state:
+        from fg.capabilities.understand.trend_forecast import TrendForecast
+        _state["forecaster"] = TrendForecast()
+    return _state["forecaster"]
+
+
 def create_app() -> Any:
     """Builds and returns the FastAPI application."""
     from fastapi import FastAPI, File, Form, HTTPException, UploadFile
@@ -181,6 +197,7 @@ def create_app() -> Any:
             indexer=_indexer() if body.learn else None,
             context_builder=_context(),
             compat=_compat(),
+            forecaster=_forecaster(),
             max_steps=body.max_steps,
         )
         try:
@@ -364,6 +381,20 @@ def create_app() -> Any:
         result = _compat().run({"have": body.have, "outfit": body.outfit,
                                 "top_k": body.top_k})
         return {"text": result.text, "data": result.data, "sources": result.sources}
+
+    @app.post("/trend/forecast")
+    def trend_forecast(body: ForecastIn) -> dict:
+        """New-product sales forecast (attribute-conditioned, from VISUELLE).
+
+        Returns a readable verdict, the structured forecast (trajectory + band,
+        demand, confidence), and a forecast card with sparkline data for the canvas.
+        """
+        attrs = {"category": body.category, "color": body.color,
+                 "fabric": body.fabric, "season": body.season}
+        result = _forecaster().run(attrs)
+        from fg.brain.cards import build_forecast_card
+        card = build_forecast_card(attrs, result.data) if result.data.get("trajectory") else None
+        return {"text": result.text, "data": result.data, "sources": result.sources, "card": card}
 
     # Serve the built front end (if present) so the whole app is one process on one
     # port — no separate dev server, no CORS. Registered LAST so API routes win.

@@ -149,6 +149,33 @@ def build_lineage_card(kg: Any, entity: str) -> dict | None:
     }
 
 
+def build_compat_card(have: list[str], suggestions: list[dict],
+                      score: dict | None = None) -> dict:
+    """Outfit-compatibility card (no LLM) — complete-the-look + optional score.
+
+    Deterministic, straight from the Polyvore ``goes_with`` table, so the canvas
+    shows the actual learned complements (category + how many outfits back it)
+    rather than prose. ``suggestions`` are ``{category, score, support}`` dicts.
+    """
+    adds = ", ".join(s["category"] for s in suggestions[:5])
+    have_txt = ", ".join(have) if have else "your pieces"
+    text = f"Goes with {have_txt}: {adds}" if adds else f"No strong complements for {have_txt}"
+    card = {
+        "type": "compatibility",
+        "have": have,
+        "suggestions": [
+            {"category": s["category"], "score": s.get("score"), "support": s.get("support")}
+            for s in suggestions[:8]
+        ],
+        "text": text,
+        "sources": ["polyvore"],
+    }
+    if score and score.get("coherence") is not None:
+        card["coherence"] = score["coherence"]
+        card["weakest"] = score.get("weakest", [])
+    return card
+
+
 def build_look_card(review_text: str, garments: list[str], sources: list[str]) -> dict:
     """Packages a look review (from /analyze) as a card."""
     return {

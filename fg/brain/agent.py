@@ -178,14 +178,27 @@ class ReActAgent:
         return f"Unknown tool {tool!r}."
 
     def _tool_goes_with(self, arg: str) -> str:
-        """Outfit compatibility from the Polyvore goes_with table (lazy-loaded)."""
+        """Outfit compatibility from the Polyvore goes_with table (lazy-loaded).
+
+        Emits a deterministic compatibility card to the canvas; returns the
+        human summary as the reasoning observation.
+        """
         if self.compat is None:
             try:
                 from fg.capabilities.personal_stylist.compatibility import OutfitCompatibility
                 self.compat = OutfitCompatibility()
             except Exception as exc:  # noqa: BLE001
                 return f"Compatibility knowledge unavailable ({exc})."
-        return self.compat.run(arg).text
+        result = self.compat.run(arg)
+        data = result.data
+        if data.get("ready") and (data.get("suggestions") or data.get("score")):
+            from fg.brain import cards
+            card = cards.build_compat_card(
+                data.get("have", []), data.get("suggestions", []), data.get("score"))
+            self._cards.append(card)
+            if self.on_card:
+                self.on_card(card)
+        return result.text
 
     def _capability(self, tool: str, arg: str) -> str:
         """Runs a capability tool → a typed card (style/brand/trend), grounded in

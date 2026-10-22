@@ -112,3 +112,6 @@ def test_agent_goes_with_tool():
     res = agent.run("what goes with jeans?")
     assert res.answer == "Add a sweater."
     assert res.trace and "goes_with" in res.trace[0]
+    # a typed compatibility card is emitted to the canvas
+    compat_cards = [c for c in res.cards if c["type"] == "compatibility"]
+    assert compat_cards and compat_cards[0]["suggestions"]

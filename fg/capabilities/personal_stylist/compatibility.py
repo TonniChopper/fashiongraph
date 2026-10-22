@@ -224,7 +224,7 @@ class OutfitCompatibility(Capability):
             req = {"have": list(request or [])}
         have = req.get("have") or []
         outfit = req.get("outfit") or []
-        data: dict[str, Any] = {"ready": True}
+        data: dict[str, Any] = {"ready": True, "have": have, "outfit": outfit}
         lines: list[str] = []
 
         if have:

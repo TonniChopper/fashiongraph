@@ -1,0 +1,16 @@
+{
+ "model": "qwen2.5vl:7b",
+ "n_pairs": 400,
+ "logprobs_available": 1.0,
+ "left_answer_rate": 0.0025,
+ "order_conflict_rate": 0.995,
+ "acc_individual_votes": 0.5855,
+ "acc_vs_majority": 0.6721763085399449,
+ "acc_vs_strong_majority": 0.6763005780346821,
+ "acc_vs_majority_consistent_only": 1.0,
+ "acc_single_order": 0.5013774104683195,
+ "reference": {
+  "loo_majority": 0.6764285714285714,
+  "expert_vs_majority": 0.7157142857142857
+ }
+}

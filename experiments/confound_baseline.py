@@ -175,14 +175,23 @@ def config_of(img: str) -> str:
 #  Numpy logistic regression on feature differences (no intercept)            #
 # --------------------------------------------------------------------------- #
 def fit_logistic(X, y, l2=1e-3, lr=0.5, epochs=400, seed=0):
-    rng = np.random.default_rng(seed)
-    w = np.zeros(X.shape[1])
-    n = len(y)
-    for _ in range(epochs):
-        z = X @ w
-        p = 1.0 / (1.0 + np.exp(-z))
-        grad = X.T @ (p - y) / n + l2 * w
-        w -= lr * grad
+    """L2-regularised logistic regression on feature differences, solved to convergence.
+
+    Newton / IRLS. The earlier plain gradient descent (lr 0.5, a few hundred epochs) did not
+    converge on high-dimensional inputs: on the full 768-d embedding it stopped at ~0.60
+    where the converged optimum scores ~0.69, which is what made the full-dimensional head
+    look "overfit". `lr`, `epochs` and `seed` are kept so existing callers still work; they
+    are unused.
+    """
+    n, dm = X.shape
+    w = np.zeros(dm)
+    for _ in range(30):
+        p = 1.0 / (1.0 + np.exp(-(X @ w)))
+        W = p * (1.0 - p) + 1e-9
+        step = np.linalg.solve((X.T * W) @ X / n + l2 * np.eye(dm), X.T @ (p - y) / n + l2 * w)
+        w -= step
+        if np.abs(step).max() < 1e-7:
+            break
     return w
 
 

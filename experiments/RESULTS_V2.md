@@ -1,0 +1,164 @@
+# Taste study — v2 protocol and results
+
+Everything here is produced by `experiments/taste_v2.py` (numpy only, about ten minutes) and
+stored in `experiments/out/taste_v2_results.json`. Encoders other than FashionSigLIP come from
+`experiments/embed_zoo.py`. All numbers are mean ± sd over 10 splits; comparisons between
+methods are paired by split.
+
+```bash
+python experiments/taste_v2.py                    # ceilings, ladder, zoo, personal, fewshot
+python experiments/embed_zoo.py --models nima topiq_iaa_res50 musiq-ava \
+    timm:vit_base_patch14_dinov2.lvd142m          # more encoders (needs torch; run on the M4)
+```
+
+## What changed against v1
+
+| | v1 | v2 | why |
+|---|---|---|---|
+| split | over images | over **base photos** | Surrey is 266 studio photos × 4 digitally altered body shapes; siblings (cosine ≈ 0.99) leaked between train and test |
+| solver | gradient descent, 500 steps | Newton, converged | GD stalled in 768-d (0.60 instead of 0.69), which looked like "low-rank signal" |
+| ceiling | mean majority share, 0.732 | **leave-one-out majority, 0.676** | 0.732 is not an accuracy: ten coin flips already score 0.623 on it |
+| seeds | 1 | 10, paired | sd between splits is 0.01–0.03 |
+
+## 1. What a model can be expected to reach
+
+| quantity | value |
+|---|---:|
+| two annotators agree on a pair | 0.613 |
+| **nine annotators predict the tenth (leave-one-out majority)** | **0.676** |
+| item-level oracle: utilities fitted on the other nine annotators | 0.686 |
+| the dataset's own expert vs the panel majority | 0.716 |
+| panel ranking of the 1,064 looks, five annotators vs the other five (Spearman) | 0.728 |
+
+0.676 is the ceiling for any model that predicts one person's vote without knowing the person.
+
+## 2. Ladder (held-out base photos)
+
+| model | individual votes | floor→ceiling | vs panel majority | vs 8+/10 majority | ρ with panel ranking |
+|---|---:|---:|---:|---:|---:|
+| photo confounds (10) | 0.551 ± 0.027 | 0% | 0.544 | 0.568 | 0.269 |
+| body-shape label only | 0.585 ± 0.008 | 27% | 0.697 | 0.738 | 0.351 |
+| body + top + bottom labels (15) | 0.599 ± 0.015 | 39% | 0.688 | 0.749 | 0.471 |
+| confounds + labels | 0.617 ± 0.014 | 53% | 0.702 | 0.757 | 0.540 |
+| frozen FashionSigLIP, linear head | 0.645 ± 0.024 | 75% | 0.759 | 0.855 | 0.625 |
+| **counterfactual factorisation (outfit ⊕ body)** | **0.654 ± 0.022** | **82%** | **0.761** | **0.854** | **0.711** |
+| human reference | 0.676 | 100% | 0.716 (expert) | — | 0.728 (5 vs 5) |
+
+Reading: with the encoder frozen, the factorised head predicts an individual vote within 0.02 of
+how well nine people predict the tenth, agrees with the panel majority about as often as the
+dataset's expert does (0.76 ± 0.05 on ~50 held-out pairs per split, against 0.716), and ranks
+unseen looks about as well as half the panel ranks them for the other half. Paired gain of the factorisation over the plain head: +0.008 ± 0.009 on votes
+(small), +0.09 on the ranking correlation.
+
+### Counterfactual factorisation
+
+Each base photo exists in four body shapes. The mean of the four sibling embeddings is the
+**outfit code**; an image's deviation from that mean is its **body code** — a counterfactual
+difference in which only the body changed.
+
+* the body code is 3.8% of the embedding variance, yet body shape is decoded from it at 0.851
+  (4-way; 0.455 from the full embedding, chance 0.25) — the encoder does see body shape, the
+  outfit variance hides it;
+* outfit code alone: 0.627 on votes and 0.626 on same-body pairs → a **body-blind** critic;
+* body code alone: 0.578 overall and 0.514 on same-body pairs (chance, as it should be);
+* Bradley-Terry utilities of the body-shape label: apple −0.49, pear −0.02, hourglass +0.25,
+  column +0.26. Part of what a Surrey-trained "taste" head learns is a preference for body
+  types; the outfit code is the read-out to ship in the stylist.
+
+## 3. Encoder zoo: do aesthetic-specialised models carry fashion taste?
+
+| frozen encoder | trained for | linear head | fused with FashionSigLIP (paired) | its own score alone | top fit | bottom cut |
+|---|---|---:|---:|---:|---:|---:|
+| FashionSigLIP | fashion image–text | 0.645 ± 0.024 | — | — | 0.938 | 0.801 |
+| DINOv2 ViT-B/14 | self-supervised | 0.630 ± 0.024 | +0.002 ± 0.006 | — | 0.905 | 0.610 |
+| OpenCLIP ViT-B/16 (LAION-400M) | general image–text | 0.622 ± 0.017 | +0.003 ± 0.007 | — | 0.859 | 0.733 |
+| SigLIP ViT-B/16-384 | general image–text | 0.621 ± 0.017 | +0.005 ± 0.004 | — | 0.827 | 0.750 |
+| NIMA (AVA) | photo aesthetics | 0.595 ± 0.029 | −0.005 ± 0.009 | 0.505 ± 0.035 | 0.632 | 0.552 |
+| MUSIQ (AVA) | photo aesthetics | 0.571 ± 0.013 | +0.005 ± 0.010 | 0.520 ± 0.020 | 0.705 | 0.589 |
+| LAION aesthetic predictor (16-d head) | photo aesthetics | 0.556 ± 0.033 | −0.000 ± 0.006 | 0.507 ± 0.019 | 0.709 | 0.458 |
+| TOPIQ-IAA (AVA) | photo aesthetics | 0.541 ± 0.013 | −0.016 ± 0.010 | 0.515 ± 0.022 | 0.588 | 0.453 |
+| Qwen2.5-VL-7B, rating distribution (9-d) | VLM judge | 0.581 ± 0.020 | +0.003 ± 0.007 | 0.571 ± 0.023 | 0.623 | 0.384 |
+
+("top fit" = fitted vs loose top, chance 0.55; "bottom cut" = flared / fitted / straight, chance 0.38.)
+
+* The **scores** of four models trained to predict human aesthetic ratings are at chance for
+  fashion preference, one by one (0.505–0.520) and together (0.521 ± 0.022); their rank
+  correlation with the panel's ranking is −0.08 to +0.04. Added to the ten hand confounds they
+  lift the floor from 0.551 to **0.580 ± 0.020** — the strongest "it is just the photograph"
+  model we can build. Against that floor the plain frozen head closes 68% of the distance to
+  the human ceiling and the factorised head 77%.
+* Their **features** carry less taste signal than any general encoder, and no encoder adds to
+  FashionSigLIP when fused (all paired gains within noise). The ordering follows how well an
+  encoder knows garments (last two columns), not how well it knows photographic beauty.
+* Fashion tuning is worth about two points over general encoders of the same family
+  (0.645 vs 0.621–0.630). DINOv2 reads fit almost as well as FashionSigLIP but not cut.
+* So the transferable part of the aesthetics literature is its *modelling*, not its features:
+  rating distributions instead of means (NIMA), a prior over raters for personalisation (PIAA).
+
+### A local VLM as the judge (`experiments/vlm_judge.py`, Qwen2.5-VL-7B via Ollama)
+
+| | value |
+|---|---:|
+| answers "B" (the right-hand look) | 99.8% of 800 calls |
+| changes its pick when the two looks swap sides | 99.5% of 400 pairs |
+| its written answer vs the panel majority | 0.501 |
+| log-probability margin, averaged over both orders, vs the panel majority | **0.672** |
+| same, predicting an individual vote | 0.586 |
+| expected 1–9 rating per look (114 distinct values), as a single feature | 0.571; ρ = 0.31 with the panel ranking |
+
+The judge's words are pure position bias; the signal is in the probabilities underneath, and
+once the two orders are averaged it is real but weak — below the frozen encoder on both metrics
+(0.645 on votes, 0.76 vs majority). This is the corrected version of the v1 rubric experiment:
+"an explicit VLM verdict is a worse taste read-out than a linear head on a frozen fashion
+encoder" survives, with the mechanism now visible. Cost: about 16 s per call on the M4.
+
+## 4. Taste is personal — and low-rank (factorised features)
+
+| model | parameters per person | held-out votes | share of the personalisation gain |
+|---|---:|---:|---:|
+| someone else's taste | — | 0.594 ± 0.019 | — |
+| consensus | 0 | 0.653 ± 0.021 | 0% |
+| hard personas, K = 3 | cluster id | 0.685 ± 0.018 | 55% |
+| hard personas, K = 4 | cluster id | 0.695 ± 0.014 | 73% |
+| taste field, rank 2 | 3 numbers | 0.695 ± 0.015 | 72% |
+| **taste field, rank 3** | **4 numbers** | **0.704 ± 0.015** | **88%** |
+| own full model | 160 weights | 0.711 ± 0.012 | 100% |
+
+Taste field: `u(x | person) = φ(x)ᵀ (w₀ + U z)`, where `w₀` is the consensus vector, `U` the
+top-r directions along which annotators depart from it, and `z` the person's coordinates.
+Every personalised row is above the 0.676 non-personal ceiling. Sanity check that the vectors
+are not noise: cosine between two halves of one annotator's data 0.94, between annotators 0.42.
+
+## 5. A new person from k votes (everything else learned from the other nine)
+
+| k votes | 0 | 10 | 20 | 40 | 80 | 160 | 640 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| population prior over people | 0.635 | 0.642 | 0.643 | 0.651 | 0.658 | 0.669 | 0.676 |
+| pick one of 3 hard personas | 0.635 | 0.622 | 0.630 | 0.635 | 0.637 | 0.637 | 0.640 |
+| their k votes alone | — | 0.527 | 0.538 | 0.564 | 0.591 | 0.619 | — |
+
+Assigning a newcomer to a hard persona never beats the consensus by much; a prior over the ways
+people differ does from the first ten votes, and needs ~160 to add three points.
+
+## Method in one paragraph — the Counterfactual Taste Field
+
+Frozen fashion encoder → counterfactual split into outfit and body codes → Bradley-Terry utility
+that is linear in both, with a consensus vector plus a low-rank person offset → population prior
+for cold start → body-blind read-out for deployment. Nothing is fine-tuned. What is ours: the
+counterfactual factorisation from the dataset's sibling structure, the leave-one-out ceiling, and
+the pairwise, confound-controlled setting. What is borrowed: a population prior over rater
+weights on frozen features is established in personalised aesthetics assessment (Ren et al. 2017;
+Undertone, 2026) and low-rank reward personalisation (LoRe, 2025) — cite them.
+
+## Claims in the v1 paper that have to change
+
+* "1,064 rendered looks" → 266 studio photographs in four digitally altered body shapes.
+* "0.684, closes 70% of the gap to 0.732" → 0.645–0.654 against a 0.676 ceiling, 75–82%.
+* "low-rank: full 768-d overfits" → remove; the converged full-dimensional head is as good as PCA-256.
+* "silhouette is not decodable" → remove; the VLM gave `silhouette = 8.5` to 383 of 400 looks.
+  Fit and cut are decoded at 0.80–0.94 from the frozen embedding.
+* "VLM rubric scores below the confound floor" → replace by section 3: learned aesthetic scores
+  at chance, and the pairwise VLM judge (0.586 on votes once position bias is averaged out).
+* "personalised 0.763 exceeds the ceiling" → 0.711, and it does exceed the correct ceiling (0.676).
+* "3 personas recover half the gain" → a rank-3 taste field recovers 88% with four numbers.
+* context benchmark: add the image-blind baseline (0.76 easy, 1.00 hard) and counterbalance.

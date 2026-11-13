@@ -240,7 +240,7 @@ docker compose up --build   #  → http://localhost:8000
 
 ## Data & references
 
-Built on open datasets with heavy preprocessing — labelled runway imagery, fashion product catalogues, Polyvore-style compatibility, human aesthetic judgments, and a curated domain-text corpus. Grounded in the multimodal-knowledge-graph literature (KG4MM / MM4KG taxonomy, mirror-node MMKG construction, cross-modal alignment, Graph-RAG) and fashion-specific work (FashionCLIP, FashionKLIP, Farfetch NER+EL). See `THESIS_RELATED_WORK.md`, `NOVEL_IDEAS.md`, and `REBUILD_PLAN.md`.
+Built on open datasets with heavy preprocessing — labelled runway imagery, fashion product catalogues, Polyvore-style compatibility, human aesthetic judgments, and a curated domain-text corpus. Grounded in the multimodal-knowledge-graph literature (KG4MM / MM4KG taxonomy, mirror-node MMKG construction, cross-modal alignment, Graph-RAG) and fashion-specific work (FashionCLIP, FashionKLIP, Farfetch NER+EL). See `docs/THESIS_RELATED_WORK.md`, `docs/NOVEL_IDEAS.md`, and `docs/REBUILD_PLAN.md`.
 
 ---
 

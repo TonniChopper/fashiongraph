@@ -110,17 +110,17 @@ final submission.
 
 ### 4.2 Evaluations and the taste study (this work)
 - **Grounding eval** — cross-collection designer top-k (honest by-collection split): top-1 ≈ 0.41, ~4.6× random.
-- **Confound baseline** (`confound_baseline.py`) — 0.573 floor + honest ceiling 0.732.
-- **Frozen critic** (`frozen_critic.py`) — 0.684, low-rank (PCA sweep).
-- **Concept probe** (`concept_probe.py`, `--concepts default|aesrec`) — 0.599; zero-shot AesRec-axis variant.
-- **Context-conditional benchmark** — `build_context_benchmark.py` (**11,899 minimal pairs**, our dataset artifact), `build_context_hard.py` (**8,811** near-neighbour pairs), `eval_context.py`, `fpi_loader.py` → 0.880 / 0.639 vs 0.500 scalar control.
-- **Taste personas** (`taste_personas.py`) — personalisation 0.763 > consensus 0.675; ~48% shared taste; polarising-look AUC 0.696.
-- **Mixture of tastes** (`taste_mixture.py`) — 3 personas 0.719 (≈½ the gap).
-- **Rich probe** (`score_aesthetic_dims.py` + `rich_concept_probe.py`) — VLM 8-dim scores 0.535; dimension-in-frozen R² (colour/harmony ≈0.55, silhouette ≈0.01).
-- **Figures + paper** — `make_figures.py` (7 figures), `PAPER.md`/`PAPER.docx`, this `SOURCES.md`.
+- **Protocol and audit** (`taste_core.py`, `audit_checks.py`) — base-photo-disjoint split, converged solver, leave-one-out ceiling 0.676; audit of the v1 artefacts.
+- **Confound floor** (`confound_baseline.py`) — 10 photo statistics, 0.551; with 4 aesthetic-model scores 0.580.
+- **Taste ladder, encoder zoo, personalisation, cold start** (`taste_v2.py`, `embed_surrey.py`, `embed_zoo.py`) — frozen head 0.645, counterfactual factorisation 0.654; taste field rank 3 0.704; population prior.
+- **VLM judge** (`vlm_judge.py`) — Qwen2.5-VL-7B pairwise in both orders: position bias, order-averaged log-probabilities 0.586 / 0.672.
+- **Named taste directions** (`name_directions.py`, `name_directions_check.py`) — 1,295 KG concepts; 10 concepts carry 71% of the signal; names checked against Surrey labels.
+- **Context benchmark v2** (`context_v2.py`) — **4,200 counterbalanced quadruples** (our dataset artifact), text prior exactly 0.5; pair 0.847, group 0.465.
+- **Polarisation** (`polarisation.py`) — panel-split AUROC 0.635 on unseen photos.
+- **Figures + paper** — `make_figures.py` (7 figures), `RESULTS_V2.md`, `PAPER.md`/`PAPER.docx`, this `SOURCES.md`.
 
 ### 4.3 Planning / design documents (repo)
-- `THESIS_RELATED_WORK.md`, `NOVEL_IDEAS.md`, `REBUILD_PLAN.md`, `PHASE5_PLAN.md`, `DATASETS.md`, `graphify-out/` (code knowledge graph).
+- `docs/THESIS_RELATED_WORK.md`, `docs/NOVEL_IDEAS.md`, `docs/REBUILD_PLAN.md`, `docs/PHASE5_PLAN.md`, `data/DATASETS.md`, `graphify-out/` (code knowledge graph).
 
 ---
 

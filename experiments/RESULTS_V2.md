@@ -162,3 +162,86 @@ Undertone, 2026) and low-rank reward personalisation (LoRe, 2025) — cite them.
 * "personalised 0.763 exceeds the ceiling" → 0.711, and it does exceed the correct ceiling (0.676).
 * "3 personas recover half the gain" → a rank-3 taste field recovers 88% with four numbers.
 * context benchmark: add the image-blind baseline (0.76 easy, 1.00 hard) and counterbalance.
+
+## 7. Context benchmark v2 (`experiments/context_v2.py`)
+
+4,200 counterbalanced quads (image_hi, image_lo, ctx_hi, ctx_lo) from the product catalogue,
+7 boundaries (3 easy, 4 hard), 600 quads each. Each context phrase appears equally often on
+both sides, so an image-blind text prior scores exactly 0.500 (measured, not assumed).
+
+| | n | pair | text | image | group |
+|---|---:|---:|---:|---:|---:|
+| random | | 0.500 | 0.250 | 0.250 | 0.167 |
+| image-blind text prior | 4200 | 0.500 | 0.000 | | |
+| FashionSigLIP, all | 4200 | **0.847** | 0.712 | 0.532 | **0.465** |
+| easy boundaries | 1800 | 0.906 | 0.818 | 0.613 | 0.564 |
+| hard boundaries | 2400 | 0.803 | 0.632 | 0.472 | 0.390 |
+| formal vs athletic | 600 | 0.936 | 0.872 | 0.713 | 0.665 |
+| formal vs casual | 600 | 0.876 | 0.752 | 0.583 | 0.493 |
+| cold vs mild | 600 | 0.728 | 0.512 | 0.363 | 0.272 |
+
+* The context signal survives the control that v1 lacked: 0.847 per image against a text prior
+  of exactly 0.5, and 0.465 on the strict group score (chance 0.167).
+* Choosing the context for a garment (text 0.712) is much easier than choosing the garment for
+  a context (image 0.532): some garments sit close to every occasion phrase, a per-image offset
+  the pair score cannot see.
+* Occasion is read better than temperature; grading within a temperature range (cold vs mild)
+  is the weakest boundary.
+
+## 8. Naming the taste field (`experiments/name_directions.py`, `name_directions_check.py`)
+
+Vocabulary: 1,295 concepts from the FashionGraph KG (garments, materials, silhouettes,
+aesthetics, trends, …), embedded with the same encoder's text tower; image activations are
+modality-gap-centred cosines.
+
+**How much of the consensus is nameable.** Logistic BT head on k concept activations, greedy
+forward selection, base-disjoint splits (frozen head 0.645, hand-confound floor 0.551):
+
+| k concepts | 1 | 3 | 5 | 10 | 20 | 40 |
+|---|---:|---:|---:|---:|---:|---:|
+| accuracy | 0.574 | 0.599 | 0.608 | 0.618 | 0.624 | 0.631 |
+| share of the frozen signal above the floor | 25% | 51% | 61% | 71% | 77% | 84% |
+
+Greedy picks behave as basis vectors, not as names (they include "weft yarn", brand and
+product names), so names below come from correlations, not from the selection order.
+
+**Names, checked against the dataset's own labels.** The names were produced without access to
+Surrey's garment labels; the labels then test them (standardised mean difference of the
+direction score per label; R² of the score on all labels / on body shape only):
+
+| | named poles (KG concepts most correlated) | what the labels say | R² labels | R² body |
+|---|---|---|---:|---:|
+| consensus | + elegant, feminine, details-oriented, high heels; − oversized, loose | ruffled top +0.87, loose top −0.59 | 0.23 | 0.06 |
+| direction 1 (28%) | miniskirt, tights, short hemline ↔ workwear, wide-leg pants, tailored | skirts +0.5…+0.9 vs trousers −1.0…−0.05 | 0.59 | 0.02 |
+| direction 2 (25%) | corset-inspired, fitted, feminine ↔ oversized, relaxed, boxy | fitted / ruffled tops +0.4…+0.9 vs loose −0.9 | 0.66 | 0.03 |
+| direction 3 (13%) | extravagance, statement, skirt-and-jacket suits ↔ minimalism, trousers | loose jacket +0.71, fitted skirt +0.94; fitted top −0.66 | 0.36 | 0.07 |
+
+* The two main axes on which the ten annotators disagree are **skirt vs trousers** and
+  **fitted vs loose**, and the KG vocabulary names both correctly without seeing the labels.
+* People disagree about garments, not bodies: body shape explains 2–7% of each disagreement
+  direction. The consensus carries a little more body preference (6%), which the body-blind
+  outfit head removes.
+* Caveat: with ten annotators, which three people sit at each pole is anecdotal; report the
+  axes, not the people.
+
+## 9. Which pairs will divide a panel (`experiments/polarisation.py`)
+
+1,400 pairs judged by all ten; disagreement = 1 − |2s − 1|. Five-fold cross-fitting over base
+photos: every pair is predicted by a model that never saw it, its images or their siblings.
+Split = majority ≤ 6/10 (478 pairs), near-unanimous = ≥ 8/10 (619). Target reliability:
+five annotators vs the other five, Spearman 0.20 → a predictor can reach about 0.58 at most.
+
+| predictor | Spearman with disagreement | AUROC split vs unanimous | AUROC, v1 threshold (< 7/10) |
+|---|---:|---:|---:|
+| consensus margin −\|Δφ·w₀\| | 0.252 ± 0.012 | **0.635 ± 0.008** | 0.601 ± 0.007 |
+| field spread (sd of ten personal predictions) | 0.202 ± 0.011 | 0.614 ± 0.008 | 0.591 ± 0.008 |
+| field spread in logits | 0.029 ± 0.012 | 0.524 ± 0.009 | 0.524 ± 0.009 |
+| margin + spread (rank sum) | 0.255 ± 0.012 | 0.640 ± 0.009 | 0.609 ± 0.008 |
+| confound-only margin | 0.048 ± 0.011 | 0.524 ± 0.008 | 0.512 ± 0.007 |
+| embedding distance | 0.037 ± 0.008 | 0.523 ± 0.005 | 0.516 ± 0.005 |
+
+* v1 reported AUC 0.696 with a consensus vector trained on a random pair split that overlapped
+  the scored pairs; leak-free, the same definition gives 0.601.
+* The field's spread does not beat the margin (paired −0.021 AUROC); adding it gives
+  +0.005 ± 0.004. Most of the spread is the mechanical effect of near-ties (in logits it is near
+  chance); a small residual remains (partial Spearman 0.095 given the margin).

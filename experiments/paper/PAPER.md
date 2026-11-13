@@ -1,5 +1,5 @@
 # The Frozen Eye
-### A frozen fashion encoder is blind to relational meaning and to taste — a knowledge-graph system that restores the first, and a confound-controlled study that dissects the second
+### What a frozen fashion encoder knows about taste — confound-controlled, counterfactual, personal and nameable — and a knowledge-graph system that supplies the relations it cannot see
 
 **Andrii Kozlov**\
 Leibniz Universität Hannover\
@@ -9,488 +9,490 @@ Correspondence: `first.last@stud.uni-hannover.de` *(placeholder — set before s
 
 ## Abstract
 
-A modern fashion encoder is a superb *perceiver* of surfaces, and the field has taken
-the next step on faith: score an outfit's "aesthetics" on a single learned scale trained
-on averaged human ratings. We argue that scalar aesthetic score is the wrong object, and
-we show it. Using a **frozen** FashionSigLIP encoder and the Surrey pairwise dataset
-(1,064 looks, ~70k "which looks better" judgments from 10 annotators), we find: (i)
-low-level photo **confounds barely beat chance** (0.573 vs 0.537, human agreement 0.732),
-so preference is semantic, not production value; (ii) a linear head on the frozen encoder
-recovers most of the human-agreement signal (0.684) but it is **low-rank and largely
-tacit** — zero-shot style concepts explain ~24%, and an explicit VLM aesthetic rubric
-does *worse* than the confound floor; (iii) taste is **context-conditional** — on minimal
-pairs that hold the image fixed and change only the occasion, a per-image scalar is
-**0.500 by construction** while the encoder reaches 0.88; (iv) taste is **structured
-disagreement** — modelling the raw per-annotator votes, personalisation beats consensus
-(0.763 vs 0.675) and a few latent **personas** recover half that gain; polarising looks
-are themselves predictable. Several results are honest negatives. The taste study is one
-half of a larger argument. Its other half is **FashionGraph**, a knowledge-graph-native
-multimodal system that grounds the *same* frozen encoder in a symbolic fashion graph —
-visual "mirror-node" prototypes and image→graph matching against labelled runway
-collections — and, with **no training**, reads an outfit's designer lineage at **~4.6×
-chance** (cross-collection top-1 ≈ 0.41). Around this grounding it composes a VLM
-look-reviewer, retrieval, a self-growing agent, and an infinite-canvas interface, and the
-taste findings feed back as a persona-aware, context-conditional stylist. The throughline
-unifies both halves: a frozen eye is blind to **relational meaning** and to **taste**, and
-both gaps close through **scaffolding — a graph for structure, personas and context for
-taste — not retraining**.
+Fashion AI increasingly hands "taste" to models built for it: aesthetic scorers trained on
+millions of photo ratings, or vision-language models asked to judge a look. We test both
+against a plainer alternative, a linear Bradley-Terry head on a **frozen** fashion encoder,
+on the Surrey pairwise dataset (266 studio photographs, each in four digitally altered body
+shapes; ~70k "which looks better" votes from ten annotators). Three corrections to the usual
+protocol change the picture: a split over *base photographs*, so that body-shape siblings
+never straddle train and test; a converged solver; and an honest ceiling — how well nine
+annotators predict the tenth, **0.676**. Under them: (i) the scores of four photo-aesthetic
+models are at chance for fashion preference (0.505–0.520), and a local VLM judge answers by
+position, not by look; (ii) a frozen FashionSigLIP head predicts an unseen person's vote at
+**0.645**, and a **counterfactual factorisation** that uses the four body-shape siblings to
+split each embedding into an outfit code and a body code reaches **0.654** — 77–82% of the
+way from the photo-only floors to the human ceiling, agreeing with the panel majority about
+as often as the dataset's own expert; (iii) taste is personal and compact — a **taste
+field** with four numbers per person recovers 88% of full personalisation, and a population
+prior over how people differ helps a newcomer from ten votes; (iv) most of the consensus can
+be said in the words of a fashion knowledge graph, and the two main axes of disagreement it
+names — *skirt or trousers*, *fitted or loose* — match the dataset's own labels, which the
+naming never saw; (v) on a counterbalanced benchmark whose text-only and per-image baselines
+are exactly 0.5, the encoder reads occasion and season from the image (0.847). Which pairs
+will split a panel is predictable from unseen photographs (AUROC 0.635); our earlier estimate
+of 0.696 did not survive the leak-free protocol. The taste study is one half of the paper.
+The other is **FashionGraph**, a knowledge-graph-native system that grounds the same frozen
+encoder in a symbolic fashion graph through visual mirror-node prototypes and, with no
+training, recognises the designer of an unseen look at **~4.6× chance**. Both halves make one
+argument: a frozen eye already sees most of what matters, and what it lacks — relations,
+persons, contexts, names — comes from **structure around it, not from retraining it**.
 
 ---
 
 ## 1. Introduction
 
 Ask a stylist whether an outfit is good and they will not give you a number. They will
-say *"great idea, wrong shoes,"* or *"breaks the rule but pulls it off."* Taste is not a
-point on a beauty axis; it is a judgment about **what** the look is for and **whose** eye
-is judging. Yet the dominant way to make a machine "have taste" is to regress a single
-aesthetic score against averaged human ratings — and to trust it.
+say *"great idea, wrong shoes,"* or *"right for a wedding, not for you."* Taste is a judgment
+about **what** a look is for and **whose** eye is judging. Yet the usual way to give a
+machine taste is to regress one aesthetic score on averaged ratings, and the newer way is to
+ask a vision-language model for a verdict. Both put the taste inside a model trained to have
+it. We ask how much of it is already inside a model that was never trained for taste at all.
 
-There is an obvious reason to distrust it. On photographs, an aesthetic score is easily
-confounded with brightness, sharpness, resolution, and production polish, so a model that
-appears to rank *taste* may in fact be ranking *photography*. Before we credit a model
-with taste at all, its signal has to survive separation from these confounds. That is the
-question this paper opens with — *does the machine have taste, or just good lighting?* —
-and the answer reshapes the object of study.
+That question needs a strict protocol, and the first version of this study did not have
+one. Surrey, the only public fashion dataset with pairwise votes per annotator, is built
+from 266 studio photographs, each digitally altered into four body shapes; an image-level
+split puts near-identical siblings (cosine ≈ 0.99) on both sides of it. A gradient-descent
+solver that stopped early made full-dimensional heads look worse than compressed ones. And
+the ceiling we read against, the mean majority share 0.732, is not an accuracy at all: ten
+coin flips score 0.623 on it. We rebuilt the study on a base-photo-disjoint split, a
+converged solver, ten paired splits, and a ceiling that answers the right question — how
+well do nine annotators predict the tenth? (0.676). Section 3 documents the protocol;
+`experiments/audit_checks.py` reproduces each artefact of the first version.
 
-We adopt a deliberately austere setup. The encoder stays **frozen** throughout — an
-earlier attempt to fine-tune it for taste failed, consistent with known feature
-distortion under small data — and we only ever fit a linear Bradley-Terry head, on an
-**image-disjoint** split, against an honestly-computed human-agreement ceiling. The
-austerity is the point: every result below is a statement about what is *already present*
-in a pretrained representation, not about what a large enough training run could memorise.
-Under these constraints, four findings emerge, each retiring a piece of the scalar
-picture:
+Under that protocol five findings emerge.
 
-1. **Photo quality is not taste.** Low-level confounds barely clear chance; the
-   human-agreed signal on Surrey is semantic.
-2. **The taste a frozen encoder holds is low-rank and mostly tacit.** A linear read-out
-   reaches 0.684, but named style concepts and an explicit professional VLM rubric capture
-   little of it — the rubric does *worse* than the confounds.
-3. **Taste is context-conditional.** On minimal pairs that change only the occasion, a
-   per-image scalar is *provably* pinned at 0.5 while the encoder reaches 0.88.
-4. **Taste is structured disagreement.** The 10 annotators agree only ~61% with each
-   other; treating that as structure rather than noise, individual taste is learnable
-   (personalisation beats consensus), low-dimensional in a few **personas**, and even
-   *controversy* — which looks will split a panel — is predictable.
+1. **Taste is not photography, and photo-aesthetic models do not see it.** Ten hand-made
+   photo statistics barely clear chance; the scores of NIMA, MUSIQ, TOPIQ and the LAION
+   aesthetic predictor are at chance, separately and together. A local VLM judge picks the
+   right-hand image 99.8% of the time; only its log-probabilities, averaged over both orders,
+   carry a weak signal.
+2. **A frozen fashion encoder holds most of the learnable taste.** A linear head reaches
+   0.645 on held-out votes, and our counterfactual factorisation 0.654 against a 0.676
+   ceiling; it ranks unseen looks about as well as half the panel ranks them for the other
+   half. No other encoder, aesthetic or general, adds to it.
+3. **Taste is nameable in graph vocabulary.** Ten concepts from the FashionGraph knowledge
+   graph carry 71% of the consensus signal above the confound floor; the named disagreement
+   axes match the dataset's garment labels.
+4. **Taste is context-conditional.** A per-image score is 0.5 by construction on our
+   counterbalanced benchmark; the encoder reads occasion and season at 0.847.
+5. **Taste is personal and low-dimensional.** A taste field — consensus plus a rank-3 person
+   offset — recovers 88% of the personalisation gain with four numbers per person, and a
+   prior over those numbers handles cold start.
 
-The four findings share a shape. They mark what a frozen encoder *cannot* do alone in one
-dimension — the aesthetic one — and in each case the remedy is external structure rather
-than further training: a **context** to be right for, a **person** to have taste for.
+The frozen eye is blind in another dimension too, and this is where the study meets a built
+system. FashionSigLIP can tell a beige coat from a black one flawlessly, yet it cannot say
+*whose* coat it is, *what* it belongs with, or *where its lineage runs* — relational
+knowledge that lives in a graph, not in pixels. **FashionGraph** joins the two: every
+designer and aesthetic node carries a visual mirror-node prototype, an outfit photo is
+matched against ~2,200 labelled runway looks before the symbolic graph is traversed, and the
+result — designer recognition at top-1 ≈ 0.41 on held-out collections, ~4.6× chance — needs
+no training. The same graph also names the taste directions of §6, which is where the two
+halves meet.
 
-The frozen eye is blind in a second dimension too, and this is where the study meets a
-built system. A FashionSigLIP encoder can tell a beige coat from a black one flawlessly,
-yet it cannot say *whose* coat it is, *what* it belongs with, or *where its lineage runs*
-— relational knowledge that lives in a graph, not in pixels. Fashion knowledge graphs,
-meanwhile, are almost always purely symbolic: they know that Bottega and Margiela are
-connected but cannot look at an image. **FashionGraph** joins the two. Every
-designer/aesthetic node carries a visual **mirror-node** prototype, and an outfit photo is
-matched image-to-image against ~2,200 labelled runway looks across 11 houses before the
-symbolic graph is traversed for lineage — turning *"reads minimalist"* into *"nearest to
-Marni FW-26 and Rick Owens; lineage traces to Margiela."* With **zero training**, this
-grounding recognises the designer of an unseen look at **top-1 ≈ 0.41, ~4.6× chance**, on
-a split that holds out entire collections. Around that core, FashionGraph is a working
-creative-director system — a router over three modes (personal stylist, indie brand
-bootstrapper, B2B trend intelligence), a VLM look-reviewer, KG-fused retrieval, a
-LoRA-adapted domain LLM, an autonomous ReAct agent that grows its own graph from what it
-reads, and a bespoke infinite-canvas interface the model works *on*. The taste findings
-close the loop, turning the stylist persona-aware and context-conditional and giving it a
-detector for looks that will divide an audience.
-
-Both halves make the same point. A frozen eye is blind to **relational meaning** and to
-**taste**; **scaffolding — a graph for structure, personas and context for taste — is what
-restores sight, without retraining the eye.**
-
-**Contributions.** (1) **FashionGraph**, a knowledge-graph-native multimodal fashion
-system whose visual mirror-node grounding recognises designers zero-shot at ~4.6× chance
-(§8). (2) A confound-controlled analysis showing a frozen fashion encoder carries a real
-but low-rank, largely tacit taste signal (§4–§5). (3) A released **context-conditional
-minimal-pair benchmark** and the demonstration that taste cannot be a scalar (§6). (4) A
-model of **taste as structured disagreement** — personalisation, personas, and a
-polarising-look detector (§7). Several results are reported as honest negatives.
+**Contributions.** (1) A leak-free protocol for pairwise fashion taste with an honest
+leave-one-out ceiling, and an audit of how the image-level protocol inflates results (§3).
+(2) The **Counterfactual Taste Field**: a frozen encoder, an outfit/body factorisation taken
+from the dataset's sibling structure, and a Bradley-Terry utility with a consensus vector and
+a low-rank person offset under a population prior (§3, §4, §8). (3) Evidence that
+photo-aesthetic models and a VLM judge do not carry fashion taste (§5). (4) Naming of taste
+directions in knowledge-graph vocabulary, validated against held-back labels (§6). (5) A
+counterbalanced context benchmark with exact text-only and per-image controls (§7).
+(6) **FashionGraph**, whose mirror-node grounding recognises designers zero-shot (§9).
+Negative results are reported as findings.
 
 ---
 
 ## 2. Related work
 
-**General computational aesthetics.** The canonical datasets — AVA (~250k images with
-1–10 crowd ratings) and AADB (~10k images with eleven interpretable attributes) — frame
-aesthetics as a per-image score, optionally decomposed into named attributes such as
-colour harmony, symmetry and rule-of-thirds. This literature is the origin of the scalar
-habit we push against. It is also general-domain: its images are photographs judged as
-*photographs*, so the very production-value cues we treat as confounds are, there, part of
-the target. Our contribution is orthogonal — we ask what survives once those cues are
-partialled out, and we do it on *fashion* looks, where "good" is about the garment and its
-context rather than the photograph; recent fashion-AI surveys catalogue this
-aesthetics-and-personalisation landscape in full [27].
+**Computational aesthetics.** AVA (~250k photographs with 1–10 crowd ratings) [8] and AADB
+(~10k images with eleven attributes) [5] frame aesthetics as a per-image score, and the
+models trained on them — NIMA [23], MUSIQ [24], TOPIQ [25], the LAION aesthetic predictor
+[26] — predict that score from a photograph. Their images are judged *as photographs*, so the
+production cues we treat as confounds are part of their target. We use these models twice:
+as the strongest available "it is just the photograph" floor, and as candidate taste
+encoders. Fashion-AI surveys catalogue the wider aesthetics-and-personalisation landscape
+[27].
 
-**Personalised aesthetics.** PARA and FLICKR-AES model per-user aesthetic preference on
-general images and establish that aesthetic judgment decomposes into a shared component
-and a personal one. We inherit that intuition and sharpen it. Where personalised-aesthetics
-work typically predicts a *rating* per user and reports mean error, we model *pairwise*
-fashion taste per annotator, quantify the shared-versus-personal split directly (≈48%/52%,
-§7), and go further than personalisation to a *mixture* of a few latent personas — a
-structure those datasets, with their thousands of thinly-overlapping raters, cannot
-estimate but Surrey's ten densely-overlapping annotators can.
+**Personalised aesthetics.** FLICKR-AES and PARA model per-user preference on general images
+and decompose judgment into a shared and a personal part [10, 11]; Ren et al. adapt a generic
+aesthetic model to a user as an offset learned from few ratings [10], recent work does the
+same for frozen VLM judges [21], and low-rank reward models personalise language models with
+a few coordinates per user [22]. Our taste field borrows this structure — a consensus plus a
+low-rank person offset with a population prior — and we cite it as borrowed. What differs is
+the setting: *pairwise* fashion taste, ten densely overlapping annotators whose individual
+votes were never averaged, and a ceiling that says how much of each person's vote is
+predictable at all.
 
-**Fashion pairwise aesthetics.** Surrey (Gaur & Mikolajczyk, 2014) remains, to our
-knowledge, the only public dataset that combines fashion imagery, *pairwise* "which looks
-better" judgments, and *per-annotator* votes. Its scale and age are real limitations
-(§9), but its structure is exactly what a study of disagreement requires and what larger,
-newer sets lack: ten identifiable judges, each with thousands of comparisons and
-substantial pair overlap. Our entire §7 is only possible because those raw votes were
-never averaged away.
+**Fashion pairwise aesthetics.** Surrey (Gaur & Mikolajczyk, 2014) [3] remains, to our
+knowledge, the only public dataset that combines fashion imagery, pairwise judgments and
+per-annotator votes. Its construction — studio photographs whose body shape was digitally
+altered — is usually a nuisance. We turn it into a tool: the four siblings of a photograph
+differ only in body, which gives a counterfactual split of every embedding (§4).
 
-**VLM-scored aesthetics.** The most recent line — exemplified by AesRec (2026), which
-scores outfits on eight professional dimensions with a vision-language model and validates
-against an averaged expert panel — represents the "average the panel, let a VLM score"
-paradigm. It controls for no confounds and models no disagreement, and it treats the VLM's
-verdict as ground truth. We use it as both foil and tool: §5 adopts AesRec's eight-dimension
-taxonomy as an interpretable probe, and finds that the VLM's explicit scores are a *worse*
-predictor of human pairwise taste than a linear read-out of the frozen encoder — a direct,
-quantitative argument against that paradigm.
+**VLM judges.** AesRec (2026) [12] scores outfits on eight professional dimensions with a
+vision-language model and validates against an averaged expert panel; other work asks
+whether multimodal models have good taste by comparing their verdicts with human labels [20].
+Neither controls for photographic confounds or for the position of the two images. We find
+that a 7B VLM's written pairwise verdict is pure position bias and that its order-averaged
+log-probabilities carry a weak signal (§5).
 
-**Do multimodal models have taste?** A parallel line asks directly whether large multimodal
-models *understand* aesthetic judgment [20], comparing a model's verdicts against human
-aesthetic labels. We share the question and diverge on protocol. That work takes the model's
-verdict as the object of evaluation; we instead ask what a **frozen** representation already
-contains once **photographic confounds are partialled out** (§4) — a control absent from
-that setting, and one §5 shows is decisive, since an explicit VLM rubric there scores
-*below* the confound floor. And where it measures agreement with a pooled human consensus,
-we treat that consensus as suspect and model taste as **structured disagreement** across
-individual annotators (§7), a target to which a single "good/bad" verdict is by construction
-blind. The open question is not only whether a model matches human taste, but whether the
-averaged human label is the right thing to match.
+**Concept decomposition and compositional benchmarks.** SpLiCE decomposes CLIP embeddings
+into sparse combinations of human-readable concepts [31]; we apply the idea to the *weights*
+of a taste model, with a vocabulary taken from our own knowledge graph, and check the names
+against labels the vocabulary never saw (§6). Winoground scores image–caption matching on
+counterbalanced quadruples so that neither a text-only nor an image-only model can succeed
+[32]; our context benchmark adopts that design (§7).
 
-**Frozen versus fine-tuned features.** Kumar et al. (2022) show that full fine-tuning of a
-pretrained encoder can distort its features and hurt out-of-distribution performance,
-especially under limited data. Our own attempt to fine-tune FashionSigLIP for taste
-reproduced exactly this failure (the encoder collapsed on held-out collections), which is
-why the frozen-encoder-plus-linear-head protocol is not a convenience but a principled
-choice: it isolates the pretrained representation and makes every number a property of
-that representation rather than of an over-fit adapter.
+**Frozen versus fine-tuned features.** Kumar et al. (2022) [6] show that fine-tuning can
+distort pretrained features under limited data. An earlier attempt to fine-tune
+FashionSigLIP for taste failed in that way, which is why every taste model here is a linear
+read-out of frozen features.
 
-**KG-native multimodal fashion.** Fashion knowledge graphs are typically built by
-Farfetch-style NER and entity linking over product text — symbolic, and blind to images.
-Fashion vision models (FashionCLIP, FashionKLIP, Marqo-FashionSigLIP) are the opposite:
-strong shared image–text embeddings with no relational memory. FashionGraph joins them by
-attaching a visual prototype to each symbolic node and matching photographs against real
-collections before traversing relations — the design we detail in §8.
-
-**The KG4MM ↔ MM4KG duality.** Multimodal knowledge graphs are usually cast in one of two
-directions: knowledge *helping* multimodal tasks (KG4MM — e.g. retrieval-augmented VQA, or
-relation-graph attention with cross-modal alignment as in MR-MKG), or multimodal signals
-*helping* build and complete graphs (MM4KG — e.g. annotation-free MMKG construction from
-images, and graph-augmented retrieval as in MMGraphRAG). FashionGraph is deliberately
-*both*: the graph grounds the stylist (KG4MM), and a vision-language model reads runway
-imagery to write image-grounded edges back into the graph (MM4KG). This bidirectional use,
-applied to fashion reasoning and stylist grounding rather than encyclopaedic QA, is the
-underexplored slot our system occupies.
+**KG-native multimodal fashion.** Fashion knowledge graphs are typically built by NER and
+entity linking over product text [14] and cannot look at an image; fashion vision models
+(FashionCLIP [2], FashionKLIP [15], Marqo-FashionSigLIP [7]) have strong image–text
+embeddings and no relational memory. Multimodal knowledge-graph work runs in two directions —
+knowledge helping multimodal tasks (KG4MM) and multimodal signals building graphs (MM4KG)
+[16–19]. FashionGraph does both: the graph grounds the stylist, and a vision-language model
+reads runway imagery to write image-grounded edges back (§9).
 
 ---
 
-## 3. Setup
+## 3. Data, protocol and model
 
-**Data.** Surrey comprises 1,064 rendered full-body looks arranged in 120 configurations —
-a factorial cross of body shape, top garment and bottom garment — together with ~70,000
-pairwise "which looks better" judgments collected from ten fashion-following annotators.
-Because it is a *controlled* set, it is confound-**poor** by construction: the images vary
-the garment and body while holding much of the photographic context fixed. That property
-is a double-edged sword we return to in §9 — it is precisely what lets us isolate a clean
-confound floor, and precisely why the floor does not transfer unaltered to real runway
-photography.
+**Data.** Surrey consists of 1,064 images in 120 configurations of body shape (apple,
+column, hourglass, pear), top (five types) and bottom (six types), with ~70,000 pairwise
+votes from ten fashion-following annotators plus expert votes; 1,400 pairs were judged by
+all ten. The images are **266 studio photographs, each digitally altered into four body
+shapes**; the four siblings have embedding cosine ≈ 0.99. The photography is uniform, so the
+dataset is confound-poor by construction (§10).
 
-**Encoder and head.** We use Marqo-FashionSigLIP, a fashion-tuned SigLIP model with a
-shared image–text space, entirely **frozen**. We cache its 768-dimensional image
-embeddings once and fit only a linear Bradley-Terry utility, `u(x) = w·φ(x)` with
-`P(A ≻ B) = σ(u(A) − u(B))`. This is the minimal model that turns a representation into a
-ranking; any accuracy it achieves is a lower bound on the information the frozen features
-contain about human preference.
+**Encoder and head.** Marqo-FashionSigLIP [7], frozen; 768-d image embeddings cached once.
+Every taste model is a Bradley-Terry utility `u(x) = wᵀφ(x)` with `P(A ≻ B) = σ(u(A) − u(B))`
+[1], fitted by Newton's method to convergence with a small ridge penalty.
 
-**Protocol.** All accuracies are pairwise on an **image-disjoint** split — no image in a
-test pair is ever seen at training time — under a fixed seed, so a model cannot succeed by
-memorising an image's average outcome. Estimating the human ceiling requires care: because
-most Surrey pairs are judged only once, a "predict the per-pair majority" oracle scores
-0.946, but that number is inflated by the single-judgment pairs it trivially fits. The
-honest ceiling is **inter-annotator agreement on the multiply-judged pairs, 0.732** — how
-often two humans even agree — and it is the bar we read every model against. Chance, the
-majority-class rate, is 0.537.
+**Protocol.** Test pairs contain only base photographs never seen in training (20% of base
+photographs held out, together with all their siblings). Every number is the mean ± sd over
+ten such splits, and comparisons between methods are paired by split. The main metric is
+accuracy on held-out *individual votes*; we also report agreement with the panel majority on
+the ten-annotator pairs, and the Spearman correlation between a model's utilities and the
+panel's Bradley-Terry ranking of unseen looks.
+
+**What a model can be expected to reach (Table 1).** Two annotators agree on 0.613 of pairs.
+A model that predicts one person's vote without knowing the person cannot do better than the
+panel itself, so the ceiling is the **leave-one-out majority — nine annotators predicting the
+tenth: 0.676**. The panel's ranking of the looks is reliable (five annotators against the
+other five, Spearman 0.728), and the dataset's expert agrees with the panel majority on 0.716
+of pairs.
+
+**Table 1.** Human reference points (ten-annotator pairs).
+
+| Quantity | Value |
+|---|---:|
+| two annotators agree | 0.613 |
+| **nine annotators predict the tenth (ceiling)** | **0.676** |
+| item-level oracle, utilities fitted on the other nine | 0.686 |
+| dataset expert vs panel majority | 0.716 |
+| panel ranking, five annotators vs the other five (Spearman) | 0.728 |
+| *mean majority share (earlier "ceiling"; ten coin flips score 0.623)* | *0.732* |
+
+**The Counterfactual Taste Field.** The model has three parts, none of which touches the
+encoder.
+
+1. *Counterfactual factorisation.* The mean of a base photograph's four sibling embeddings
+   is its **outfit code**; an image's deviation from that mean is its **body code** — a
+   difference in which only the body changed. Both are projected to a few principal
+   components (128 and 32), and the utility is linear in both.
+2. *Taste field.* `u(x | p) = φ(x)ᵀ (w₀ + U z_p)`: a consensus vector `w₀`, the top-r
+   directions `U` along which annotators depart from it (an SVD of per-person residual
+   weights), and r coordinates `z_p` per person.
+3. *Population prior.* A new person's offset from `w₀` gets a Gaussian prior estimated from
+   the other annotators, so a few votes move them only along directions in which people are
+   known to differ.
+
+For deployment, the **outfit code alone** gives a body-blind critic: it ranks the garments,
+not the body wearing them.
 
 ---
 
 ## 4. How much taste lives in a frozen encoder?
 
-We first ask whether Surrey preference is explained by production value alone. We fit the
-Bradley-Terry head on a vector of **low-level confounds only** — mean brightness, contrast,
-Hasler–Süsstrunk colourfulness, saturation, variance-of-Laplacian sharpness, edge density,
-luminance entropy, log-resolution, aspect ratio and colour warmth — with no semantic
-features whatsoever. This model reaches **0.573**, a mere 3.6 points above the 0.537 chance
-rate and far below the 0.732 human ceiling (Fig. 1, Table 2). Its strongest single cue is
-luminance entropy, and its largest weights favour brighter, taller-cropped, more saturated
-images — a mild "flattering photo" preference, and nothing more. The reading is
-unambiguous: on Surrey, low-level photography does *not* explain which look wins. The
-human-agreed signal is **semantic**.
+**Table 2.** What predicts a person's vote (held-out base photographs, 10 splits).
+"Floor→ceiling" runs from the photo-confound floor (0.551) to the ceiling (0.676).
 
-We then swap the input for the frozen encoder and change nothing else. The same linear
-head on FashionSigLIP reaches **0.684**, closing roughly 70% of the gap between the
-confound floor and human agreement, with the encoder never touched. Two properties of this
-number matter. First, it is a *lower bound* obtained by a linear probe; the representation
-plausibly holds more taste than a hyperplane can extract. Second, the signal is
-**low-rank**. Sweeping the probe's input dimensionality, accuracy rises from 0.589 at full
-768-d to 0.668, 0.675 and **0.684** at PCA-64, -128 and -256 — and the *full*-dimensional
-model is the *worst* (Fig. 2). A representation whose taste signal improves as dimensions
-are removed is telling us the signal occupies a compact subspace and the remaining
-directions are, for this task, noise the linear model overfits. This low-rank structure is
-what later lets a handful of personas (§7) and a small set of concept axes (§5) engage the
-signal at all.
+| Model | Individual votes | Floor→ceiling | vs panel majority | vs 8+/10 majority | ρ with panel ranking |
+|---|---:|---:|---:|---:|---:|
+| photo confounds (10) | 0.551 ± 0.027 | 0% | 0.544 | 0.568 | 0.27 |
+| photo-aesthetic scores (4 models) | 0.521 ± 0.022 | — | — | — | ≈ 0 |
+| confounds + aesthetic scores | 0.580 ± 0.020 | 23% | — | — | — |
+| body-shape label only | 0.585 ± 0.008 | 27% | 0.697 | 0.738 | 0.35 |
+| body + top + bottom labels (15) | 0.599 ± 0.015 | 39% | 0.688 | 0.749 | 0.47 |
+| confounds + labels | 0.617 ± 0.014 | 53% | 0.702 | 0.757 | 0.54 |
+| frozen FashionSigLIP | 0.645 ± 0.024 | 75% | 0.759 | 0.855 | 0.62 |
+| **counterfactual factorisation** | **0.654 ± 0.022** | **82%** | **0.761** | **0.854** | **0.71** |
+| human reference | 0.676 | 100% | 0.716 (expert) | — | 0.73 (5 vs 5) |
 
-The frozen protocol is principled, not merely convenient. We attempted to fine-tune the
-encoder for taste, and it failed in the manner Kumar et al. (2022) predict: the adapted
-model collapsed on held-out collections while improving on the training distribution. We
-report this as an **honest negative** and keep the encoder frozen, so that every taste
-result below reflects the pretrained representation itself.
+**Photography does not explain the votes.** A head on ten low-level statistics — brightness,
+contrast, colourfulness [4], saturation, sharpness, edge density, entropy, resolution, aspect
+ratio, warmth — reaches 0.551. Adding the scores of four photo-aesthetic models (§5) gives the
+strongest photo-only floor we can build, 0.580.
+
+**The frozen encoder gets close to the ceiling.** The same linear head on FashionSigLIP
+reaches 0.645, and the factorised head 0.654: 82% of the way from the hand-confound floor to
+the ceiling, and 77% from the stronger 0.580 floor. On the ten-annotator pairs it agrees with
+the panel majority on 0.76 ± 0.05 of held-out pairs (about 50 per split) — about as often as
+the dataset's expert (0.716) — and with strong majorities on 0.85. Its utilities rank unseen
+looks with ρ = 0.71 against the panel, against 0.73 for half the panel ranking for the other
+half. The dataset's own garment and body labels, which a designer of the study would reach
+for first, get 0.599. With the solver converged, the full 768-d head is as good as any PCA
+projection: the earlier claim that the signal is "low-rank" was an optimisation artefact.
+
+**Counterfactual factorisation.** The body code is only 3.8% of the embedding variance, yet
+body shape is decoded from it at 0.851 (four classes, chance 0.25), against 0.455 from the
+full embedding: the encoder sees body shape, but outfit variance hides it. The two codes
+carry different things. The outfit code alone reaches 0.627 overall and 0.626 on pairs with
+the same body — a **body-blind critic**. The body code alone reaches 0.578 overall and 0.514
+on same-body pairs, where it should be at chance. Together they give a small paired gain on
+votes (+0.008 ± 0.009) and a large one on ranking (ρ 0.625 → 0.711). The body-shape label's
+own utilities (apple −0.49, pear −0.02, hourglass +0.25, column +0.26) show what the body code
+absorbs: part of what a Surrey-trained "taste" head learns is a preference for body types. A
+stylist should rank garments with the outfit code and leave the body out.
 
 ![Fig 1](figures/fig1_ladder.png)
-*Figure 1. What predicts human preference (image-disjoint). Low-level confounds and an
-explicit VLM aesthetic rubric barely clear chance; a linear read-out of frozen
-FashionSigLIP reaches 0.684, most of the way to human agreement (0.732).*
-
-![Fig 2](figures/fig2_pca_sweep.png)
-*Figure 2. The taste signal is low-rank: accuracy peaks at PCA-256 (0.684) and degrades at
-full 768-d (0.589), so removing dimensions helps.*
+*Figure 1. What predicts a person's vote on unseen base photographs (mean ± sd, 10 splits).
+Photo statistics and photo-aesthetic scores sit near chance; a frozen fashion encoder gets
+within 0.02–0.03 of how well nine annotators predict the tenth.*
 
 ---
 
-## 5. What is legible? Taste is largely tacit
+## 5. Do models trained for aesthetics see fashion taste?
 
-Having established that the frozen encoder holds taste, we ask what that taste is made of,
-probing the 0.684 signal two ways on the same image-disjoint split.
+If a frozen *fashion* encoder holds this much taste, models trained for aesthetics might
+hold more. We embed Surrey with eight other frozen models and fit the same head (Table 3,
+Fig. 2): four photo-aesthetic models through IQA-PyTorch, three general encoders (OpenCLIP
+ViT-B/16 [9], DINOv2 ViT-B/14 [29], SigLIP-384 [13]), and the rating distribution of a local
+VLM judge.
 
-**Zero-shot style concepts.** Because FashionSigLIP shares an image–text space, a named
-style is simply a direction: for each of ten bipolar concepts (minimal↔ornate,
-tailored↔shapeless, colour-harmony, polished↔sloppy, proportion, and so on) we take the
-difference of the two prompts' text embeddings as an axis and project every image onto it.
-A Bradley-Terry head on these ten interpretable coordinates reaches **0.599** — above the
-confound floor, but explaining only about **24%** of the frozen signal above that floor.
-Each single concept is weak (the best, tailored-versus-shapeless, reaches 0.564), and the
-directions the model prefers are sensible for 2014-era looks: more tailored, more classic,
-better proportioned, and — revealingly — *more ornate over stark minimal*.
+**Table 3.** Frozen encoders with the same linear head (held-out votes, 10 splits). "Fit"
+decodes fitted vs loose tops (chance 0.55), "cut" flared / fitted / straight bottoms (chance
+0.38).
 
-**A professional VLM rubric.** We then replace hand-picked concepts with AesRec's eight
-outfit dimensions (silhouette, chromaticity, materiality, craftsmanship, wearability,
-stylistic synergy, visual harmony, overall impression) and have a 7B vision-language model
-score each look 1–10 on all eight, with an explicit instruction to ignore photographic
-quality. A head fit on these eight *professional, model-produced* scores reaches only
-**0.535** — *below* the confound floor, and below the zero-shot concepts. The VLM's own
-holistic `overall_impression` scores 0.530. An explicit rubric, produced by a capable
-vision-language model, is a **worse** taste predictor than a cheap linear direction in the
-frozen space.
+| Encoder | Trained for | Linear head | Fused with FashionSigLIP | Own score | Fit | Cut |
+|---|---|---:|---:|---:|---:|---:|
+| FashionSigLIP | fashion image–text | **0.645** | — | — | 0.94 | 0.80 |
+| DINOv2 ViT-B/14 | self-supervised | 0.630 | +0.002 ± 0.006 | — | 0.91 | 0.61 |
+| OpenCLIP ViT-B/16 | general image–text | 0.622 | +0.003 ± 0.007 | — | 0.86 | 0.73 |
+| SigLIP-384 | general image–text | 0.621 | +0.005 ± 0.004 | — | 0.83 | 0.75 |
+| NIMA (AVA) | photo aesthetics | 0.595 | −0.005 ± 0.009 | 0.505 | 0.63 | 0.55 |
+| Qwen2.5-VL-7B, rating distribution | VLM judge | 0.581 | +0.003 ± 0.007 | 0.571 | 0.62 | 0.38 |
+| MUSIQ (AVA) | photo aesthetics | 0.571 | +0.005 ± 0.010 | 0.520 | 0.71 | 0.59 |
+| LAION aesthetic predictor | photo aesthetics | 0.556 | −0.000 ± 0.006 | 0.507 | 0.71 | 0.46 |
+| TOPIQ-IAA (AVA) | photo aesthetics | 0.541 | −0.016 ± 0.010 | 0.515 | 0.59 | 0.45 |
 
-The rubric's underperformance has three plausible mechanisms, each with architectural
-consequences. First, **quantisation**: compressing a look to eight integers
-in 1–10 discards the fine, continuous differences that pairwise taste is made of — two
-looks a stylist ranks confidently may receive identical rounded scores, so the head sees
-ties where humans see a winner. Second, **prior mismatch**: a general VLM applies an
-internet-averaged aesthetic prior, whereas Surrey taste is idiosyncratic and half-personal
-(§7); the VLM is answering "is this conventionally good?" while the annotators answer "do
-*I* prefer this?" Third, **entanglement and instruction leakage**: the eight dimensions are
-not independent and the VLM cannot fully suppress the production cues we asked it to ignore,
-so its "aesthetics" partly re-encode the very confounds §4 shows are uninformative here. The
-implication for future systems is concrete: routing taste through a natural-language rubric
-is a lossy bottleneck. A faithful taste model should read the *continuous* representation
-directly, or model per-rater structure, rather than distil taste into a handful of named
-scalars a language model narrates.
+**Aesthetic scores are at chance.** The scalar each photo-aesthetic model was trained to
+output predicts fashion preference at 0.505–0.520, the four together at 0.521; their
+correlation with the panel ranking lies between −0.08 and +0.04. **Their features carry less
+taste than any general encoder,** and **no encoder adds to FashionSigLIP** when fused — every
+paired gain is within noise. The ordering follows how well an encoder knows garments (the
+last two columns), not how well it knows photographic beauty; fashion tuning is worth about
+two points over general encoders. What transfers from the aesthetics literature is its
+modelling — distributions instead of means, priors over raters — not its features or scores.
 
-**What the encoder does and does not encode.** The rubric's failure is not the whole story.
-We ask, separately, whether each of the eight dimensions is even *present* in the frozen
-features by ridge-regressing the VLM's per-dimension scores onto the embeddings and reading
-held-out R², reported over 20-fold cross-validation to keep the small values honest. The
-answer is sharply uneven (Fig. 7): **visual harmony (0.51 ± 0.07)** and **chromaticity
-(0.40 ± 0.11)** are robustly decodable, craftsmanship (0.34) and materiality (0.25)
-moderately, but **silhouette (0.11 ± 0.27)** and **wearability (0.09 ± 0.19)** are **≈ 0** —
-their means are no larger than their spread, so neither is reliably decodable, and both turn
-negative as probe capacity grows. FashionSigLIP was trained by contrastive image–text
-retrieval, whose captions are
-dominated by colour, material and category words; it therefore encodes global appearance
-statistics — colour, texture, overall palette — but *not* three-dimensional garment
-structure, cut, fit or proportion, which require geometric and pose reasoning that
-image–text contrast never supplies. This is the deepest of the honest negatives, and its
-lesson is architectural: taste that turns on cut and proportion — much of what a tailor
-means by taste — is not reachable from a global CLIP-style embedding at all, and future
-work will need part-based, geometry- or pose-aware representations to reach it. Such
-representations already exist in adjacent tasks: body-shape-aware compatibility networks
-such as ViBA-Net [21] model garment fit against body geometry explicitly, and are the
-concrete architecture our silhouette gap points toward. The taste we *do* measure at 0.684
-is, correspondingly, the colour-and-harmony-flavoured slice the encoder can see: a genuine
-but partial account of taste.
+**A VLM as the judge.** We show Qwen2.5-VL-7B [30] two looks side by side and ask which is
+better, in both orders, reading the log-probabilities of the two answers. The written answer
+is the right-hand look in 99.8% of 800 calls and flips with the order in 99.5% of 400 pairs;
+taken at face value it agrees with the panel majority at 0.501. Averaging the log-probability
+margin over both orders recovers a real but weak signal: 0.672 against the panel majority and
+0.586 on individual votes, below the frozen head on both (0.76 and 0.645), at about 16 s per
+call. Asking the same model for a 1–9 rating and reading the expected value gives a usable
+single feature (0.571; ρ = 0.31 with the panel ranking) — the VLM's best showing here. This
+replaces our earlier rubric experiment, whose eight scores had collapsed (the VLM gave
+`silhouette = 8.5` to 383 of 400 looks); we withdraw its conclusion that silhouette is not
+decodable from the encoder — fit and cut are decoded at 0.80–0.94.
 
-![Fig 7](figures/fig7_dimension_r2.png)
-*Figure 7. Held-out R² decoding each AesRec dimension from frozen FashionSigLIP (PCA-64,
-20-fold cross-validation, mean ± std). Colour and visual harmony are robustly present;
-silhouette and wearability sit at ≈ 0.*
-
-**Table 2.** What predicts human pairwise preference (Surrey, image-disjoint). The ladder
-spans §4–§5.
-
-| Model | Accuracy | Isolates |
-|---|---:|---|
-| Chance (majority class) | 0.537 | — |
-| VLM aesthetic dims (AesRec, 8) | 0.535 | explicit professional rubric |
-| Photo confounds only | 0.573 | production value |
-| Zero-shot style concepts (10) | 0.599 | nameable style directions |
-| **Frozen FashionSigLIP critic** | **0.684** | tacit taste subspace |
-| Human agreement (ceiling) | 0.732 | inter-annotator |
+![Fig 2](figures/fig2_zoo.png)
+*Figure 2. Linear heads on frozen encoders (solid) and each model's own aesthetic score
+(hatched). Scores trained on photo aesthetics are at chance for fashion preference; garment
+knowledge, not photographic taste, orders the encoders.*
 
 ---
 
-## 6. Taste is context-conditional — a scalar cannot be
+## 6. What is legible? Naming taste with the knowledge graph
 
-The scalar picture assumes taste is a property of an image. It is not; it is a property of
-an image *for a purpose*. We test this with **minimal pairs**: the same image presented in
-two contexts, where the garment clearly suits one and not the other. Ground truth comes not
-from the model under test but from dataset labels — the `usage` and `season` fields of the
-fashion-product-images catalogue (a formal shirt suits an evening event, not a gym; a
-winter coat suits a cold day, not a beach) and the garment cues of runway captions — from
-which we generate **11,899** minimal pairs, plus **8,811** harder ones described below.
-Contexts are sampled from rich occasion pools with varied phrasing (190 distinct prompts)
-so no two pairs read alike.
+A taste vector is a direction in a 768-d space. To say what it means we use the vocabulary of
+our own knowledge graph: 1,295 concepts of types garment, material, silhouette, aesthetic,
+trend, texture, property, colour, era and accessory, each embedded with the encoder's text
+tower as "an outfit, ⟨concept⟩". An image's activation for a concept is the cosine between the
+two embeddings after centring each modality to remove the modality gap. Because image and text
+share the space, this needs no training.
 
-The design yields a control that no experiment on beauty scores can offer. A per-image
-scalar — any model that assigns one number to an image, be it a beauty score or a confound
-detector — must assign the *same* number to both contexts of a pair, because the image is
-identical. Its accuracy is therefore **exactly 0.500, by construction**, no matter how good
-its taste. Against that floor, FashionSigLIP's image–context compatibility (the cosine
-between the image embedding and the text embedding of the occasion) reaches **0.880**
-overall (Fig. 3, Table 3), and the per-axis split is itself informative: formality (0.924)
-and occasion (0.901) beat season (0.790), because visual formality cues — tailoring versus
-sportswear — are strong, whereas weather-appropriateness must be *inferred* from a single
-garment. Every point above 0.500 is context sensitivity a scalar model is *mathematically
-incapable* of.
+**How much of the consensus is nameable.** We fit the Bradley-Terry head on k concept
+activations chosen by greedy forward selection (Table 4, Fig. 3). Ten concepts carry 71% of the
+frozen signal above the confound floor, forty carry 84%. The greedy picks themselves are poor
+names — they include "weft yarn" and brand and product names, because selection picks whatever
+completes a basis — so we name directions by their most correlated concepts instead. The
+consensus reads as *elegant, feminine, details-oriented, high heels* against *oversized, loose,
+relaxed*.
 
-Rung one is, however, partly *recognition* — the wrong context is the opposite pole (a gym
-versus an opera), a contrast a garment recogniser passes without any fine judgment. We
-therefore build a **hard** variant in which the wrong context is a near neighbour on an
-ordered scale: a beach day against a *warm spring* afternoon, a formal wedding against a
-*smart-casual dinner*, an intense gym session against a *casual brunch*. Here accuracy
-falls to **0.639** and the mean compatibility margin shrinks with it. The hard variant is
-built for the formality and season axes only (0.633 and 0.649): the occasion (ethnic-wear)
-pairs have no well-defined near-neighbour on the catalogue's `usage` labels, so we omit them
-from the hard set — its **overall** 0.639 is pooled directly over the formality and season
-pairs (total correct over total pairs), not averaged across all three axes, which is why the
-occasion cell in Table 3 is empty. The drop is itself the finding: it quantifies how much of
-the easy 0.880 was coarse recognition and how much is genuine fine-grained appropriateness.
-That a real signal *survives* the near-neighbour test — 0.639 sits well above the 0.500 a
-scalar is nailed to — is the positive result; that it drops so far is the honest boundary.
-We release both benchmarks.
+**Table 4.** Consensus critic from k named concepts (held-out votes; opaque frozen head 0.645,
+confound floor 0.551).
 
-![Fig 3](figures/fig3_context.png)
-*Figure 3. Context-conditional accuracy by axis, easy (opposite-pole) versus hard
-(near-neighbour). A per-image scalar is pinned at 0.500 by construction.*
+| k | 1 | 3 | 5 | 10 | 20 | 40 |
+|---|---:|---:|---:|---:|---:|---:|
+| accuracy | 0.574 | 0.599 | 0.608 | 0.618 | 0.624 | 0.631 |
+| share of the frozen signal above the floor | 25% | 51% | 61% | 71% | 77% | 84% |
 
-**Table 3.** Context-conditional accuracy (scalar-model control = 0.500 by construction).
-Easy uses opposite-pole wrong contexts; hard uses near neighbours.
+**The axes of disagreement have names, and the names are right.** We name the top three
+directions `U` of the taste field (§8) the same way and then test the names against Surrey's
+garment labels, which the vocabulary never saw (Table 5). The first direction (28% of the
+disagreement) is named *miniskirt, tights, short hemline* against *workwear, wide-leg pants,
+tailored*; the labels say it separates skirts from trousers (R² = 0.59). The second (25%) is
+named *corset-inspired, fitted, feminine* against *oversized, relaxed, boxy*; the labels say
+fitted and ruffled tops against loose ones (R² = 0.66). The third (13%) is named *extravagance,
+statement, skirt-and-jacket suits* against *minimalism* and is a looser match (loose jacket and
+fitted skirt; R² = 0.36). Body shape explains 2–7% of each disagreement direction: **people
+disagree about garments, not bodies.** With ten annotators, which individuals sit at each pole
+is anecdotal; we report the axes, not the people.
 
-| Axis | Easy | Hard |
-|---|---:|---:|
-| formality | 0.924 | 0.633 |
-| occasion | 0.901 | — |
-| season | 0.790 | 0.649 |
-| **overall** | **0.880** | **0.639** |
+**Table 5.** Named taste directions checked against held-back labels (standardised mean
+differences of the direction score; R² of the score on all labels / on body shape only).
+
+| Direction | KG names (most correlated concepts) | What the labels say | R² labels | R² body |
+|---|---|---|---:|---:|
+| consensus | elegant, feminine, details ↔ oversized, loose | ruffled top +0.87, loose top −0.59 | 0.23 | 0.06 |
+| 1 (28%) | miniskirt, tights, short hemline ↔ workwear, wide-leg pants | skirts +0.5…+0.9, trousers −1.0…−0.05 | 0.59 | 0.02 |
+| 2 (25%) | corset-inspired, fitted ↔ oversized, relaxed, boxy | fitted/ruffled tops +0.4…+0.9, loose −0.9 | 0.66 | 0.03 |
+| 3 (13%) | extravagance, statement ↔ minimalism | loose jacket +0.71, fitted skirt +0.94 | 0.36 | 0.07 |
+
+![Fig 3](figures/fig3_named.png)
+*Figure 3. A consensus critic built from k named KG concepts; labels give the share of the
+frozen signal above the confound floor.*
 
 ---
 
-## 7. Taste is structured disagreement
+## 7. Taste is context-conditional
 
-Every experiment so far pooled the annotators. But the ten judges agree with one another
-only about 61% of the time, and that disagreement is not noise to be averaged away — it is
-the structure of taste. We model it directly.
+The scalar picture assumes taste is a property of an image; a stylist judges an image *for a
+purpose*. Our first context benchmark tested this with minimal pairs from the fashion-product
+catalogue (`usage` and `season` labels) and reported 0.880 (easy) and 0.639 (hard). Its
+control was incomplete: a per-image score is pinned at 0.5 there, but a model that ignores the
+image and only compares the two context phrases scored 0.76 on the easy set and 1.00 on the
+hard one, because each phrase almost always appeared on the same side.
 
-**Personalisation beats consensus.** We fit a *separate* Bradley-Terry taste vector for
-each annotator and cross-test every vector against every annotator's held-out votes,
-yielding a 10×10 matrix (Fig. 5). Applying an annotator's **own** taste reaches **0.763**;
-applying **someone else's** reaches only **0.606**; and the pooled **consensus** model
-reaches **0.675**. Two things are notable. Individual taste is real and linearly learnable
-off a frozen encoder — the personalisation gain over consensus is +0.088. And personalised
-accuracy *exceeds* the 0.732 crowd-agreement ceiling, which is not a contradiction: one
-person is more self-consistent than the crowd, so predicting a single judge can beat
-predicting the panel that the ceiling measures. The averaged score every prior fashion
-aesthetic model optimises is, in this light, a target no single human actually holds.
+**Benchmark v2.** We rebuilt it as Winoground-style quadruples [32]: two catalogue images and
+two context phrases, where image A suits context A and image B suits context B. Every phrase
+appears equally often as the right and the wrong context, so the image-blind text prior is
+**exactly 0.500 — measured, not assumed** — and a per-image score is still 0.5 by construction.
+There are 4,200 quadruples (5,291 images, 235 phrases) over seven boundaries, three easy
+(opposite poles: formal vs athletic, traditional vs athletic, cold vs hot) and four hard (near
+neighbours: formal vs casual, casual vs athletic, cold vs mild, hot vs mild), 600 each. We
+report the per-image *pair* score (comparable to the first version) and three strict scores:
+*text* (both images choose the right context), *image* (both contexts choose the right image)
+and *group* (all four comparisons right; chance 1/6).
 
-**How much of taste is shared.** Geometrically, the ten taste vectors have a mean pairwise
-cosine of 0.419, and about **48%** of each vector's energy lies on the shared consensus
-direction, leaving **~52% personal**. Two annotators (#5 and #9) are essentially orthogonal
-— genuinely independent tastes — while the closest pair (#1 and #2) aligns at 0.70. A
-single scalar cannot represent a population whose members are, in the strong cases, at
-right angles.
+**Table 6.** Context benchmark v2 (FashionSigLIP image–text cosine; no training).
 
-**Controversy is predictable.** If taste is structured disagreement, then *which looks
-divide a panel* should itself be a signal. For pairs judged by at least three annotators we
-predict whether the panel splits, and find the consensus-taste *margin* — how close the two
-looks sit on the shared axis — predicts a split at **AUC 0.696**, versus **0.508** from raw
-embedding distance. Near-ties in consensus taste are the controversial looks, and — the
-control that matters — mere visual similarity is *not* what makes a pair contentious. This
-"polarising-look detector" is a capability no scalar aesthetic scorer can express, and a
-directly useful one: a stylist or a brand can be told not just how good a look is but how
-much it will divide its audience.
+| | n | pair | text | image | group |
+|---|---:|---:|---:|---:|---:|
+| random | | 0.500 | 0.250 | 0.250 | 0.167 |
+| image-blind text prior | 4,200 | 0.500 | 0.000 | | |
+| **all** | 4,200 | **0.847** | 0.712 | 0.532 | **0.465** |
+| easy boundaries | 1,800 | 0.906 | 0.818 | 0.613 | 0.564 |
+| hard boundaries | 2,400 | 0.803 | 0.632 | 0.472 | 0.390 |
+| formal vs athletic | 600 | 0.936 | 0.872 | 0.713 | 0.665 |
+| formal vs casual | 600 | 0.876 | 0.752 | 0.583 | 0.493 |
+| cold vs mild | 600 | 0.728 | 0.512 | 0.363 | 0.272 |
 
-**A mixture of a few tastes.** Full personalisation needs a model per person, which does
-not scale. We therefore cluster the ten taste vectors into K latent **personas** and route
-each annotator to their persona's model. Three personas reach **0.719** and four reach
-0.724, against consensus 0.675 and personalised 0.763 (Fig. 6) — so roughly *half* the
-personalisation gain is recovered by three models rather than ten, and the fourth persona
-barely helps, marking three as the honest elbow. The clusters are stable with the geometry
-above (the aligned pair #1/#2 shares a persona; the orthogonal #5 heads its own) and partly
-interpretable: correlating each persona's utility with the AesRec dimensions reveals a
-*harmony-and-polish mainstream* (persona one favours visual harmony, overall impression and
-craftsmanship) alongside an *idiosyncratic minority* whose taste correlates with no named
-dimension at all. Fashion taste is therefore **low-dimensional in personas** — a structure
-a deployable stylist can exploit directly.
+The signal survives the control the first version lacked: 0.847 per image against an exact
+0.5, and 0.465 on the strict group score against 0.167. Two patterns are informative. Choosing
+the context for a garment (text 0.712) is much easier than choosing the garment for a context
+(image 0.532): some garments sit close to every occasion phrase, an offset a per-image
+comparison cannot see. And occasion is read better than temperature — formal vs casual stays at
+0.876, while grading inside a temperature range (cold vs mild) is the weakest boundary. Any
+model that assigns one score per image is structurally at 0.5 on this benchmark; we release it.
 
-**Few-shot persona assignment.** Deploying persona-aware taste means placing a new user
-among the personas from few labels. Leaving each annotator out in turn, we infer a convex
-mixture over the K=3 personas (fit on the other nine) from k of the held-out annotator's
-judgments — a softmax-parameterised Bradley-Terry fit on k support pairs, the FSPO recipe
-[23] restricted to a blend of learned personas — and evaluate on their remaining pairs. At
-k=40 the mixture reaches 0.667 against a 0.652 consensus baseline (≈13% of the gap to full
-personalisation) and far outperforms a direct 128-dimensional few-shot fit (0.578), which
-overfits so few labels. The three-parameter blend is identifiable from roughly twenty
-preferences where a full taste head is not; below k≈20 it merely matches consensus — a
-modest but real handle on cold-start personalisation [26].
-
-![Fig 4](figures/fig4_personas.png)
-*Figure 4. Own taste (0.763) > pooled consensus (0.675) > someone else's taste (0.606);
-the dashed line is human agreement.*
-
-![Fig 5](figures/fig5_cross_matrix.png)
-*Figure 5. Cross-taste matrix: train on annotator i, test on annotator j. The bright
-diagonal is personal taste.*
-
-![Fig 6](figures/fig6_mixture.png)
-*Figure 6. A few latent personas recover much of the personalisation gain; the fourth adds
-little.*
-
-**Table 4.** Taste is personal and low-K (Surrey, image-disjoint held-out accuracy).
-
-| Model | Held-out accuracy |
-|---|---:|
-| cross-taste (someone else's) | 0.606 |
-| consensus (1 model) | 0.675 |
-| mixture, 3 personas | 0.719 |
-| mixture, 4 personas | 0.724 |
-| **personalised (10 models)** | **0.763** |
+![Fig 4](figures/fig4_context.png)
+*Figure 4. Context benchmark v2 by boundary. A per-image scalar and a text-only prior both
+score 0.5 on the pair metric by construction.*
 
 ---
 
-## 8. FashionGraph: the frozen eye in a system
+## 8. Taste is structured disagreement
+
+Every experiment so far predicted one person's vote without knowing who they are, and the
+ceiling for that is 0.676. Knowing the person changes the ceiling.
+
+**Personal taste is real and compact (Table 7, Fig. 5).** On the factorised features, a model
+fitted on someone else's votes reaches 0.594, the consensus 0.653, and each person's own full
+model (160 weights) 0.711 — above the non-personal ceiling, as it should be. The vectors are
+not noise: two halves of one annotator's data give taste vectors with cosine 0.94, two
+different annotators 0.42. The taste field recovers most of the gap with almost no parameters:
+rank 2 (three numbers per person) 0.695, **rank 3 (four numbers) 0.704 — 88% of the
+personalisation gain**. Clustering annotators into hard personas does worse for the same
+budget (K = 3: 0.685, 55%). People do not fall into a few types; they sit at different points
+along a few shared axes — the axes §6 names.
+
+**Table 7.** Taste is personal (factorised features, held-out votes of the same person).
+
+| Model | Parameters per person | Held-out votes | Share of the personalisation gain |
+|---|---:|---:|---:|
+| someone else's taste | — | 0.594 ± 0.019 | — |
+| consensus | 0 | 0.653 ± 0.021 | 0% |
+| hard personas, K = 3 | cluster id | 0.685 ± 0.018 | 55% |
+| hard personas, K = 4 | cluster id | 0.695 ± 0.014 | 73% |
+| taste field, rank 2 | 3 numbers | 0.695 ± 0.015 | 72% |
+| **taste field, rank 3** | **4 numbers** | **0.704 ± 0.015** | **88%** |
+| own full model | 160 weights | 0.711 ± 0.012 | 100% |
+
+**Cold start (Fig. 6).** For a newcomer we hold one annotator out, learn the consensus, the
+field and the prior from the other nine, and fit the newcomer from k of their votes. The
+population prior beats the consensus of the other nine (0.635) from the first ten votes
+(0.642) and reaches 0.669 at 160 and 0.676 at 640. Assigning the newcomer to one of three hard
+personas never beats consensus by much (0.622–0.640), and the newcomer's votes alone need about
+160 to reach 0.62.
+
+**Which pairs will divide a panel (Fig. 7).** On the 1,400 pairs judged by all ten we predict
+how much the panel splits (disagreement = 1 − |2s − 1|, s the share of votes for one look) with
+models that never saw those pairs, their images or their siblings (five-fold cross-fitting over
+base photographs). The target is itself noisy: disagreement measured on five annotators
+correlates with the other five at only 0.20, which caps any predictor at a Spearman correlation
+of about 0.58. The consensus margin — how close the two looks sit on the shared axis —
+correlates at 0.252 ± 0.012 and separates split panels (≤ 6/10) from near-unanimous ones
+(≥ 8/10) at **AUROC 0.635 ± 0.008**. Photo confounds and raw embedding distance are near chance
+(0.524 and 0.523): visual similarity is not what makes a pair contentious. Our earlier estimate
+of 0.696 came from a consensus vector trained on a random pair split that overlapped the scored
+pairs; with the leak removed, the earlier definition gives 0.601. The natural field-based
+detector — the spread of the ten personal predictions — does **not** beat the margin (0.614;
+margin + spread 0.640, a paired +0.005 ± 0.004). Most of the spread is the mechanical effect of
+near-ties: measured in logits, before the sigmoid, it falls to 0.524. A small residual remains
+(partial Spearman 0.095 given the margin), consistent with structured rather than random
+disagreement, but too weak to sell as a better detector.
+
+![Fig 5](figures/fig5_personal.png)
+*Figure 5. Taste field vs hard personas. Four numbers per person recover 88% of what a full
+personal model gains over consensus.*
+
+![Fig 6](figures/fig6_fewshot.png)
+*Figure 6. Cold start: a prior over how people differ helps from ten votes; picking a persona
+does not.*
+
+![Fig 7](figures/fig7_polarisation.png)
+*Figure 7. Predicting which pairs split a panel, on photographs the models never saw. The
+consensus margin carries the signal; the spread of personal predictions adds little.*
+
+---
+
+## 9. FashionGraph: the frozen eye in a system
 
 The taste study shows what a frozen encoder lacks aesthetically and how external structure
 supplies it. FashionGraph applies the same principle to the *relational* blindness of the
 same encoder, and packages it as a working creative-director system. We are careful to
 separate two things a reviewer should not conflate: a **single measured, leakage-controlled
-result** (§8.1, the paper's one hard system number), and the **engineering scaffolding**
-that surrounds it (§8.2), which we describe for completeness but do **not** advance as a
+result** (§9.1, the paper's one hard system number), and the **engineering scaffolding**
+that surrounds it (§9.2), which we describe for completeness but do **not** advance as a
 scientific claim.
 
-### 8.1 Mirror-node grounding
+### 9.1 Mirror-node grounding
 
 The core mechanism is direct **image→graph** grounding. Each designer and aesthetic node in
 the symbolic graph is given a visual **mirror node** — a mean FashionSigLIP embedding of
@@ -518,9 +520,9 @@ collections held out; n = 326).
 | random baseline (top-1) | 0.09 |
 | **lift over random** | **~4.6×** |
 
-### 8.2 The surrounding system (engineering, not a scientific claim)
+### 9.2 The surrounding system (engineering, not a scientific claim)
 
-The grounding of §8.1 sits inside a working system, which we summarise here as engineering
+The grounding of §9.1 sits inside a working system, which we summarise here as engineering
 context rather than as evaluated contributions. FashionGraph is an agent-with-tools: an LLM
 **router** activates only the capabilities a request needs across three modes (personal
 stylist, indie brand bootstrapper, B2B trend intelligence), and each reasons over a shared
@@ -539,138 +541,105 @@ None of these components is claimed as a scientific result; their internal harne
 (KG-versus-RAG fact coverage, an LLM-judge preference, a fine-tune A/B) are in Appendix A,
 explicitly labelled as non-independent development signals rather than evidence.
 
-The taste study is not decorative for this system. Its §7 findings prescribe that the
-stylist's "sense of a stronger look" be a *frozen-feature, context-conditional,
-persona-aware* head rather than a scalar beauty score, and they add the polarising-look
-detector — flagging looks that will divide an audience — as a first-class output. This is
-the one place the engineering and the science meet, with the science informing the system.
-
-
----
-
-## 9. Limitations and threats to validity
-
-We take the threats in turn rather than gesturing at them.
-
-**Dataset scale, age and synthesis.** Surrey has only 1,064 looks, dates from 2014, and
-consists of controlled, rendered figures rather than in-the-wild photographs. Scale bounds
-the statistical power of every claim and widens every confidence interval; age means the
-taste we measure is a taste of its moment, and the concept directions that "win" in §5
-(classic, tailored, faintly ornate) should be read as facts about these annotators in that
-period, not timeless aesthetics; and the rendered, uniform presentation is exactly what
-makes the set confound-*poor*. The clean confound floor of §4 is therefore a property of
-this controlled setting and does **not** license the same claim on real runway or
-street-style photography, where brand, lighting and production value co-vary with perceived
-quality far more strongly.
-
-**Number of annotators and persona stability.** The disagreement results rest on ten
-judges. Ten is enough to establish that individual taste exists and that a low-K persona
-structure recovers much of it, but it is too few to fix the *number* of personas with
-confidence: the K=3 elbow is an honest reading, not a proof, and with clusters of two or
-three members the interpretable persona descriptions (§7) are suggestive rather than
-definitive, especially as those descriptions lean on only 400 VLM-scored looks with weak
-per-dimension correlations. The direction of the finding is robust; the exact partition is
-not, and a larger per-annotator dataset is the obvious way to harden it.
-
-**The context benchmark's ground truth and difficulty.** The minimal-pair labels derive from
-catalogue `usage`/`season` fields and caption cues, which are reliable but coarse, and rung
-one's opposite-pole contrast is partly a recognition task, as the drop to 0.639 on the hard
-variant makes explicit. The benchmark demonstrates that taste is context-conditional and
-that a scalar is structurally blind to it; it does not yet probe the *hardest* aesthetic
-minimal pair — the same look with one deliberate styling error (a broken colour rule, a
-wrong shoe) holding photography fixed — which needs controlled image edits and expert labels
-we flag as future work.
-
-**Internal system metrics.** Only the leakage-controlled designer-recognition result (§8.1)
-is offered as rigorous system evidence. The language- and retrieval-layer numbers —
-KG-versus-RAG fact coverage, an LLM-judge preference, a fine-tune A/B — come from our own
-harnesses, use judges and coverage heuristics we defined, and should be read as internal
-development signals, not independent evaluation. We keep them in an appendix, labelled as
-such, rather than in the claims.
-
-**Generalisability and construct validity.** Two gaps bound the external reach of the work.
-The taste results are established on frozen FashionSigLIP; a different encoder could shift
-the absolute numbers, though the *structure* — confounds near chance, low-rank signal,
-context-conditionality, disagreement — is unlikely to depend on the specific model.
-More importantly, "taste" as operationalised here is *pairwise preference among rendered
-looks by a small panel*; the construct we most want, expert judgment of styling quality on
-real people in real contexts, is a further step that our confound-controlled framing is
-designed to reach but has not yet reached at scale.
-
-**On the honest negatives.** We regard the negatives as findings and have tried to explain,
-not merely report, them. The encoder fine-tune failed by feature distortion, telling us the
-pretrained representation is at its ceiling for this task under this data and that gains must
-come from *how we read it*, not from moving its weights. The VLM rubric underperformed the
-confound floor for reasons of quantisation, prior mismatch and instruction leakage (§5),
-implying that natural-language rubrics are a lossy interface to a continuous aesthetic
-signal. And silhouette's near-zero decodability tells us the encoder simply does not
-represent garment geometry, so a whole register of taste — cut, fit, proportion — is out of
-reach until representations carry structure the way they already carry colour. Each negative
-points at a different future architecture, which is the most useful thing a negative can do.
-
-**Directions from the negatives.** Each one names a concrete next step. A pose- or
-body-shape-aware embedding [22] could recover the silhouette register the frozen encoder
-misses (§5); data-driven concept axes mined from a large critique corpus such as RPCD [24]
-would test whether grounded vocabulary explains more of the frozen signal than our ten
-hand-picked axes; and re-running the confound floor on a general-aesthetics benchmark such as
-TAD66K [25] bounds how domain-specific the result is — in a preliminary check there, the same
-low-level confounds explain general-photo aesthetic scores about as weakly as they explain
-fashion preference, so the low floor is not an artefact of crude features.
+The taste study is not decorative for this system. It prescribes the stylist's "sense of a
+stronger look": a body-blind outfit read-out of the frozen encoder (§4), conditioned on context
+(§7) and on a few numbers per user under a population prior (§8), and explained in the graph's
+own vocabulary (§6) — instead of a scalar beauty score that partly ranks bodies. It also adds a
+modest panel-split flag (§8). This is the one place the engineering and the science meet, with
+the science informing the system.
 
 ---
 
-## 10. Conclusion
+## 10. Limitations and threats to validity
 
-The two blindnesses of a frozen fashion encoder — to relational meaning and to taste — are
-one problem seen twice, and they yield to the same treatment. Our contribution is less a
-model than a *reframing with evidence*: aesthetic preference is not a scalar an encoder
-regresses but a low-rank, tacit, context-conditional signal that is structured by
-disagreement, and the field's habit of averaging annotators into a single score optimises a
-target no individual actually holds. We therefore close with a concrete call. Work on
-aesthetic preference should adopt three defaults — a **confound floor**, an **honest
-human-agreement ceiling**, and **context-conditional, disagreement-aware** evaluation — in
-place of a single number benchmarked against a pooled mean; and we release our minimal-pair
-benchmark to make the latter two cheap to adopt. The negatives mark the road that remains:
-geometry-aware representations for the cut-and-proportion taste a global encoder cannot see,
-few-shot assignment of new users to the persona mixture, and a confound-controlled
-minimal-pair benchmark on real runway photography, where production value co-varies with
-perceived quality far more strongly than in the controlled setting studied here. And beyond
-measurement, the same retrieval stack that grounds the system invites a retrieval-augmented
-generative head [28], turning look *analysis* into look *synthesis*.
+**One small, controlled dataset.** Surrey has 266 base photographs from 2014, uniformly shot
+and digitally altered in body shape. Scale widens every interval (sd 0.01–0.03 between
+splits); age means the taste we measure, and the names in §6, describe these annotators in that
+period; and the uniform photography is what makes the confound floor low. The floor therefore
+does **not** transfer to runway or street photography, where brand, lighting and production
+value co-vary with perceived quality. Our photo-aesthetic baselines matter more there, as
+controls, than here.
+
+**Ten annotators.** Ten is enough to show that individual taste exists and that a few shared
+axes carry most of it; it is too few to fix the rank of the field with confidence or to say
+anything about the individuals at each pole. The polarisation target is noisy for the same
+reason (reliability ≈ 0.33 at ten votes per pair).
+
+**What the counterfactual split needs.** The factorisation relies on Surrey's sibling
+structure — the same photograph in four bodies. On data without such siblings, the body code
+has to come from somewhere else (pose or body-shape estimates, or counterfactual edits), and we
+have not tested that.
+
+**Naming.** Concept activations depend on the text tower and on the prompt template, and our
+vocabulary comes from a graph we built ourselves. The label check (§6) guards against
+fabricated names for the first two directions; the third is a looser match and the consensus
+names are not checkable against labels at all.
+
+**The context benchmark** derives its truth from coarse catalogue labels (`usage`, `season`) on
+product photographs, not on worn looks; it shows that the encoder conditions on context, not
+that it knows what a stylist would choose for an occasion. The hardest minimal pair — the same
+look with one deliberate styling error — needs controlled edits and expert labels.
+
+**Internal system metrics.** Only the leakage-controlled designer-recognition result (§9.1) is
+offered as system evidence; the language- and retrieval-layer numbers in Appendix A come from
+our own harnesses.
+
+**What we corrected.** The first version of this study reported an image-level split, an early
+stopped solver and a mean-majority "ceiling"; several of its claims (low-rank signal, silhouette
+not decodable, a VLM rubric below the confound floor, personalisation at 0.763, a polarisation
+AUC of 0.696, a context benchmark without a text-only control) do not survive. The audit script
+and both protocols are in the repository so that the difference can be checked.
 
 ---
 
-## 11. Ethics and broader impact
+## 11. Conclusion
 
-The work uses two data sources with distinct obligations. The Surrey judgments come from an
-anonymised research panel and carry no personal identifiers; although we model taste *per
-annotator*, the annotators are latent indices and the **personas** we recover are
-statistical clusters of preference, **not** demographic groups — we neither infer nor use
-protected attributes, and a deployed system must not treat a taste persona as a proxy for
-identity, gender or culture. Runway imagery and the fashion-book corpus are used under
-research terms and are not redistributed.
+A frozen fashion encoder, read by a linear head, predicts an unseen person's vote within
+two to three points of how well nine annotators predict the tenth. Models trained to judge
+photographic beauty do not see this taste, and a VLM asked for a verdict answers by position.
+What the encoder lacks is not perception but structure: a split of the image into what was
+chosen (the outfit) and what was given (the body); a person, located by four numbers on a few
+shared axes; a context to be right for; and words, which a fashion knowledge graph supplies and
+the dataset's own labels confirm. The same is true of the other half of the paper, where the
+graph supplies the relations the encoder cannot see. We therefore suggest three defaults for
+work on aesthetic preference: a **confound floor that includes learned aesthetic scores**, an
+**honest leave-one-out ceiling** on a split that respects the data's construction, and
+**disagreement- and context-aware evaluation** instead of one number against a pooled mean. The
+next step is a benchmark on runway photography — pairs within one show, where venue, light and
+photographer are constant by construction, with each vote tied to a person and an occasion — on
+which the context term of the taste field (`u = φᵀ(w₀ + U z + V c)`) can finally be trained.
+Beyond measurement, the same retrieval stack invites a retrieval-augmented generative head
+[28], turning look analysis into look synthesis.
 
-Two risks deserve naming. First, **bias**: taste learned from any panel encodes that panel's
-cultural moment — Surrey's is Western and dates from 2014 — so a personalised stylist risks
-amplifying a narrow aesthetic and marginalising looks outside it. The disagreement-aware
-framing is a partial mitigation, since it surfaces plurality rather than collapsing it into a
-mean, but it is not a cure, and any deployment should audit whose taste a persona encodes.
-Second, **homogenisation and autonomy**: systems that optimise a single notion of "good" can
-flatten taste over time, and the polarising-look detector, useful as it is, could be misused
-to suppress divisive-but-original design. We frame these as tools that *expose* disagreement
-to a human rather than decide for one; personalisation, if deployed, should be transparent,
-opt-in, and built on a user's own expressed preferences rather than inferred sensitive
-attributes.
+---
+
+## 12. Ethics and broader impact
+
+The Surrey judgments come from an anonymised research panel with no personal identifiers.
+Although we model taste per annotator, the annotators are latent indices, and the axes of the
+taste field are directions of preference over garments, **not** demographic groups — we
+neither infer nor use protected attributes. Runway imagery and the fashion-book corpus are used
+under research terms and are not redistributed.
+
+Two risks deserve naming. First, **bodies**: a taste model trained on Surrey learns, among other
+things, a preference for some body shapes over others (§4). Shipping such a head in a stylist
+would rank people, not clothes. The body-blind outfit code is our mitigation and should be the
+default in any deployment. Second, **bias and homogenisation**: taste learned from any panel
+encodes that panel's moment — Surrey's is Western and from 2014 — and systems that optimise one
+notion of "good" can flatten taste. The disagreement-aware framing surfaces plurality rather
+than collapsing it, and a panel-split flag could as easily be used to suppress divisive but
+original design as to highlight it. Personalisation, if deployed, should be transparent, opt-in
+and built on preferences a user expressed, not on inferred attributes.
 
 ---
 
 ## Appendix A. Internal system-harness metrics
 
-The numbers below evaluate the language and retrieval layers of FashionGraph (§8.2).
+The numbers below evaluate the language and retrieval layers of FashionGraph (§9.2).
 They come from **our own harnesses** — judges, prompts and coverage heuristics that we
 defined — and are reported here, separately from the paper's claims, as **internal
 development signals rather than independent evaluation**. Unlike the leakage-controlled
-designer-recognition result (Table 1, §8.1), they use no held-out adversarial protocol and
+designer-recognition result (Table 1, §9.1), they use no held-out adversarial protocol and
 should not be read as rigorous evidence.
 
 **Table A1.** Internal harness metrics (not independent evaluation).
@@ -686,6 +655,8 @@ inherits the biases of the judging model; and the fine-tune A/B is a small, self
 preference test. Promoting any of these into the main claims would require an independent
 protocol (human raters, a pre-registered metric, external baselines), which we flag as
 future work rather than assert here.
+
+---
 
 ---
 
@@ -733,21 +704,37 @@ and colleagues who reviewed drafts.)*
 18. *MMGraphRAG*: multimodal graph-augmented retrieval. arXiv:2507.20804.
 19. *Annotation-free multimodal knowledge graph construction*. arXiv:2503.12972.
 20. *Do Multimodal Large Language Models Have Good Taste?* PACLIC 2025.
-21. *ViBA-Net: Visual Body-shape-Aware Network for Fashion Compatibility.* WACV 2024.
-22. *Towards a 3D, Visual, Semantic-aware Human Pose embedding.* ECCV 2024.
-23. *FSPO: Few-Shot Preference Optimization.* 2025.
-24. *RPCD: Reddit Photo Critique Dataset* (~74k images, ~220k critique comments).
-25. He, S., et al. (2022). *TAD66K: Theme-and-Aesthetics dataset.*
-26. *Personalized Adaptive Meta-Learning for Cold-start Recommendation.* AAAI 2021.
+21. *Undertone: Personalizing frozen VLM aesthetic judges from few ratings.* arXiv:2609.27110
+    (2026).
+22. Bose, A., et al. (2025). *LoRe: Personalizing LLMs via low-rank reward modeling.*
+23. Talebi, H., & Milanfar, P. (2018). **NIMA**: Neural image assessment. *IEEE TIP*, 27(8).
+24. Ke, J., Wang, Q., Wang, Y., Milanfar, P., & Yang, F. (2021). **MUSIQ**: Multi-scale image
+    quality transformer. *ICCV 2021*.
+25. Chen, C., et al. (2024). **TOPIQ**: A top-down approach from semantics to distortions for
+    image quality assessment. *IEEE TIP*.
+26. Schuhmann, C., et al. (2022). LAION-5B: An open large-scale dataset for training next
+    generation image-text models (with the **LAION aesthetic predictor**). *NeurIPS 2022
+    Datasets and Benchmarks*.
 27. Khalid, L., & Gong, W. (2026). *Exploring AI in Fashion: A Review of Aesthetics,
     Personalization, Virtual Try-On, and Forecasting.* Multimedia Systems. arXiv:2101.08301.
 28. Sanguigni, F., Morelli, D., Cornia, M., & Cucchiara, R. (2025). *Fashion-RAG:
     Multimodal Fashion Image Editing via Retrieval-Augmented Generation.* arXiv:2504.14011.
+29. Oquab, M., et al. (2024). **DINOv2**: Learning robust visual features without supervision.
+    *TMLR*.
+30. Bai, S., et al. (2025). **Qwen2.5-VL** technical report. arXiv:2502.13923.
+31. Bhalla, U., Oesterling, A., Srinivas, S., Calmon, F. P., & Lakkaraju, H. (2024).
+    Interpreting CLIP with sparse linear concept embeddings (**SpLiCE**). *NeurIPS 2024*.
+32. Thrush, T., et al. (2022). **Winoground**: Probing vision and language models for
+    visio-linguistic compositionality. *CVPR 2022*.
 
 ---
 
-*Reproducibility.* Code for every experiment, the data-processing pipeline, and the released
-context-conditional minimal-pair benchmark will be made available at the project repository,
+*Reproducibility.* Every taste number is produced by a script in `experiments/` with results in
+`experiments/out/`: `taste_v2.py` (ceilings, ladder, encoder zoo, personalisation, cold start),
+`embed_zoo.py` (other encoders), `vlm_judge.py` (VLM judge), `name_directions.py` and
+`name_directions_check.py` (§6), `context_v2.py` (§7), `polarisation.py` (§8),
+`audit_checks.py` (what changed against the first version), and `make_figures.py`. All but the
+embedding steps run on numpy in minutes. Code and the context benchmark will be available at
 `https://github.com/TonniChopper/fashiongraph`. The Surrey dataset is obtainable from its
 original authors; the Vogue runway imagery and fashion-book corpus are research-only and are
 not redistributed.

@@ -1,0 +1,9 @@
+{
+ "0.5": {
+  "surrey_acc": 0.6095272464814147,
+  "surrey_sd": 0.0,
+  "street_rho_residual": 0.17749281525335023,
+  "street_rho_score": 0.2709821461803449,
+  "street_pair_acc": 0.5760278130346007
+ }
+}

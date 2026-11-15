@@ -26,6 +26,9 @@ Sets:
     art         WikiArt (art movements, for aesthetic lineage) — LARGE
     polyvore    Polyvore outfits: likes + compatibility (LARGE) — outfit-level taste
     aesthetics-plus  AVA subset + TAD66K general image-aesthetics priors (LARGE)
+    styling     Fashionpedia images + official fine-grained attribute annotations (~3.5 GB)
+    street      Fashion144k street photos + fashionability votes, streamed, every Nth image kept
+    richwear    RichWear wear.jp street photos (30 GB streamed; authorization agreement)
 
 Plus a MANUAL catalog of survey (arXiv:2101.08301) datasets that are gated/by-request
 (compatibility, forecasting, try-on, 3D geometry, parsing). `--list` prints them with
@@ -96,9 +99,28 @@ SETS: dict[str, list[tuple]] = {
         ("hf", "trojblue/AVA-aesthetics-10pct-min50-10bins"),
         ("hf", "Shuai1995/TAD66K_for_Image_Aesthetics_Assessment"),
     ],
+    # Styling techniques: Fashionpedia images (HF mirror, 3.4 GB) + the official annotations with the
+    # 294 fine-grained attributes (asymmetrical, draped, gathering, distressed, ...), matched by image_id.
+    "styling": [
+        ("hf", "detection-datasets/fashionpedia"),
+        ("file", "https://s3.amazonaws.com/ifashionist-dataset/annotations/instances_attributes_train2020.json",
+         "fashionpedia-attributes"),
+        ("file", "https://s3.amazonaws.com/ifashionist-dataset/annotations/instances_attributes_val2020.json",
+         "fashionpedia-attributes"),
+    ],
+    # Real people: Fashion144k (Chictopia street posts with fashionability votes). The 7.8 GB archive is
+    # streamed: metadata is kept in full, only every Nth image is written (--every, default 3 -> ~48k).
+    "street": [
+        ("tar_sample", "https://esslab.jp/~ess/data/Fashion144k_v1.tar.gz", "fashion144k"),
+    ],
+    # RichWear (wear.jp 2017-2019, 321k street photos, dated). 30 GB streamed, every Nth image kept.
+    # Its page asks for an authorization agreement: read the terms before using it.
+    "richwear": [
+        ("tar_sample", "http://www.im.ntu.edu.tw/~lu/data/richwear/richwear.tgz", "richwear"),
+    ],
 }
 
-BIG_SETS = {"hnm", "art", "polyvore", "aesthetics-plus"}
+BIG_SETS = {"hnm", "art", "polyvore", "aesthetics-plus", "styling", "street", "richwear"}
 
 # Datasets catalogued from the Khalid & Gong fashion-AI survey (arXiv:2101.08301)
 # that are useful to FashionGraph but are gated / by-request / lack a stable public
@@ -106,6 +128,11 @@ BIG_SETS = {"hnm", "art", "polyvore", "aesthetics-plus"}
 # an unverified repo id. `--list` prints this. Wire a confirmed mirror into
 # HF_DATASETS + SETS when you have one. Fields: source, size, use (our roadmap use).
 MANUAL_DATASETS: dict[str, dict[str, str]] = {
+    "fashionpedia-taste": {
+        "source": "Shi, Belongie, Cardie 2023 (arXiv:2305.02307) — no public download link found; ask the authors",
+        "size": "10k like/dislike + 52,962 attributes + 20k captions, 100 subjects, 1,500 images",
+        "domain": "taste/explainability",
+        "use": "why people like a look (attributes, attention, captions) -> 'decisive factor' ground truth"},
     # --- compatibility / outfit-level taste (feeds goes_with KG edges + compose) ---
     "polyvore-outfits-maryland": {
         "source": "github mvasil/fashion-compatibility (Polyvore Outfits, Vasileva 2018)",
@@ -219,6 +246,81 @@ def download_zip(url: str, subdir: str, raw_dir: Path, force: bool) -> str:
     return f"OK → {target.name}"
 
 
+def download_file(url: str, subdir: str, raw_dir: Path, force: bool) -> str:
+    """Downloads one file into data/raw/<subdir>/ with resume (HTTP Range)."""
+    import requests
+
+    target = raw_dir / subdir
+    target.mkdir(parents=True, exist_ok=True)
+    out = target / url.rsplit("/", 1)[-1]
+    part = out.with_suffix(out.suffix + ".part")
+    if out.exists() and not force:
+        return f"skip (exists: {out.name})"
+    done = part.stat().st_size if part.exists() else 0
+    headers = {"Range": f"bytes={done}-"} if done else {}
+    with requests.get(url, stream=True, timeout=120, headers=headers) as r:
+        if r.status_code == 416:            # already complete
+            part.rename(out)
+            return f"OK → {out.name}"
+        r.raise_for_status()
+        total = int(r.headers.get("Content-Length", 0)) + done
+        mode = "ab" if done and r.status_code == 206 else "wb"
+        got = done if mode == "ab" else 0
+        with part.open(mode) as fh:
+            for chunk in r.iter_content(chunk_size=1 << 20):
+                fh.write(chunk)
+                got += len(chunk)
+                if total:
+                    print(f"\r    {out.name}: {got / 1e9:.2f} / {total / 1e9:.2f} GB", end="", flush=True)
+    print()
+    part.rename(out)
+    return f"OK → {subdir}/{out.name}"
+
+
+def download_tar_sample(url: str, subdir: str, raw_dir: Path, force: bool, every: int = 3) -> str:
+    """Streams a .tar(.gz) archive without storing it: every non-image file (metadata) is kept, and
+    only every `every`-th image. Disk use is ~1/every of the archive; bandwidth is the full archive."""
+    import tarfile
+
+    import requests
+
+    target = raw_dir / subdir
+    if _skip(target, force):
+        return f"skip (exists: {target.name})"
+    target.mkdir(parents=True, exist_ok=True)
+    img_ext = (".jpg", ".jpeg", ".png", ".webp")
+    seen = kept = meta = 0
+    t0 = time.time()
+    with requests.get(url, stream=True, timeout=120) as r:
+        r.raise_for_status()
+        r.raw.decode_content = True
+        with tarfile.open(fileobj=r.raw, mode="r|*") as tar:
+            for m in tar:
+                if not m.isfile():
+                    continue
+                name = m.name.lstrip("/")
+                if ".." in Path(name).parts:
+                    continue
+                is_img = name.lower().endswith(img_ext)
+                if is_img:
+                    seen += 1
+                    if (seen - 1) % every:
+                        continue
+                    kept += 1
+                else:
+                    meta += 1
+                dest = target / name
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                src = tar.extractfile(m)
+                if src is not None:
+                    dest.write_bytes(src.read())
+                if (kept + meta) % 2000 == 0:
+                    print(f"\r    {subdir}: {seen} images seen, {kept} kept, {meta} metadata files, "
+                          f"{(time.time() - t0) / 60:.0f} min", end="", flush=True)
+    print()
+    return f"OK → {subdir} ({kept} of {seen} images, {meta} metadata files)"
+
+
 def download_wikipedia(raw_dir: Path, force: bool) -> str:
     """Fetches curated Wikipedia fashion pages as plain-text files."""
     import requests
@@ -254,7 +356,7 @@ def download_wikipedia(raw_dir: Path, force: bool) -> str:
     return f"OK → wikipedia ({got} fetched, {skipped} already present)"
 
 
-def run(sets: list[str], raw_dir: Path, force: bool) -> None:
+def run(sets: list[str], raw_dir: Path, force: bool, every: int = 3) -> None:
     """Executes the selected download sets, continuing past failures."""
     raw_dir.mkdir(parents=True, exist_ok=True)
     print(f"Writing to: {raw_dir}\nSets: {', '.join(sets)}\n")
@@ -271,6 +373,12 @@ def run(sets: list[str], raw_dir: Path, force: bool) -> None:
                     print(f"[{set_name}] HF {task[1]} … {download_hf(task[1], raw_dir, force)}")
                 elif task[0] == "zip":
                     print(f"[{set_name}] zip {task[2]} … {download_zip(task[1], task[2], raw_dir, force)}")
+                elif task[0] == "file":
+                    print(f"[{set_name}] file {task[1].rsplit('/', 1)[-1]} … "
+                          f"{download_file(task[1], task[2], raw_dir, force)}")
+                elif task[0] == "tar_sample":
+                    print(f"[{set_name}] streaming {task[2]}, keeping every {every}th image … "
+                          f"{download_tar_sample(task[1], task[2], raw_dir, force, every)}")
                 elif task[0] == "wiki":
                     print(f"[{set_name}] wikipedia … {download_wikipedia(raw_dir, force)}")
             except Exception as exc:  # noqa: BLE001
@@ -290,6 +398,8 @@ def main() -> None:
     p.add_argument("--force", action="store_true",
                    help="Re-download even if the folder already exists.")
     p.add_argument("--list", action="store_true", help="List available sets and exit.")
+    p.add_argument("--every", type=int, default=3,
+                   help="Streamed archives (street, richwear): keep every Nth image (default 3).")
     args = p.parse_args()
 
     if args.list:
@@ -306,7 +416,7 @@ def main() -> None:
         sys.exit(0)
 
     sets = [s.strip() for s in args.sets.split(",") if s.strip()]
-    run(sets, Path(args.data_dir), args.force)
+    run(sets, Path(args.data_dir), args.force, args.every)
 
 
 if __name__ == "__main__":

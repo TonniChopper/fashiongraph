@@ -32,7 +32,7 @@ class Perception:
     Attributes:
         garments: Detected garment labels (may be empty).
         similar: Visually similar catalog hits (may be empty).
-        aesthetic_score: Learned aesthetic score 0–100 (``None`` if no scorer).
+        aesthetic_score: Body-blind taste percentile 0–100 (``None`` if no taste head).
     """
 
     garments: list[str] = field(default_factory=list)
@@ -43,9 +43,25 @@ class Perception:
     runway_designers: list[tuple[str, float]] = field(default_factory=list)
     runway_collections: list[tuple[str, float]] = field(default_factory=list)
     runway_lineage: list[str] = field(default_factory=list)
+    runway_era: dict | None = None
     viewpoints: list[tuple[str, float]] = field(default_factory=list)
     polarisation: dict[str, Any] = field(default_factory=dict)
     context_fit: dict[str, Any] | None = None
+    techniques: list[tuple[str, str, float]] = field(default_factory=list)
+    details: list[tuple[str, str, float]] = field(default_factory=list)
+    moves: list[tuple[str, str, float]] = field(default_factory=list)
+
+    def techniques_text(self) -> str:
+        """Renders detected techniques, garment details and (weaker, zero-shot) styling moves."""
+        fmt = lambda hits: ", ".join(f"{label} ({p})" for _, label, p in hits)  # noqa: E731
+        lines = []
+        if self.techniques:
+            lines.append(f"techniques: {fmt(self.techniques)}")
+        if self.details:
+            lines.append(f"garment details: {fmt(self.details)}")
+        if self.moves:
+            lines.append(f"styling moves (zero-shot, weaker): {fmt(self.moves)}")
+        return "; ".join(lines)
 
     def viewpoints_text(self) -> str:
         """Renders the style viewpoints the look reads as, + polarisation/fit."""
@@ -66,6 +82,13 @@ class Perception:
         d = ", ".join(f"{n} ({s})" for n, s in self.runway_designers)
         c = ", ".join(f"{n} ({s})" for n, s in self.runway_collections)
         out = f"Designers: {d}\nCollections: {c}"
+        if self.runway_era:
+            e = self.runway_era
+            out += (f"\nEra (median year of the nearest archive looks of the top house): {e['label']}, "
+                    f"range {e['range'][0]}–{e['range'][1]}; closest shows: {', '.join(e['closest_shows'])}")
+            if e.get("why"):
+                out += ("\nWhy it reads as that house (its photo signature in the KG, seen in this look): "
+                        + ", ".join(e["why"]))
         if self.runway_lineage:
             out += "\nLineage of top match (from KG): " + "; ".join(self.runway_lineage[:5])
         return out
@@ -125,6 +148,7 @@ class LookReview(Capability):
         style_viewpoints: Any | None = None,
         kg_linker: Any | None = None,
         runway_linker: Any | None = None,
+        styling_detector: Any | None = None,
         kg: Any | None = None,
         context_builder: ContextBuilder | None = None,
         vision: bool = False,
@@ -136,7 +160,7 @@ class LookReview(Capability):
             embedder: Optional ``FashionEmbedder``.
             segmenter: Optional ``GarmentSegmenter``.
             visual_index: Optional ``VisualIndex``.
-            aesthetic_scorer: Optional ``AestheticScorer`` (learned taste signal).
+            aesthetic_scorer: Optional ``TasteHead`` (body-blind learned taste signal).
             movement_matcher: Optional ``MovementMatcher`` (art/architecture lineage).
             context_builder: Optional RAG context builder.
         """
@@ -149,6 +173,7 @@ class LookReview(Capability):
         self.style_viewpoints = style_viewpoints
         self.kg_linker = kg_linker
         self.runway_linker = runway_linker
+        self.styling_detector = styling_detector
         self.kg = kg
         self.context_builder = context_builder or ContextBuilder(None)
         self.vision = vision
@@ -256,6 +281,17 @@ class LookReview(Capability):
             except Exception as exc:  # noqa: BLE001
                 logger.warning("Aesthetic scoring failed (%s).", exc)
 
+        techniques: list[tuple[str, str, float]] = []
+        details: list[tuple[str, str, float]] = []
+        moves: list[tuple[str, str, float]] = []
+        if vec is not None and self.styling_detector is not None:
+            try:
+                techniques = self.styling_detector.detect(vec, k=5, kind="technique")
+                details = self.styling_detector.detect(vec, k=6, kind="detail")
+                moves = self.styling_detector.detect(vec, k=4, kind="move")
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("Styling detection failed (%s).", exc)
+
         movements: list[tuple[str, float]] = []
         if vec is not None and self.movement_matcher is not None:
             try:
@@ -284,11 +320,13 @@ class LookReview(Capability):
         rw_designers: list[tuple[str, float]] = []
         rw_collections: list[tuple[str, float]] = []
         rw_lineage: list[str] = []
+        rw_era: dict | None = None
         if vec is not None and self.runway_linker is not None:
             try:
                 rw = self.runway_linker.link(vec)
                 rw_designers = rw["designers"]
                 rw_collections = rw["collections"]
+                rw_era = rw.get("era")
                 if self.kg is not None and rw_designers:
                     rw_lineage = self.kg.facts_as_text(rw_designers[0][0], limit=6)
             except Exception as exc:  # noqa: BLE001
@@ -298,8 +336,9 @@ class LookReview(Capability):
             garments=garments, similar=similar, aesthetic_score=score,
             movements=movements, associations=associations,
             runway_designers=rw_designers, runway_collections=rw_collections,
-            runway_lineage=rw_lineage, viewpoints=viewpoints,
-            polarisation=polarisation, context_fit=context_fit,
+            runway_lineage=rw_lineage, runway_era=rw_era, viewpoints=viewpoints,
+            polarisation=polarisation, context_fit=context_fit, techniques=techniques,
+            details=details, moves=moves,
         )
 
     @staticmethod
@@ -371,10 +410,20 @@ class LookReview(Capability):
             if perception.associations else ""
         )
         score_line = (
-            f"Aesthetic model score (learned from human preference judgments): "
-            f"{perception.aesthetic_score}/100. Treat this as one signal — explain "
-            f"what is driving it, don't just repeat the number.\n"
+            f"Taste score (learned from studio pairwise judgments and street-style crowd votes with the poster's "
+            f"popularity removed, blind to body shape — "
+            f"it rates the garments, not the person): {perception.aesthetic_score}/100, "
+            f"i.e. better than {perception.aesthetic_score}% of real street-style looks. "
+            f"Treat this as one signal — explain what is driving it, don't just repeat "
+            f"the number, and never attribute it to the wearer's body.\n"
             if perception.aesthetic_score is not None else ""
+        )
+        technique_line = (
+            f"Styling the detectors see (probabilities; hints, check against the photo) — "
+            f"{perception.techniques_text()}. Comment on how these devices are used — whether the "
+            f"asymmetry, drape, belt, collar or distressing is doing work for the look or fighting it. "
+            f"Also judge the whole image: hair, makeup and accessories are part of the styling.\n"
+            if (perception.techniques or perception.details or perception.moves) else ""
         )
         viewpoint_line = (
             f"Style reading (which fashion camps this look speaks to): "
@@ -388,7 +437,7 @@ class LookReview(Capability):
         user = (
             f"## The look\n"
             f"Detected garments: {perception.garments_text()}\n"
-            f"{score_line}{viewpoint_line}{movement_line}{occasion_line}"
+            f"{score_line}{technique_line}{viewpoint_line}{movement_line}{occasion_line}"
             f"{runway_block}{association_block}\n"
             # With vision on, the model reads the real outfit; the (womenswear-
             # skewed) catalog matches only mislead, so we omit them.

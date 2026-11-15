@@ -1,0 +1,3277 @@
+{
+ "n_images": 46781,
+ "entries": {
+  "asymmetric": {
+   "kind": "technique",
+   "group": "",
+   "share": 0.054872704730553,
+   "zero_shot_auroc": 0.8536416017937436,
+   "probe_auroc": 0.9073707413417669,
+   "probe_ap": 0.6070694691726221,
+   "chance_ap": 0.05420720624398589
+  },
+  "draped": {
+   "kind": "technique",
+   "group": "",
+   "share": 0.13293858617814924,
+   "zero_shot_auroc": 0.7628293178579608,
+   "probe_auroc": 0.8619049425605061,
+   "probe_ap": 0.5039459055587097,
+   "chance_ap": 0.13108093659788303
+  },
+  "pleated": {
+   "kind": "technique",
+   "group": "",
+   "share": 0.05117462217566961,
+   "zero_shot_auroc": 0.7820234771852801,
+   "probe_auroc": 0.8544243396124944,
+   "probe_ap": 0.3015642715768535,
+   "chance_ap": 0.04918208061584518
+  },
+  "ruffles": {
+   "kind": "technique",
+   "group": "",
+   "share": 0.045167910048951494,
+   "zero_shot_auroc": 0.8879614566925745,
+   "probe_auroc": 0.9082479600795311,
+   "probe_ap": 0.48796099804451154,
+   "chance_ap": 0.04447770768737304
+  },
+  "belted": {
+   "kind": "technique",
+   "group": "",
+   "share": 0.14591393941984995,
+   "zero_shot_auroc": 0.8090760237200995,
+   "probe_auroc": 0.8841251943789872,
+   "probe_ap": 0.6525901834738361,
+   "chance_ap": 0.14476638511707474
+  },
+  "cutout": {
+   "kind": "technique",
+   "group": "",
+   "share": 0.03704495414805156,
+   "zero_shot_auroc": 0.874471117935352,
+   "probe_auroc": 0.9073159013641826,
+   "probe_ap": 0.47807853815636225,
+   "chance_ap": 0.038917994226451404
+  },
+  "distressed": {
+   "kind": "technique",
+   "group": "",
+   "share": 0.028408969453410572,
+   "zero_shot_auroc": 0.8797584068813955,
+   "probe_auroc": 0.9448852391029451,
+   "probe_ap": 0.5635684807545517,
+   "chance_ap": 0.02533946327381589
+  },
+  "quilted": {
+   "kind": "technique",
+   "group": "",
+   "share": 0.0052585451358457495,
+   "zero_shot_auroc": 0.8578183772165502,
+   "probe_auroc": 0.9312555973490955,
+   "probe_ap": 0.2697090417862259,
+   "chance_ap": 0.005132043194696889
+  },
+  "embellished": {
+   "kind": "technique",
+   "group": "",
+   "share": 0.17485731386674078,
+   "zero_shot_auroc": 0.7228993994882444,
+   "probe_auroc": 0.8444649056850659,
+   "probe_ap": 0.6076399709323511,
+   "chance_ap": 0.17224419972201432
+  },
+  "fringe": {
+   "kind": "technique",
+   "group": "",
+   "share": 0.00993993287873282,
+   "zero_shot_auroc": 0.8965798961399795,
+   "probe_auroc": 0.8944773371260984,
+   "probe_ap": 0.363223556609159,
+   "chance_ap": 0.010477921522506147
+  },
+  "bow": {
+   "kind": "technique",
+   "group": "",
+   "share": 0.008464975096727305,
+   "zero_shot_auroc": 0.9009739485696934,
+   "probe_auroc": 0.9242498387627014,
+   "probe_ap": 0.18593164364569253,
+   "chance_ap": 0.009194910723831926
+  },
+  "wrap": {
+   "kind": "technique",
+   "group": "",
+   "share": 0.030909984822898185,
+   "zero_shot_auroc": 0.7851196454181938,
+   "probe_auroc": 0.8950755821063672,
+   "probe_ap": 0.27167232390616125,
+   "chance_ap": 0.03186143483374319
+  },
+  "double_breasted": {
+   "kind": "technique",
+   "group": "",
+   "share": 0.014086915628139629,
+   "zero_shot_auroc": 0.9319619083567278,
+   "probe_auroc": 0.9638719164563133,
+   "probe_ap": 0.64544990375015,
+   "chance_ap": 0.014754624184753555
+  },
+  "lapels": {
+   "kind": "technique",
+   "group": "",
+   "share": 0.12862059383082874,
+   "zero_shot_auroc": 0.9054142941658314,
+   "probe_auroc": 0.9698631797619569,
+   "probe_ap": 0.851292188978875,
+   "chance_ap": 0.13033251363198975
+  },
+  "hood": {
+   "kind": "technique",
+   "group": "",
+   "share": 0.026677497274534532,
+   "zero_shot_auroc": 0.9623078451168372,
+   "probe_auroc": 0.9823744071057509,
+   "probe_ap": 0.7789477445340491,
+   "chance_ap": 0.025874051106596813
+  },
+  "oversized": {
+   "kind": "technique",
+   "group": "",
+   "share": 0.11859515615313909,
+   "zero_shot_auroc": 0.7245898053519003,
+   "probe_auroc": 0.8482347882308088,
+   "probe_ap": 0.4334107110387966,
+   "chance_ap": 0.11803699347802844
+  },
+  "tight": {
+   "kind": "technique",
+   "group": "",
+   "share": 0.25570210128043436,
+   "zero_shot_auroc": 0.5070028117509939,
+   "probe_auroc": 0.8555528889422211,
+   "probe_ap": 0.6722474593711197,
+   "chance_ap": 0.2545707259702769
+  },
+  "high_waist": {
+   "kind": "technique",
+   "group": "",
+   "share": 0.24456510121630576,
+   "zero_shot_auroc": 0.6560949400917554,
+   "probe_auroc": 0.8558211339262295,
+   "probe_ap": 0.6525660301695831,
+   "chance_ap": 0.2446273922805517
+  },
+  "dropped_waist": {
+   "kind": "technique",
+   "group": "",
+   "share": 0.09978410038263398,
+   "zero_shot_auroc": 0.4045390228705269,
+   "probe_auroc": 0.8151499381712964,
+   "probe_ap": 0.3547656171292336,
+   "chance_ap": 0.09772265583235326
+  },
+  "off_shoulder": {
+   "kind": "technique",
+   "group": "",
+   "share": 0.027874564459930314,
+   "zero_shot_auroc": 0.9672934650140834,
+   "probe_auroc": 0.9727822699590225,
+   "probe_ap": 0.5395756693482325,
+   "chance_ap": 0.027905484871164333
+  },
+  "plunging": {
+   "kind": "technique",
+   "group": "",
+   "share": 0.021141061542079048,
+   "zero_shot_auroc": 0.9020920533477355,
+   "probe_auroc": 0.9300689671430928,
+   "probe_ap": 0.3492607543523299,
+   "chance_ap": 0.021811183577461778
+  },
+  "high_neck": {
+   "kind": "technique",
+   "group": "",
+   "share": 0.03174365661272739,
+   "zero_shot_auroc": 0.8893102009220667,
+   "probe_auroc": 0.931303465780584,
+   "probe_ap": 0.4975353291811544,
+   "chance_ap": 0.03603121992943441
+  },
+  "peplum": {
+   "kind": "technique",
+   "group": "",
+   "share": 0.004809644941322332,
+   "zero_shot_auroc": 0.8288879339158669,
+   "probe_auroc": 0.86259609416034,
+   "probe_ap": 0.19703014201041852,
+   "chance_ap": 0.004811290495028333
+  },
+  "patterned": {
+   "kind": "technique",
+   "group": "",
+   "share": 0.27466279044911396,
+   "zero_shot_auroc": 0.8493696599226216,
+   "probe_auroc": 0.8970948729006895,
+   "probe_ap": 0.790331244028147,
+   "chance_ap": 0.2790548487116433
+  },
+  "attr_classic_t_shirt": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.11900130394818409,
+   "zero_shot_auroc": 0.9063938060877187,
+   "probe_auroc": 0.9386344361201469,
+   "probe_ap": 0.751944574444601,
+   "chance_ap": 0.11878541644392174
+  },
+  "attr_polo_shirt": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.004275239947842072,
+   "zero_shot_auroc": 0.9871667316946287,
+   "probe_auroc": 0.9775718558980362,
+   "probe_ap": 0.7118700978836424,
+   "chance_ap": 0.003528279696354111
+  },
+  "attr_undershirt": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.012483700647698852,
+   "zero_shot_auroc": 0.5956879969162,
+   "probe_auroc": 0.8345087472442335,
+   "probe_ap": 0.054933987914668275,
+   "chance_ap": 0.01218860258740511
+  },
+  "attr_henley_shirt": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.0017956007780936705,
+   "zero_shot_auroc": 0.9238064644425068,
+   "probe_auroc": 0.9418949719303076,
+   "probe_ap": 0.2388345130930068,
+   "chance_ap": 0.0014968459317865924
+  },
+  "attr_raglan_t_shirt": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.0038049635535794446,
+   "zero_shot_auroc": 0.9709739120650945,
+   "probe_auroc": 0.9570196030296986,
+   "probe_ap": 0.4778619506325003,
+   "chance_ap": 0.004490537795359777
+  },
+  "attr_rugby_shirt": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.0020307389752249843,
+   "zero_shot_auroc": 0.7864245151612558,
+   "probe_auroc": 0.9325458052073289,
+   "probe_ap": 0.09773776498026422,
+   "chance_ap": 0.0021383513311237037
+  },
+  "attr_sailor_shirt": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.004638635343408649,
+   "zero_shot_auroc": 0.8770866917427906,
+   "probe_auroc": 0.9578071825183593,
+   "probe_ap": 0.24871713600170564,
+   "chance_ap": 0.005132043194696889
+  },
+  "attr_crop_top": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.02456125350035271,
+   "zero_shot_auroc": 0.9420932468156693,
+   "probe_auroc": 0.9711761595770247,
+   "probe_ap": 0.6089603276074835,
+   "chance_ap": 0.02437720517481022
+  },
+  "attr_halter_top": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.008080203501421516,
+   "zero_shot_auroc": 0.9046852095009049,
+   "probe_auroc": 0.9243686582606061,
+   "probe_ap": 0.22463167584437385,
+   "chance_ap": 0.00844648775793863
+  },
+  "attr_camisole": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.023107671918086402,
+   "zero_shot_auroc": 0.8266992123013065,
+   "probe_auroc": 0.9162067826989293,
+   "probe_ap": 0.26074488742972296,
+   "chance_ap": 0.019779749812894258
+  },
+  "attr_tank_top": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.047904063615570425,
+   "zero_shot_auroc": 0.842925366933621,
+   "probe_auroc": 0.9087073952085394,
+   "probe_ap": 0.4678179240750158,
+   "chance_ap": 0.049075163049289
+  },
+  "attr_peasant_top": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.00527992133558496,
+   "zero_shot_auroc": 0.9506157225306807,
+   "probe_auroc": 0.9645638087529141,
+   "probe_ap": 0.27924232989228415,
+   "chance_ap": 0.005452795894365444
+  },
+  "attr_tube_top": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.010538466471430709,
+   "zero_shot_auroc": 0.7716120233336934,
+   "probe_auroc": 0.874222435274207,
+   "probe_ap": 0.10425582492224768,
+   "chance_ap": 0.010264086389393778
+  },
+  "attr_tunic_top": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.008999380090207563,
+   "zero_shot_auroc": 0.8358032002601082,
+   "probe_auroc": 0.9221347453494043,
+   "probe_ap": 0.16315781554522985,
+   "chance_ap": 0.009943333689725222
+  },
+  "attr_smock_top": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.0019238579765289328,
+   "zero_shot_auroc": 0.9116011787039022,
+   "probe_auroc": 0.960516596373341,
+   "probe_ap": 0.09413602025139635,
+   "chance_ap": 0.002886774297017
+  },
+  "attr_hoodie": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.008999380090207563,
+   "zero_shot_auroc": 0.9854408239471285,
+   "probe_auroc": 0.9861282232766229,
+   "probe_ap": 0.6162957456623825,
+   "chance_ap": 0.007911899925157704
+  },
+  "attr_blazer": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.06323079882858425,
+   "zero_shot_auroc": 0.9444253748993365,
+   "probe_auroc": 0.9777880619286219,
+   "probe_ap": 0.7829305394000394,
+   "chance_ap": 0.0670373142307281
+  },
+  "attr_puffer_jacket": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.003398815758534448,
+   "zero_shot_auroc": 0.9809398590390326,
+   "probe_auroc": 0.9733014918965333,
+   "probe_ap": 0.4830471405163847,
+   "chance_ap": 0.0038490323960226665
+  },
+  "attr_biker_jacket": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.02297941471965114,
+   "zero_shot_auroc": 0.9852683749868185,
+   "probe_auroc": 0.9894588310912259,
+   "probe_ap": 0.7409545546932095,
+   "chance_ap": 0.02330802950924837
+  },
+  "attr_trucker_jacket": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.009790299480558347,
+   "zero_shot_auroc": 0.9787367967234317,
+   "probe_auroc": 0.9883495006107638,
+   "probe_ap": 0.7011393850579978,
+   "chance_ap": 0.00801881749171389
+  },
+  "attr_bomber_jacket": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.006947264915243368,
+   "zero_shot_auroc": 0.9629501641051688,
+   "probe_auroc": 0.959529833065986,
+   "probe_ap": 0.37248739054623026,
+   "chance_ap": 0.007163476959264407
+  },
+  "attr_safari_jacket": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.001816976977832881,
+   "zero_shot_auroc": 0.8739099753011744,
+   "probe_auroc": 0.8925601088764554,
+   "probe_ap": 0.08311321629577238,
+   "chance_ap": 0.001817598631455148
+  },
+  "attr_norfolk_jacket": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.002672024967401295,
+   "zero_shot_auroc": 0.8924699828473414,
+   "probe_auroc": 0.9487735849056603,
+   "probe_ap": 0.05196708723315889,
+   "chance_ap": 0.0026729391639046295
+  },
+  "attr_track_jacket": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.005365426134541801,
+   "zero_shot_auroc": 0.9554142234499186,
+   "probe_auroc": 0.9696331246433386,
+   "probe_ap": 0.19094046619783966,
+   "chance_ap": 0.00555971346092163
+  },
+  "attr_windbreaker": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.0017956007780936705,
+   "zero_shot_auroc": 0.9858926861232925,
+   "probe_auroc": 0.9808269065981148,
+   "probe_ap": 0.21552656422184863,
+   "chance_ap": 0.001817598631455148
+  },
+  "attr_chanel_jacket": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.0018383531775720912,
+   "zero_shot_auroc": 0.9606396657023465,
+   "probe_auroc": 0.918477445623058,
+   "probe_ap": 0.2728511104130862,
+   "chance_ap": 0.0021383513311237037
+  },
+  "attr_bolero": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.0020734913747034052,
+   "zero_shot_auroc": 0.9108854557138267,
+   "probe_auroc": 0.8978191603298704,
+   "probe_ap": 0.33461098205121387,
+   "chance_ap": 0.0017106810648989629
+  },
+  "attr_tuxedo_jacket": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.009084884889164405,
+   "zero_shot_auroc": 0.981104389471031,
+   "probe_auroc": 0.9901538475387994,
+   "probe_ap": 0.4609906082773952,
+   "chance_ap": 0.010264086389393778
+  },
+  "attr_varsity_jacket": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.0020948675744426157,
+   "zero_shot_auroc": 0.9606825243758705,
+   "probe_auroc": 0.9717507768134577,
+   "probe_ap": 0.39423792275677066,
+   "chance_ap": 0.0021383513311237037
+  },
+  "attr_crop_jacket": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.002757529766358137,
+   "zero_shot_auroc": 0.9552267257607168,
+   "probe_auroc": 0.940302301014289,
+   "probe_ap": 0.11049947752327817,
+   "chance_ap": 0.002886774297017
+  },
+  "attr_jeans": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.08238387379491674,
+   "zero_shot_auroc": 0.9511808884406932,
+   "probe_auroc": 0.9730855363230447,
+   "probe_ap": 0.7684726420044043,
+   "chance_ap": 0.08104351544958836
+  },
+  "attr_sweatpants": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.0025010153694876125,
+   "zero_shot_auroc": 0.9522958919510643,
+   "probe_auroc": 0.9272585393275048,
+   "probe_ap": 0.301481260798922,
+   "chance_ap": 0.0031006094301293703
+  },
+  "attr_leggings": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.03948184091832154,
+   "zero_shot_auroc": 0.9235318651018919,
+   "probe_auroc": 0.9663137041370762,
+   "probe_ap": 0.5828136945290745,
+   "chance_ap": 0.041163263124131294
+  },
+  "attr_hip_huggers_pants": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.002287253372095509,
+   "zero_shot_auroc": 0.9320005592059276,
+   "probe_auroc": 0.9946409431939979,
+   "probe_ap": 0.496287339174708,
+   "chance_ap": 0.002459104030792259
+  },
+  "attr_culottes": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.003933220752014707,
+   "zero_shot_auroc": 0.9583353630615447,
+   "probe_auroc": 0.991056205609844,
+   "probe_ap": 0.30939490610531206,
+   "chance_ap": 0.002352186464236074
+  },
+  "attr_capri_pants": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.003975973151493128,
+   "zero_shot_auroc": 0.9566221438269528,
+   "probe_auroc": 0.9724884824713077,
+   "probe_ap": 0.25638898105791535,
+   "chance_ap": 0.003955949962578852
+  },
+  "attr_sailor_pants": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.006562493319937582,
+   "zero_shot_auroc": 0.9056797853309482,
+   "probe_auroc": 0.9674269528920691,
+   "probe_ap": 0.33330079247780225,
+   "chance_ap": 0.006949641826152037
+  },
+  "attr_jodhpur": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.001816976977832881,
+   "zero_shot_auroc": 0.7365720676639173,
+   "probe_auroc": 0.8957593550491635,
+   "probe_ap": 0.02962135712238348,
+   "chance_ap": 0.002459104030792259
+  },
+  "attr_peg_pants": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.005985335926978902,
+   "zero_shot_auroc": 0.9533842815009924,
+   "probe_auroc": 0.9531041902394688,
+   "probe_ap": 0.3081600531775763,
+   "chance_ap": 0.006201218860258741
+  },
+  "attr_crop_pants": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.0076313033068981,
+   "zero_shot_auroc": 0.9538911374093966,
+   "probe_auroc": 0.9698065588402763,
+   "probe_ap": 0.2503644337625841,
+   "chance_ap": 0.007484229658932963
+  },
+  "attr_short_shorts": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.034928710373869735,
+   "zero_shot_auroc": 0.9666905928948614,
+   "probe_auroc": 0.9820736210773242,
+   "probe_ap": 0.6535595571597528,
+   "chance_ap": 0.03228910509996792
+  },
+  "attr_bermuda_shorts": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.004360744746798914,
+   "zero_shot_auroc": 0.9798118484617341,
+   "probe_auroc": 0.9897448936350538,
+   "probe_ap": 0.49226057315053223,
+   "chance_ap": 0.0040628675291350365
+  },
+  "attr_roll_up_shorts": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.0044248733460165455,
+   "zero_shot_auroc": 0.9612335804395891,
+   "probe_auroc": 0.9870496813629861,
+   "probe_ap": 0.21710904281939547,
+   "chance_ap": 0.003528279696354111
+  },
+  "attr_lounge_shorts": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.0036125777559265515,
+   "zero_shot_auroc": 0.9158497608910832,
+   "probe_auroc": 0.9185360094451004,
+   "probe_ap": 0.11588232296263071,
+   "chance_ap": 0.0038490323960226665
+  },
+  "attr_skater_skirt": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.007951946302986256,
+   "zero_shot_auroc": 0.9602488077959777,
+   "probe_auroc": 0.9693123228972286,
+   "probe_ap": 0.3289538678260118,
+   "chance_ap": 0.008339570191382444
+  },
+  "attr_hobble_skirt": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.007289284111070734,
+   "zero_shot_auroc": 0.8708630891654764,
+   "probe_auroc": 0.9492163009404389,
+   "probe_ap": 0.2237994678920117,
+   "chance_ap": 0.006201218860258741
+  },
+  "attr_sheath_skirt": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.03768624014022787,
+   "zero_shot_auroc": 0.881068362839181,
+   "probe_auroc": 0.9541895188531756,
+   "probe_ap": 0.5203198737823266,
+   "chance_ap": 0.03656580776221533
+  },
+  "attr_ball_gown_skirt": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.0027361535666189265,
+   "zero_shot_auroc": 0.9087708398053226,
+   "probe_auroc": 0.9145142679625439,
+   "probe_ap": 0.07107783842767819,
+   "chance_ap": 0.0031006094301293703
+  },
+  "attr_rah_rah_skirt": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.003783587353840234,
+   "zero_shot_auroc": 0.8039396324520292,
+   "probe_auroc": 0.9613371018329696,
+   "probe_ap": 0.17831428772821464,
+   "chance_ap": 0.0038490323960226665
+  },
+  "attr_accordion_skirt": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.0020734913747034052,
+   "zero_shot_auroc": 0.9898470511218235,
+   "probe_auroc": 0.9847824793191692,
+   "probe_ap": 0.46314499613963656,
+   "chance_ap": 0.0019245161980113333
+  },
+  "attr_dirndl_skirt": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.009897180479254399,
+   "zero_shot_auroc": 0.935730254526371,
+   "probe_auroc": 0.9746418262923118,
+   "probe_ap": 0.3815987080384259,
+   "chance_ap": 0.011012509355287074
+  },
+  "attr_blanket_coat": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.009875804279515187,
+   "zero_shot_auroc": 0.9460138350586272,
+   "probe_auroc": 0.9653780110876711,
+   "probe_ap": 0.28717442726276393,
+   "chance_ap": 0.009408745856944296
+  },
+  "attr_parka": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.002864410765054189,
+   "zero_shot_auroc": 0.9802392281731125,
+   "probe_auroc": 0.96413664388871,
+   "probe_ap": 0.42519394377866265,
+   "chance_ap": 0.0038490323960226665
+  },
+  "attr_trench_coat": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.004339368547059704,
+   "zero_shot_auroc": 0.9751230180426462,
+   "probe_auroc": 0.9558519215729699,
+   "probe_ap": 0.23744990524422885,
+   "chance_ap": 0.0033144445632417407
+  },
+  "attr_pea_coat": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.005173040336888908,
+   "zero_shot_auroc": 0.9610060640786898,
+   "probe_auroc": 0.9685479635200306,
+   "probe_ap": 0.19293482269319684,
+   "chance_ap": 0.004811290495028333
+  },
+  "attr_teddy_bear_coat": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.0038690921527970755,
+   "zero_shot_auroc": 0.9755458105353503,
+   "probe_auroc": 0.9880176483209956,
+   "probe_ap": 0.24242647058152622,
+   "chance_ap": 0.0034213621297979257
+  },
+  "attr_wrap_coat": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.0031850537611423442,
+   "zero_shot_auroc": 0.9745882803523555,
+   "probe_auroc": 0.9611796246648794,
+   "probe_ap": 0.32310528642618647,
+   "chance_ap": 0.002993691863573185
+  },
+  "attr_halter_dress": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.013253243838310426,
+   "zero_shot_auroc": 0.9546997420505774,
+   "probe_auroc": 0.9616796444958736,
+   "probe_ap": 0.4136560732142516,
+   "chance_ap": 0.014433871485084999
+  },
+  "attr_wrap_dress": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.0030354203629678715,
+   "zero_shot_auroc": 0.959674665014575,
+   "probe_auroc": 0.9731415953804974,
+   "probe_ap": 0.2811439335888603,
+   "chance_ap": 0.002886774297017
+  },
+  "attr_slip_dress": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.010752228468822813,
+   "zero_shot_auroc": 0.9130237112680982,
+   "probe_auroc": 0.9639763374812685,
+   "probe_ap": 0.316905392989875,
+   "chance_ap": 0.010905591788730889
+  },
+  "attr_jumper_dress": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.0066479981188944225,
+   "zero_shot_auroc": 0.8609747464643511,
+   "probe_auroc": 0.9524999615272156,
+   "probe_ap": 0.1759923078711849,
+   "chance_ap": 0.007484229658932963
+  },
+  "attr_shift_dress": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.03353925739082106,
+   "zero_shot_auroc": 0.8959471732842306,
+   "probe_auroc": 0.9277213660296252,
+   "probe_ap": 0.35182938981723244,
+   "chance_ap": 0.033251363198973594
+  },
+  "attr_sheath_dress": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.04542442444582202,
+   "zero_shot_auroc": 0.9218712851758861,
+   "probe_auroc": 0.9451432089683517,
+   "probe_ap": 0.43783601316688364,
+   "chance_ap": 0.04490537795359777
+  },
+  "attr_shirt_dress": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.011436266860477544,
+   "zero_shot_auroc": 0.928314604490916,
+   "probe_auroc": 0.9358081445425956,
+   "probe_ap": 0.2714842064397477,
+   "chance_ap": 0.011547097188068
+  },
+  "attr_sundress": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.004959278339496804,
+   "zero_shot_auroc": 0.9229191679007386,
+   "probe_auroc": 0.9815846884766491,
+   "probe_ap": 0.28475690983237184,
+   "chance_ap": 0.004918208061584518
+  },
+  "attr_kaftan": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.0026292725679228747,
+   "zero_shot_auroc": 0.9325161119281923,
+   "probe_auroc": 0.9729774085833497,
+   "probe_ap": 0.36544505250533943,
+   "chance_ap": 0.003635197262910296
+  },
+  "attr_bodycon_dress": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.025480430089138754,
+   "zero_shot_auroc": 0.9416775290244922,
+   "probe_auroc": 0.9699532215621658,
+   "probe_ap": 0.4921127765061576,
+   "chance_ap": 0.025874051106596813
+  },
+  "attr_gown": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.11423441140634018,
+   "zero_shot_auroc": 0.964514668283891,
+   "probe_auroc": 0.9731164063400158,
+   "probe_ap": 0.8159210630541213,
+   "chance_ap": 0.11194269218432588
+  },
+  "attr_sweater_dress": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.0088711228917723,
+   "zero_shot_auroc": 0.8974561425778771,
+   "probe_auroc": 0.9428190611592069,
+   "probe_ap": 0.24582985540885863,
+   "chance_ap": 0.00908799315727574
+  },
+  "attr_blouson_dress": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.004040101750710758,
+   "zero_shot_auroc": 0.9125730876515395,
+   "probe_auroc": 0.9456268104280656,
+   "probe_ap": 0.1602532603546341,
+   "chance_ap": 0.0034213621297979257
+  },
+  "attr_tunic_dress": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.0200081229559009,
+   "zero_shot_auroc": 0.8736820127361937,
+   "probe_auroc": 0.9118466073374458,
+   "probe_ap": 0.19072249504389657,
+   "chance_ap": 0.019886667379450444
+  },
+  "attr_skater_dress": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.02768217866227742,
+   "zero_shot_auroc": 0.9270227247776924,
+   "probe_auroc": 0.9531736761876652,
+   "probe_ap": 0.38997942212898934,
+   "chance_ap": 0.026087886239709184
+  },
+  "attr_asymmetrical": {
+   "kind": "detail",
+   "group": "silhouette",
+   "share": 0.048267459011137,
+   "zero_shot_auroc": 0.8690319944653886,
+   "probe_auroc": 0.9063958851367611,
+   "probe_ap": 0.5563081694982315,
+   "chance_ap": 0.04789906981717096
+  },
+  "attr_peplum": {
+   "kind": "detail",
+   "group": "silhouette",
+   "share": 0.004809644941322332,
+   "zero_shot_auroc": 0.829289022585112,
+   "probe_auroc": 0.86259609416034,
+   "probe_ap": 0.19703014201041852,
+   "chance_ap": 0.004811290495028333
+  },
+  "attr_circle": {
+   "kind": "detail",
+   "group": "silhouette",
+   "share": 0.03221393300699002,
+   "zero_shot_auroc": 0.4869110840167655,
+   "probe_auroc": 0.9258328114171784,
+   "probe_ap": 0.256566532349816,
+   "chance_ap": 0.03186143483374319
+  },
+  "attr_flare": {
+   "kind": "detail",
+   "group": "silhouette",
+   "share": 0.025672815886791645,
+   "zero_shot_auroc": 0.7064180031624124,
+   "probe_auroc": 0.897355244334011,
+   "probe_ap": 0.25588919140139055,
+   "chance_ap": 0.024911793007591148
+  },
+  "attr_fit_and_flare": {
+   "kind": "detail",
+   "group": "silhouette",
+   "share": 0.07411128449584233,
+   "zero_shot_auroc": 0.8858224899288261,
+   "probe_auroc": 0.9378074443028689,
+   "probe_ap": 0.5229576934425876,
+   "chance_ap": 0.07698064792045332
+  },
+  "attr_trumpet": {
+   "kind": "detail",
+   "group": "silhouette",
+   "share": 0.016908573993715398,
+   "zero_shot_auroc": 0.7864627735152032,
+   "probe_auroc": 0.9302998010798522,
+   "probe_ap": 0.24972089632737018,
+   "chance_ap": 0.01635838768309633
+  },
+  "attr_mermaid": {
+   "kind": "detail",
+   "group": "silhouette",
+   "share": 0.01468544922083752,
+   "zero_shot_auroc": 0.9053843205089214,
+   "probe_auroc": 0.9724677488848338,
+   "probe_ap": 0.504011509850012,
+   "chance_ap": 0.01464770661819737
+  },
+  "attr_balloon": {
+   "kind": "detail",
+   "group": "silhouette",
+   "share": 0.0037194587546226033,
+   "zero_shot_auroc": 0.7783098894019113,
+   "probe_auroc": 0.8595323741007195,
+   "probe_ap": 0.028931161997421483,
+   "chance_ap": 0.004276702662247407
+  },
+  "attr_bell": {
+   "kind": "detail",
+   "group": "silhouette",
+   "share": 0.020713537547294842,
+   "zero_shot_auroc": 0.6273241845882422,
+   "probe_auroc": 0.9211197858628902,
+   "probe_ap": 0.2302151149683338,
+   "chance_ap": 0.01999358494600663
+  },
+  "attr_bootcut": {
+   "kind": "detail",
+   "group": "silhouette",
+   "share": 0.005835702528804429,
+   "zero_shot_auroc": 0.9228086208478297,
+   "probe_auroc": 0.9581395595012103,
+   "probe_ap": 0.31883759226640257,
+   "chance_ap": 0.006521971559927296
+  },
+  "attr_peg": {
+   "kind": "detail",
+   "group": "silhouette",
+   "share": 0.02005087535537932,
+   "zero_shot_auroc": 0.35453949524745987,
+   "probe_auroc": 0.9086507156123675,
+   "probe_ap": 0.2165264725735888,
+   "chance_ap": 0.021383513311237036
+  },
+  "attr_pencil": {
+   "kind": "detail",
+   "group": "silhouette",
+   "share": 0.07836514824394519,
+   "zero_shot_auroc": 0.7637121851376661,
+   "probe_auroc": 0.9431054154748411,
+   "probe_ap": 0.6159351126876509,
+   "chance_ap": 0.07976050465091415
+  },
+  "attr_straight": {
+   "kind": "detail",
+   "group": "silhouette",
+   "share": 0.1499540411705607,
+   "zero_shot_auroc": 0.5565833747826567,
+   "probe_auroc": 0.8094151252478102,
+   "probe_ap": 0.3887355862499651,
+   "chance_ap": 0.1522506147760077
+  },
+  "attr_a_line": {
+   "kind": "detail",
+   "group": "silhouette",
+   "share": 0.08990829610311879,
+   "zero_shot_auroc": 0.7211191415535897,
+   "probe_auroc": 0.8512903134724624,
+   "probe_ap": 0.33539369446004924,
+   "chance_ap": 0.08788623970918422
+  },
+  "attr_tent": {
+   "kind": "detail",
+   "group": "silhouette",
+   "share": 0.01000406147795045,
+   "zero_shot_auroc": 0.6527064670407289,
+   "probe_auroc": 0.9077060982736025,
+   "probe_ap": 0.11296642006965436,
+   "chance_ap": 0.008125735058270073
+  },
+  "attr_wide_leg": {
+   "kind": "detail",
+   "group": "silhouette",
+   "share": 0.013274620038049635,
+   "zero_shot_auroc": 0.9483116777714223,
+   "probe_auroc": 0.9662693044970396,
+   "probe_ap": 0.4888648270599777,
+   "chance_ap": 0.01197476745429274
+  },
+  "attr_high_low": {
+   "kind": "detail",
+   "group": "silhouette",
+   "share": 0.014535815822663048,
+   "zero_shot_auroc": 0.9268128584775399,
+   "probe_auroc": 0.9569475259984618,
+   "probe_ap": 0.4149702824598831,
+   "chance_ap": 0.015182294450978295
+  },
+  "attr_curved_fit": {
+   "kind": "detail",
+   "group": "silhouette",
+   "share": 0.002586520168444454,
+   "zero_shot_auroc": 0.6174056603773584,
+   "probe_auroc": 0.847598627787307,
+   "probe_ap": 0.06650172712232473,
+   "chance_ap": 0.0026729391639046295
+  },
+  "attr_tight_fit": {
+   "kind": "detail",
+   "group": "silhouette",
+   "share": 0.25570210128043436,
+   "zero_shot_auroc": 0.5826028057752098,
+   "probe_auroc": 0.8555528889422211,
+   "probe_ap": 0.6722474593711197,
+   "chance_ap": 0.2545707259702769
+  },
+  "attr_loose_fit": {
+   "kind": "detail",
+   "group": "silhouette",
+   "share": 0.10493576451978368,
+   "zero_shot_auroc": 0.6718572612070817,
+   "probe_auroc": 0.8424746485177279,
+   "probe_ap": 0.38094248907137895,
+   "chance_ap": 0.10488613279161767
+  },
+  "attr_oversized": {
+   "kind": "detail",
+   "group": "silhouette",
+   "share": 0.014578568222141468,
+   "zero_shot_auroc": 0.738300811455683,
+   "probe_auroc": 0.8187402051604934,
+   "probe_ap": 0.08250291474052947,
+   "chance_ap": 0.013471613386079332
+  },
+  "attr_empire_waistline": {
+   "kind": "detail",
+   "group": "waistline",
+   "share": 0.008785618092815459,
+   "zero_shot_auroc": 0.792472951878566,
+   "probe_auroc": 0.907324860049521,
+   "probe_ap": 0.11827917421385342,
+   "chance_ap": 0.0068427242595958514
+  },
+  "attr_dropped_waistline": {
+   "kind": "detail",
+   "group": "waistline",
+   "share": 0.020521151749641947,
+   "zero_shot_auroc": 0.6958922928163765,
+   "probe_auroc": 0.8834070326871374,
+   "probe_ap": 0.23275490900346268,
+   "chance_ap": 0.019779749812894258
+  },
+  "attr_high_waist": {
+   "kind": "detail",
+   "group": "waistline",
+   "share": 0.2365704025138411,
+   "zero_shot_auroc": 0.6579779769822888,
+   "probe_auroc": 0.8502908848931869,
+   "probe_ap": 0.6199133477568615,
+   "chance_ap": 0.23842617342029296
+  },
+  "attr_low_waist": {
+   "kind": "detail",
+   "group": "waistline",
+   "share": 0.07969047262777623,
+   "zero_shot_auroc": 0.6319866229752731,
+   "probe_auroc": 0.8587385621903145,
+   "probe_ap": 0.3801681578917454,
+   "chance_ap": 0.07879824655190848
+  },
+  "attr_basque_wasitline": {
+   "kind": "detail",
+   "group": "waistline",
+   "share": 0.0032064299608815547,
+   "zero_shot_auroc": 0.8146150900038299,
+   "probe_auroc": 0.8561432401378782,
+   "probe_ap": 0.06255855902666907,
+   "chance_ap": 0.002993691863573185
+  },
+  "attr_above_the_hip_length": {
+   "kind": "detail",
+   "group": "length",
+   "share": 0.3467219597699921,
+   "zero_shot_auroc": 0.37669614890045894,
+   "probe_auroc": 0.8869271591406569,
+   "probe_ap": 0.7895391476512374,
+   "chance_ap": 0.3465198332085962
+  },
+  "attr_hip_length": {
+   "kind": "detail",
+   "group": "length",
+   "share": 0.20540390329407238,
+   "zero_shot_auroc": 0.43414928673587694,
+   "probe_auroc": 0.8658551805444358,
+   "probe_ap": 0.5826963059944004,
+   "chance_ap": 0.2063509034534374
+  },
+  "attr_micro_length": {
+   "kind": "detail",
+   "group": "length",
+   "share": 0.06906650135738868,
+   "zero_shot_auroc": 0.5351728417302187,
+   "probe_auroc": 0.8545956775464972,
+   "probe_ap": 0.2829273519656388,
+   "chance_ap": 0.06735806693039667
+  },
+  "attr_mini_length": {
+   "kind": "detail",
+   "group": "length",
+   "share": 0.2050405078985058,
+   "zero_shot_auroc": 0.8244074804851782,
+   "probe_auroc": 0.918312452968261,
+   "probe_ap": 0.7049907840397037,
+   "chance_ap": 0.1999358494600663
+  },
+  "attr_above_the_knee_length": {
+   "kind": "detail",
+   "group": "length",
+   "share": 0.0893311387101601,
+   "zero_shot_auroc": 0.7067159274806338,
+   "probe_auroc": 0.896808589289675,
+   "probe_ap": 0.4292018390034119,
+   "chance_ap": 0.09194910723831926
+  },
+  "attr_knee_length": {
+   "kind": "detail",
+   "group": "length",
+   "share": 0.05782262029456403,
+   "zero_shot_auroc": 0.8654697467660886,
+   "probe_auroc": 0.911972247556894,
+   "probe_ap": 0.3592531866315313,
+   "chance_ap": 0.057842403506896185
+  },
+  "attr_below_the_knee_length": {
+   "kind": "detail",
+   "group": "length",
+   "share": 0.03304760479681922,
+   "zero_shot_auroc": 0.854255080338017,
+   "probe_auroc": 0.9176096824146682,
+   "probe_ap": 0.23540186960837725,
+   "chance_ap": 0.031006094301293703
+  },
+  "attr_midi": {
+   "kind": "detail",
+   "group": "length",
+   "share": 0.04940039759731515,
+   "zero_shot_auroc": 0.7713104922445873,
+   "probe_auroc": 0.9346186994232387,
+   "probe_ap": 0.4733362602386043,
+   "chance_ap": 0.04854057521650807
+  },
+  "attr_maxi_length": {
+   "kind": "detail",
+   "group": "length",
+   "share": 0.20414270750945898,
+   "zero_shot_auroc": 0.5128780000147752,
+   "probe_auroc": 0.9381065943071069,
+   "probe_ap": 0.7963247459213533,
+   "chance_ap": 0.20677857371966213
+  },
+  "attr_floor_length": {
+   "kind": "detail",
+   "group": "length",
+   "share": 0.11630790278104358,
+   "zero_shot_auroc": 0.9688550036039092,
+   "probe_auroc": 0.9832790317850657,
+   "probe_ap": 0.9015273641762958,
+   "chance_ap": 0.11728857051213515
+  },
+  "attr_sleeveless": {
+   "kind": "detail",
+   "group": "length",
+   "share": 0.004018725550971549,
+   "zero_shot_auroc": 0.8121992205656262,
+   "probe_auroc": 0.8768279166219743,
+   "probe_ap": 0.02408837882998736,
+   "chance_ap": 0.0032075269966855553
+  },
+  "attr_short_length": {
+   "kind": "detail",
+   "group": "length",
+   "share": 0.15431478591735961,
+   "zero_shot_auroc": 0.6966368224642904,
+   "probe_auroc": 0.977898308033899,
+   "probe_ap": 0.9007254388982168,
+   "chance_ap": 0.1450871378167433
+  },
+  "attr_elbow_length": {
+   "kind": "detail",
+   "group": "length",
+   "share": 0.039716979115452855,
+   "zero_shot_auroc": 0.7349122623742239,
+   "probe_auroc": 0.9289770820578933,
+   "probe_ap": 0.35423823541290816,
+   "chance_ap": 0.04084251042446274
+  },
+  "attr_three_quarter_length": {
+   "kind": "detail",
+   "group": "length",
+   "share": 0.07391889869818943,
+   "zero_shot_auroc": 0.7340734777468262,
+   "probe_auroc": 0.9074516890719788,
+   "probe_ap": 0.4365447866092735,
+   "chance_ap": 0.07323853309098685
+  },
+  "attr_wrist_length": {
+   "kind": "detail",
+   "group": "length",
+   "share": 0.3660246681344991,
+   "zero_shot_auroc": 0.524920217137777,
+   "probe_auroc": 0.96882340582607,
+   "probe_ap": 0.9379710913989742,
+   "chance_ap": 0.37773976264300224
+  },
+  "attr_regular_collar": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.031594023214552916,
+   "zero_shot_auroc": 0.671116843132943,
+   "probe_auroc": 0.9204077330468412,
+   "probe_ap": 0.3940969560273579,
+   "chance_ap": 0.03378595103175452
+  },
+  "attr_shirt_collar": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.1093178854663218,
+   "zero_shot_auroc": 0.8685251018466018,
+   "probe_auroc": 0.9589728759241724,
+   "probe_ap": 0.7553974492672936,
+   "chance_ap": 0.10809365978830322
+  },
+  "attr_polo_collar": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.003890468352536286,
+   "zero_shot_auroc": 0.9595948757965925,
+   "probe_auroc": 0.9648621407205098,
+   "probe_ap": 0.6327610001107346,
+   "chance_ap": 0.003528279696354111
+  },
+  "attr_banded_collar": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.01656655479788803,
+   "zero_shot_auroc": 0.7414073185615386,
+   "probe_auroc": 0.8960531391817296,
+   "probe_ap": 0.1816897580600917,
+   "chance_ap": 0.016572222816208702
+  },
+  "attr_mandarin_collar": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.004360744746798914,
+   "zero_shot_auroc": 0.8415367922667193,
+   "probe_auroc": 0.8232828148027804,
+   "probe_ap": 0.03287487311028607,
+   "chance_ap": 0.003955949962578852
+  },
+  "attr_peter_pan_collar": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.00472414014236549,
+   "zero_shot_auroc": 0.8918719992752967,
+   "probe_auroc": 0.8880333363529305,
+   "probe_ap": 0.16295516535033205,
+   "chance_ap": 0.006094301293702555
+  },
+  "attr_bow_collar": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.0020734913747034052,
+   "zero_shot_auroc": 0.8804032794650006,
+   "probe_auroc": 0.9016047725914315,
+   "probe_ap": 0.11487020954483373,
+   "chance_ap": 0.0020314337645675183
+  },
+  "attr_stand_away_collar": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.00938415168551335,
+   "zero_shot_auroc": 0.7439508175978922,
+   "probe_auroc": 0.8912821810549506,
+   "probe_ap": 0.09424376348712583,
+   "chance_ap": 0.009301828290388111
+  },
+  "attr_oversized_collar": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.00534404993480259,
+   "zero_shot_auroc": 0.8611250291101812,
+   "probe_auroc": 0.9149435791761642,
+   "probe_ap": 0.11637935589696217,
+   "chance_ap": 0.006521971559927296
+  },
+  "attr_notched_lapel": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.057010324704474036,
+   "zero_shot_auroc": 0.9138624760075991,
+   "probe_auroc": 0.957645796514999,
+   "probe_ap": 0.6298710035315443,
+   "chance_ap": 0.05944616700523896
+  },
+  "attr_peak_lapel": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.015454992411449093,
+   "zero_shot_auroc": 0.9370150393960275,
+   "probe_auroc": 0.9669889751041074,
+   "probe_ap": 0.32178005496136985,
+   "chance_ap": 0.015503047150646852
+  },
+  "attr_shawl_lapel": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.01536948761249225,
+   "zero_shot_auroc": 0.8460268361284711,
+   "probe_auroc": 0.9374352068121401,
+   "probe_ap": 0.20149773305328092,
+   "chance_ap": 0.016572222816208702
+  },
+  "attr_napoleon_lapel": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.017015454992411447,
+   "zero_shot_auroc": 0.6011858577886945,
+   "probe_auroc": 0.9573045381524324,
+   "probe_ap": 0.3672261368312958,
+   "chance_ap": 0.015716882283759222
+  },
+  "attr_oversized_lapel": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.009875804279515187,
+   "zero_shot_auroc": 0.8630879836759972,
+   "probe_auroc": 0.9217146554769967,
+   "probe_ap": 0.16730383254090597,
+   "chance_ap": 0.011654014754624185
+  },
+  "attr_collarless": {
+   "kind": "detail",
+   "group": "neckline type",
+   "share": 0.018682798572069857,
+   "zero_shot_auroc": 0.7451412324009332,
+   "probe_auroc": 0.8879202046611795,
+   "probe_ap": 0.23743022554483478,
+   "chance_ap": 0.019886667379450444
+  },
+  "attr_asymmetric_neckline": {
+   "kind": "detail",
+   "group": "neckline type",
+   "share": 0.020264637352771425,
+   "zero_shot_auroc": 0.9274574312532428,
+   "probe_auroc": 0.9607424178104806,
+   "probe_ap": 0.5455719103737693,
+   "chance_ap": 0.019779749812894258
+  },
+  "attr_crew_neck": {
+   "kind": "detail",
+   "group": "neckline type",
+   "share": 0.017442978987195656,
+   "zero_shot_auroc": 0.8584161158823762,
+   "probe_auroc": 0.8526813630427039,
+   "probe_ap": 0.1760632109258457,
+   "chance_ap": 0.017641398481770557
+  },
+  "attr_round_neck": {
+   "kind": "detail",
+   "group": "neckline type",
+   "share": 0.12716701224856244,
+   "zero_shot_auroc": 0.7042127907277517,
+   "probe_auroc": 0.8561249952702863,
+   "probe_ap": 0.46931907643312176,
+   "chance_ap": 0.12177910830749492
+  },
+  "attr_v_neck": {
+   "kind": "detail",
+   "group": "neckline type",
+   "share": 0.06789081037173211,
+   "zero_shot_auroc": 0.7950792197387139,
+   "probe_auroc": 0.8647134741188764,
+   "probe_ap": 0.3913768339112061,
+   "chance_ap": 0.06586122099861007
+  },
+  "attr_surplice_neck": {
+   "kind": "detail",
+   "group": "neckline type",
+   "share": 0.010089566276907292,
+   "zero_shot_auroc": 0.9261733899997677,
+   "probe_auroc": 0.925508023874219,
+   "probe_ap": 0.22489584611262123,
+   "chance_ap": 0.009943333689725222
+  },
+  "attr_oval_neck": {
+   "kind": "detail",
+   "group": "neckline type",
+   "share": 0.0682542057672987,
+   "zero_shot_auroc": 0.571423038710437,
+   "probe_auroc": 0.8396277469207841,
+   "probe_ap": 0.3085639234854805,
+   "chance_ap": 0.07152785202608788
+  },
+  "attr_u_neck": {
+   "kind": "detail",
+   "group": "neckline type",
+   "share": 0.021996109531647465,
+   "zero_shot_auroc": 0.5166489674895908,
+   "probe_auroc": 0.8541153215292089,
+   "probe_ap": 0.179962383473583,
+   "chance_ap": 0.02223885384368652
+  },
+  "attr_sweetheart_neckline": {
+   "kind": "detail",
+   "group": "neckline type",
+   "share": 0.0383702785318826,
+   "zero_shot_auroc": 0.9038346571292447,
+   "probe_auroc": 0.9569432388510714,
+   "probe_ap": 0.5651709567672241,
+   "chance_ap": 0.03635197262910296
+  },
+  "attr_queen_anne_neck": {
+   "kind": "detail",
+   "group": "neckline type",
+   "share": 0.0072037793121138925,
+   "zero_shot_auroc": 0.8112894538403533,
+   "probe_auroc": 0.9086871547067604,
+   "probe_ap": 0.1435255557797922,
+   "chance_ap": 0.007484229658932963
+  },
+  "attr_boat_neck": {
+   "kind": "detail",
+   "group": "neckline type",
+   "share": 0.03941771231910391,
+   "zero_shot_auroc": 0.8091644286371005,
+   "probe_auroc": 0.8731666303742953,
+   "probe_ap": 0.24198386401431332,
+   "chance_ap": 0.039345664492676145
+  },
+  "attr_scoop_neck": {
+   "kind": "detail",
+   "group": "neckline type",
+   "share": 0.06201235544344926,
+   "zero_shot_auroc": 0.7401858135573269,
+   "probe_auroc": 0.8600721317851888,
+   "probe_ap": 0.30862693810520403,
+   "chance_ap": 0.06190527103603122
+  },
+  "attr_square_neckline": {
+   "kind": "detail",
+   "group": "neckline type",
+   "share": 0.015048844616404095,
+   "zero_shot_auroc": 0.7983849210354859,
+   "probe_auroc": 0.8695245611298211,
+   "probe_ap": 0.20032636036522172,
+   "chance_ap": 0.012616272853629852
+  },
+  "attr_plunging_neckline": {
+   "kind": "detail",
+   "group": "neckline type",
+   "share": 0.021141061542079048,
+   "zero_shot_auroc": 0.9003807337778263,
+   "probe_auroc": 0.9300689671430928,
+   "probe_ap": 0.3492607543523299,
+   "chance_ap": 0.021811183577461778
+  },
+  "attr_keyhole_neck": {
+   "kind": "detail",
+   "group": "neckline type",
+   "share": 0.0026078963681836643,
+   "zero_shot_auroc": 0.7730781601801222,
+   "probe_auroc": 0.8082737461959076,
+   "probe_ap": 0.010877177610498428,
+   "chance_ap": 0.002779856730460815
+  },
+  "attr_halter_neck": {
+   "kind": "detail",
+   "group": "neckline type",
+   "share": 0.01357388683439858,
+   "zero_shot_auroc": 0.949324117105853,
+   "probe_auroc": 0.9453222927331776,
+   "probe_ap": 0.33530184473480185,
+   "chance_ap": 0.014754624184753555
+  },
+  "attr_crossover_neck": {
+   "kind": "detail",
+   "group": "neckline type",
+   "share": 0.0022017485731386675,
+   "zero_shot_auroc": 0.8900025011612535,
+   "probe_auroc": 0.8767016829242148,
+   "probe_ap": 0.10314545676024843,
+   "chance_ap": 0.0025660215973484445
+  },
+  "attr_choker_neck": {
+   "kind": "detail",
+   "group": "neckline type",
+   "share": 0.0024582629700091916,
+   "zero_shot_auroc": 0.870202880245396,
+   "probe_auroc": 0.8400358621000755,
+   "probe_ap": 0.017324536481942657,
+   "chance_ap": 0.0020314337645675183
+  },
+  "attr_high_neck": {
+   "kind": "detail",
+   "group": "neckline type",
+   "share": 0.017271969389281973,
+   "zero_shot_auroc": 0.8709589170322155,
+   "probe_auroc": 0.9092206735531343,
+   "probe_ap": 0.21018827792505543,
+   "chance_ap": 0.019779749812894258
+  },
+  "attr_turtle_neck": {
+   "kind": "detail",
+   "group": "neckline type",
+   "share": 0.014514439622923836,
+   "zero_shot_auroc": 0.9126520318272237,
+   "probe_auroc": 0.9271106848536516,
+   "probe_ap": 0.34532333495104284,
+   "chance_ap": 0.01635838768309633
+  },
+  "attr_cowl_neck": {
+   "kind": "detail",
+   "group": "neckline type",
+   "share": 0.005044783138453646,
+   "zero_shot_auroc": 0.8530763030628694,
+   "probe_auroc": 0.8997246104245029,
+   "probe_ap": 0.1832277317978539,
+   "chance_ap": 0.005132043194696889
+  },
+  "attr_straight_across_neck": {
+   "kind": "detail",
+   "group": "neckline type",
+   "share": 0.05346187554776512,
+   "zero_shot_auroc": 0.7872667726694272,
+   "probe_auroc": 0.9461809246048279,
+   "probe_ap": 0.5979892662660158,
+   "chance_ap": 0.05099967924730033
+  },
+  "attr_illusion_neck": {
+   "kind": "detail",
+   "group": "neckline type",
+   "share": 0.005472307133237853,
+   "zero_shot_auroc": 0.8778603014722656,
+   "probe_auroc": 0.8912032568831488,
+   "probe_ap": 0.1222452709198762,
+   "chance_ap": 0.005238960761253074
+  },
+  "attr_off_the_shoulder": {
+   "kind": "detail",
+   "group": "neckline type",
+   "share": 0.012804343643787007,
+   "zero_shot_auroc": 0.9730335794780969,
+   "probe_auroc": 0.980911708233777,
+   "probe_ap": 0.5475540450524765,
+   "chance_ap": 0.011333262054955629
+  },
+  "attr_one_shoulder": {
+   "kind": "detail",
+   "group": "neckline type",
+   "share": 0.015091597015882516,
+   "zero_shot_auroc": 0.9807040801296214,
+   "probe_auroc": 0.9788453310326929,
+   "probe_ap": 0.5616117545960362,
+   "chance_ap": 0.016572222816208702
+  },
+  "attr_dropped_shoulder_sleeve": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.03811376413501208,
+   "zero_shot_auroc": 0.8074423378896697,
+   "probe_auroc": 0.9028882539192216,
+   "probe_ap": 0.24980337593233204,
+   "chance_ap": 0.036886560461883884
+  },
+  "attr_raglan_sleeve": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.021825099933733782,
+   "zero_shot_auroc": 0.8141488375943728,
+   "probe_auroc": 0.8825281990699906,
+   "probe_ap": 0.2533691194367629,
+   "chance_ap": 0.02202501871057415
+  },
+  "attr_cap_sleeve": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.03400953378508369,
+   "zero_shot_auroc": 0.8880555712629704,
+   "probe_auroc": 0.9445082558172411,
+   "probe_ap": 0.35925072930014207,
+   "chance_ap": 0.033465198332085964
+  },
+  "attr_tulip_sleeve": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.0030354203629678715,
+   "zero_shot_auroc": 0.8505414388334942,
+   "probe_auroc": 0.837584844661075,
+   "probe_ap": 0.04118923095620815,
+   "chance_ap": 0.002779856730460815
+  },
+  "attr_puff_sleeve": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.012120305252132276,
+   "zero_shot_auroc": 0.845153536446127,
+   "probe_auroc": 0.9140957073893796,
+   "probe_ap": 0.2279744377395565,
+   "chance_ap": 0.011547097188068
+  },
+  "attr_bell_sleeve": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.007246531711592313,
+   "zero_shot_auroc": 0.8811873660930265,
+   "probe_auroc": 0.899007533347156,
+   "probe_ap": 0.17119373116866446,
+   "chance_ap": 0.008339570191382444
+  },
+  "attr_circular_flounce_sleeve": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.0057715739295867985,
+   "zero_shot_auroc": 0.8732974331732756,
+   "probe_auroc": 0.9297186663472455,
+   "probe_ap": 0.12370700235616101,
+   "chance_ap": 0.0066288891264834815
+  },
+  "attr_poet_sleeve": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.00410423034992839,
+   "zero_shot_auroc": 0.9089346575650152,
+   "probe_auroc": 0.9412079219523628,
+   "probe_ap": 0.07459369543301121,
+   "chance_ap": 0.004704372928472148
+  },
+  "attr_dolman_sleeve_batwing_sleeve": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.011949295654218593,
+   "zero_shot_auroc": 0.8851027318693622,
+   "probe_auroc": 0.8794985913941986,
+   "probe_ap": 0.1338699769760792,
+   "chance_ap": 0.012616272853629852
+  },
+  "attr_bishop_sleeve": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.00647698852098074,
+   "zero_shot_auroc": 0.8982163042308107,
+   "probe_auroc": 0.9112138685542039,
+   "probe_ap": 0.22964610805981533,
+   "chance_ap": 0.0068427242595958514
+  },
+  "attr_leg_of_mutton_sleeve": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.003997349351232338,
+   "zero_shot_auroc": 0.8707531323548081,
+   "probe_auroc": 0.894801218761902,
+   "probe_ap": 0.12049293739558617,
+   "chance_ap": 0.004704372928472148
+  },
+  "attr_kimono_sleeve": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.0074389175092452065,
+   "zero_shot_auroc": 0.9609172703256117,
+   "probe_auroc": 0.9589642989255016,
+   "probe_ap": 0.2211297318199833,
+   "chance_ap": 0.007911899925157704
+  },
+  "attr_cargo_pocket": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.0025437677689660334,
+   "zero_shot_auroc": 0.9262246757423089,
+   "probe_auroc": 0.8999401507842927,
+   "probe_ap": 0.2029216783410248,
+   "chance_ap": 0.0025660215973484445
+  },
+  "attr_patch_pocket": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.07511596588358521,
+   "zero_shot_auroc": 0.6852741682529165,
+   "probe_auroc": 0.882067511222696,
+   "probe_ap": 0.39151783673000934,
+   "chance_ap": 0.06917566556185181
+  },
+  "attr_welt_pocket": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.07270045531305444,
+   "zero_shot_auroc": 0.6862129070916503,
+   "probe_auroc": 0.9402408569766072,
+   "probe_ap": 0.6906887618453009,
+   "chance_ap": 0.0771944830535657
+  },
+  "attr_kangaroo_pocket": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.008678737094119407,
+   "zero_shot_auroc": 0.9371940040979186,
+   "probe_auroc": 0.9481276285991589,
+   "probe_ap": 0.5163816196178741,
+   "chance_ap": 0.008553405324494815
+  },
+  "attr_seam_pocket": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.012462324447959642,
+   "zero_shot_auroc": 0.6219703999304574,
+   "probe_auroc": 0.8385631776105252,
+   "probe_ap": 0.060880818882244545,
+   "chance_ap": 0.011440179621511814
+  },
+  "attr_slash_pocket": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.05972510207135375,
+   "zero_shot_auroc": 0.5616205949664174,
+   "probe_auroc": 0.8597144706174306,
+   "probe_ap": 0.2678378855422875,
+   "chance_ap": 0.05998075483801989
+  },
+  "attr_curved_pocket": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.07009255894487078,
+   "zero_shot_auroc": 0.5557328157408497,
+   "probe_auroc": 0.9442748044513534,
+   "probe_ap": 0.6128423216462585,
+   "chance_ap": 0.06757190206350903
+  },
+  "attr_flap_pocket": {
+   "kind": "detail",
+   "group": "nickname",
+   "share": 0.06489814240824267,
+   "zero_shot_auroc": 0.7933236223770898,
+   "probe_auroc": 0.9245700521725885,
+   "probe_ap": 0.46241181049465335,
+   "chance_ap": 0.06415053993371111
+  },
+  "attr_single_breasted": {
+   "kind": "detail",
+   "group": "opening type",
+   "share": 0.21049143883200444,
+   "zero_shot_auroc": 0.8463269444911774,
+   "probe_auroc": 0.9467650610851248,
+   "probe_ap": 0.8508334309449116,
+   "chance_ap": 0.2128728750133647
+  },
+  "attr_double_breasted": {
+   "kind": "detail",
+   "group": "opening type",
+   "share": 0.014086915628139629,
+   "zero_shot_auroc": 0.9467880818136781,
+   "probe_auroc": 0.9638719164563133,
+   "probe_ap": 0.64544990375015,
+   "chance_ap": 0.014754624184753555
+  },
+  "attr_lace_up": {
+   "kind": "detail",
+   "group": "opening type",
+   "share": 0.0077595605053333615,
+   "zero_shot_auroc": 0.6574677656861688,
+   "probe_auroc": 0.8446198326329778,
+   "probe_ap": 0.07777452292836082,
+   "chance_ap": 0.007698064792045333
+  },
+  "attr_wrapping": {
+   "kind": "detail",
+   "group": "opening type",
+   "share": 0.020905923344947737,
+   "zero_shot_auroc": 0.6648169998907462,
+   "probe_auroc": 0.9119845952146837,
+   "probe_ap": 0.23610549567345554,
+   "chance_ap": 0.021383513311237036
+  },
+  "attr_buckled_opening": {
+   "kind": "detail",
+   "group": "opening type",
+   "share": 0.0020307389752249843,
+   "zero_shot_auroc": 0.7297049240512138,
+   "probe_auroc": 0.8464733146711946,
+   "probe_ap": 0.012403897255064794,
+   "chance_ap": 0.0014968459317865924
+  },
+  "attr_plastic": {
+   "kind": "detail",
+   "group": "non-textile material type",
+   "share": 0.06588144759624634,
+   "zero_shot_auroc": 0.5513154443097248,
+   "probe_auroc": 0.8934669467549895,
+   "probe_ap": 0.3789424036984697,
+   "chance_ap": 0.07152785202608788
+  },
+  "attr_rubber": {
+   "kind": "detail",
+   "group": "non-textile material type",
+   "share": 0.0041256065496676,
+   "zero_shot_auroc": 0.7333562677136527,
+   "probe_auroc": 0.8505299104296724,
+   "probe_ap": 0.041575961037313154,
+   "chance_ap": 0.003635197262910296
+  },
+  "attr_metal": {
+   "kind": "detail",
+   "group": "non-textile material type",
+   "share": 0.024048224706611658,
+   "zero_shot_auroc": 0.6787714123753343,
+   "probe_auroc": 0.8651640360666772,
+   "probe_ap": 0.1872654751685006,
+   "chance_ap": 0.026515556505933926
+  },
+  "attr_gem": {
+   "kind": "detail",
+   "group": "non-textile material type",
+   "share": 0.017485731386674076,
+   "zero_shot_auroc": 0.8656267339362427,
+   "probe_auroc": 0.9074020844416225,
+   "probe_ap": 0.22261351192815704,
+   "chance_ap": 0.016251470116540146
+  },
+  "attr_fur": {
+   "kind": "detail",
+   "group": "non-textile material type",
+   "share": 0.01596802120519014,
+   "zero_shot_auroc": 0.9675925246267452,
+   "probe_auroc": 0.9769580280987125,
+   "probe_ap": 0.6199904129319822,
+   "chance_ap": 0.015823799850315408
+  },
+  "attr_burnout": {
+   "kind": "detail",
+   "group": "textile finishing, manufacturing techniques",
+   "share": 0.010196447275603343,
+   "zero_shot_auroc": 0.7569518329491949,
+   "probe_auroc": 0.9192953147368977,
+   "probe_ap": 0.14016746115960024,
+   "chance_ap": 0.010050251256281407
+  },
+  "attr_distressed": {
+   "kind": "detail",
+   "group": "textile finishing, manufacturing techniques",
+   "share": 0.01870417477180907,
+   "zero_shot_auroc": 0.9034368259734362,
+   "probe_auroc": 0.9491246776835379,
+   "probe_ap": 0.5134332881233844,
+   "chance_ap": 0.017213728215545815
+  },
+  "attr_washed": {
+   "kind": "detail",
+   "group": "textile finishing, manufacturing techniques",
+   "share": 0.0835381885808341,
+   "zero_shot_auroc": 0.7558728001673517,
+   "probe_auroc": 0.9667725197275188,
+   "probe_ap": 0.6966909309679249,
+   "chance_ap": 0.07890516411846467
+  },
+  "attr_embossed": {
+   "kind": "detail",
+   "group": "textile finishing, manufacturing techniques",
+   "share": 0.0018811055770505119,
+   "zero_shot_auroc": 0.6840755582438631,
+   "probe_auroc": 0.701641967841121,
+   "probe_ap": 0.004182553904164236,
+   "chance_ap": 0.001817598631455148
+  },
+  "attr_frayed": {
+   "kind": "detail",
+   "group": "textile finishing, manufacturing techniques",
+   "share": 0.0111370000641286,
+   "zero_shot_auroc": 0.8837670415598263,
+   "probe_auroc": 0.9461448627789485,
+   "probe_ap": 0.3164681005509646,
+   "chance_ap": 0.00908799315727574
+  },
+  "attr_printed": {
+   "kind": "detail",
+   "group": "textile finishing, manufacturing techniques",
+   "share": 0.16615720057288216,
+   "zero_shot_auroc": 0.8400532873241577,
+   "probe_auroc": 0.9110596200182199,
+   "probe_ap": 0.7126156502166567,
+   "chance_ap": 0.16272853629851386
+  },
+  "attr_ruched": {
+   "kind": "detail",
+   "group": "textile finishing, manufacturing techniques",
+   "share": 0.029777046236720037,
+   "zero_shot_auroc": 0.8244777681700268,
+   "probe_auroc": 0.8833616182910698,
+   "probe_ap": 0.31643190785456643,
+   "chance_ap": 0.03218218753341174
+  },
+  "attr_quilted": {
+   "kind": "detail",
+   "group": "textile finishing, manufacturing techniques",
+   "share": 0.0052585451358457495,
+   "zero_shot_auroc": 0.8862349991044242,
+   "probe_auroc": 0.9312555973490955,
+   "probe_ap": 0.2697090417862259,
+   "chance_ap": 0.005132043194696889
+  },
+  "attr_pleat": {
+   "kind": "detail",
+   "group": "textile finishing, manufacturing techniques",
+   "share": 0.05117462217566961,
+   "zero_shot_auroc": 0.7656908951349132,
+   "probe_auroc": 0.8544243396124944,
+   "probe_ap": 0.3015642715768535,
+   "chance_ap": 0.04918208061584518
+  },
+  "attr_gathering": {
+   "kind": "detail",
+   "group": "textile finishing, manufacturing techniques",
+   "share": 0.10418759752891131,
+   "zero_shot_auroc": 0.726125748504517,
+   "probe_auroc": 0.8704536211429588,
+   "probe_ap": 0.42581879622627294,
+   "chance_ap": 0.09986100716347696
+  },
+  "attr_smocking": {
+   "kind": "detail",
+   "group": "textile finishing, manufacturing techniques",
+   "share": 0.003398815758534448,
+   "zero_shot_auroc": 0.7873391530416324,
+   "probe_auroc": 0.8580611307884035,
+   "probe_ap": 0.05635972451914742,
+   "chance_ap": 0.0038490323960226665
+  },
+  "attr_tiered": {
+   "kind": "detail",
+   "group": "textile finishing, manufacturing techniques",
+   "share": 0.011970671853957804,
+   "zero_shot_auroc": 0.9261253119044345,
+   "probe_auroc": 0.9526265464238233,
+   "probe_ap": 0.38995707767212767,
+   "chance_ap": 0.010584839089062333
+  },
+  "attr_cutout": {
+   "kind": "detail",
+   "group": "textile finishing, manufacturing techniques",
+   "share": 0.016545178598148823,
+   "zero_shot_auroc": 0.8573956712548813,
+   "probe_auroc": 0.8743513863240211,
+   "probe_ap": 0.22498467980565243,
+   "chance_ap": 0.01614455254998396
+  },
+  "attr_slit": {
+   "kind": "detail",
+   "group": "textile finishing, manufacturing techniques",
+   "share": 0.021397575938949573,
+   "zero_shot_auroc": 0.9167290716409104,
+   "probe_auroc": 0.932225238051544,
+   "probe_ap": 0.5328645375063444,
+   "chance_ap": 0.023735699775473112
+  },
+  "attr_perforated": {
+   "kind": "detail",
+   "group": "textile finishing, manufacturing techniques",
+   "share": 0.003933220752014707,
+   "zero_shot_auroc": 0.8240310973830407,
+   "probe_auroc": 0.8346932932503042,
+   "probe_ap": 0.07890014590992686,
+   "chance_ap": 0.004169785095691222
+  },
+  "attr_applique_a": {
+   "kind": "detail",
+   "group": "textile finishing, manufacturing techniques",
+   "share": 0.046920758427566746,
+   "zero_shot_auroc": 0.8250501394594637,
+   "probe_auroc": 0.876294218736059,
+   "probe_ap": 0.30891547638145056,
+   "chance_ap": 0.049609750882069925
+  },
+  "attr_bead_a": {
+   "kind": "detail",
+   "group": "textile finishing, manufacturing techniques",
+   "share": 0.04347919026955388,
+   "zero_shot_auroc": 0.8819219147582698,
+   "probe_auroc": 0.9283132838058887,
+   "probe_ap": 0.48348973194317835,
+   "chance_ap": 0.04201860365658078
+  },
+  "attr_rivet_a": {
+   "kind": "detail",
+   "group": "textile finishing, manufacturing techniques",
+   "share": 0.017015454992411447,
+   "zero_shot_auroc": 0.7014683545111654,
+   "probe_auroc": 0.8263080050290703,
+   "probe_ap": 0.09373482114725225,
+   "chance_ap": 0.014540789051641185
+  },
+  "attr_sequin_a": {
+   "kind": "detail",
+   "group": "textile finishing, manufacturing techniques",
+   "share": 0.011500395459695176,
+   "zero_shot_auroc": 0.9206613515065373,
+   "probe_auroc": 0.9119346367084914,
+   "probe_ap": 0.24013705575496425,
+   "chance_ap": 0.012295520153961296
+  },
+  "attr_abstract": {
+   "kind": "detail",
+   "group": "textile pattern",
+   "share": 0.03223530920672923,
+   "zero_shot_auroc": 0.8395635048951812,
+   "probe_auroc": 0.8884537616730495,
+   "probe_ap": 0.21953058952252,
+   "chance_ap": 0.030257671335400405
+  },
+  "attr_cartoon": {
+   "kind": "detail",
+   "group": "textile pattern",
+   "share": 0.01896068916867959,
+   "zero_shot_auroc": 0.8381708266191844,
+   "probe_auroc": 0.9352962179456513,
+   "probe_ap": 0.2893614202891618,
+   "chance_ap": 0.01999358494600663
+  },
+  "attr_letters_numbers": {
+   "kind": "detail",
+   "group": "textile pattern",
+   "share": 0.03576238216369894,
+   "zero_shot_auroc": 0.8962281798580275,
+   "probe_auroc": 0.9710958396098547,
+   "probe_ap": 0.6754466390939771,
+   "chance_ap": 0.03613813749599059
+  },
+  "attr_camouflage": {
+   "kind": "detail",
+   "group": "textile pattern",
+   "share": 0.003249182360359975,
+   "zero_shot_auroc": 0.9203010475884015,
+   "probe_auroc": 0.9433229647109299,
+   "probe_ap": 0.4730276613903666,
+   "chance_ap": 0.0032075269966855553
+  },
+  "attr_check": {
+   "kind": "detail",
+   "group": "textile pattern",
+   "share": 0.046706996430174647,
+   "zero_shot_auroc": 0.9382153940072239,
+   "probe_auroc": 0.9473403073232249,
+   "probe_ap": 0.7131306729908483,
+   "chance_ap": 0.0446915428204854
+  },
+  "attr_dot": {
+   "kind": "detail",
+   "group": "textile pattern",
+   "share": 0.02291528612043351,
+   "zero_shot_auroc": 0.8515779485236287,
+   "probe_auroc": 0.911594973576142,
+   "probe_ap": 0.4201017172377683,
+   "chance_ap": 0.02202501871057415
+  },
+  "attr_fair_isle": {
+   "kind": "detail",
+   "group": "textile pattern",
+   "share": 0.007674055706376521,
+   "zero_shot_auroc": 0.9053241044277517,
+   "probe_auroc": 0.9373567740042086,
+   "probe_ap": 0.36074034783005765,
+   "chance_ap": 0.007377312092376778
+  },
+  "attr_floral": {
+   "kind": "detail",
+   "group": "textile pattern",
+   "share": 0.07648404266689468,
+   "zero_shot_auroc": 0.9254340776429167,
+   "probe_auroc": 0.9496920843756755,
+   "probe_ap": 0.6742848336792342,
+   "chance_ap": 0.08050892761680745
+  },
+  "attr_geometric": {
+   "kind": "detail",
+   "group": "textile pattern",
+   "share": 0.027062268869840318,
+   "zero_shot_auroc": 0.8647844819261731,
+   "probe_auroc": 0.8898130102668439,
+   "probe_ap": 0.26787658786622126,
+   "chance_ap": 0.02801240243772052
+  },
+  "attr_paisley": {
+   "kind": "detail",
+   "group": "textile pattern",
+   "share": 0.006712126718112054,
+   "zero_shot_auroc": 0.896305033755233,
+   "probe_auroc": 0.9292869472152341,
+   "probe_ap": 0.1151824647193511,
+   "chance_ap": 0.007056559392708222
+  },
+  "attr_stripe": {
+   "kind": "detail",
+   "group": "textile pattern",
+   "share": 0.06305978923067057,
+   "zero_shot_auroc": 0.8933577244343949,
+   "probe_auroc": 0.9125890832250988,
+   "probe_ap": 0.683507999319511,
+   "chance_ap": 0.06543355073238533
+  },
+  "attr_houndstooth_pattern": {
+   "kind": "detail",
+   "group": "textile pattern",
+   "share": 0.0020948675744426157,
+   "zero_shot_auroc": 0.9829315332690454,
+   "probe_auroc": 0.9569966784528019,
+   "probe_ap": 0.3537765778053156,
+   "chance_ap": 0.0021383513311237037
+  },
+  "attr_chevron": {
+   "kind": "detail",
+   "group": "textile pattern",
+   "share": 0.004040101750710758,
+   "zero_shot_auroc": 0.8373611857424323,
+   "probe_auroc": 0.8926853842020419,
+   "probe_ap": 0.20600113936396855,
+   "chance_ap": 0.005132043194696889
+  },
+  "attr_argyle": {
+   "kind": "detail",
+   "group": "textile pattern",
+   "share": 0.0024582629700091916,
+   "zero_shot_auroc": 0.9200038781050354,
+   "probe_auroc": 0.9309493192905108,
+   "probe_ap": 0.12168656175181677,
+   "chance_ap": 0.0022452688976798887
+  },
+  "attr_leopard": {
+   "kind": "detail",
+   "group": "animal",
+   "share": 0.004510378144973386,
+   "zero_shot_auroc": 0.9927355436157497,
+   "probe_auroc": 0.9798515776403282,
+   "probe_ap": 0.34827164848792536,
+   "chance_ap": 0.003955949962578852
+  },
+  "attr_snakeskin_pattern": {
+   "kind": "detail",
+   "group": "animal",
+   "share": 0.0021589961736602466,
+   "zero_shot_auroc": 0.9417687383436665,
+   "probe_auroc": 0.9259917334543072,
+   "probe_ap": 0.24558518108201255,
+   "chance_ap": 0.001817598631455148
+  },
+  "attr_cheetah": {
+   "kind": "detail",
+   "group": "animal",
+   "share": 0.0029712917637502406,
+   "zero_shot_auroc": 0.9796131431227431,
+   "probe_auroc": 0.9891022203153491,
+   "probe_ap": 0.2499801246318992,
+   "chance_ap": 0.0032075269966855553
+  },
+  "attr_toile_de_jouy": {
+   "kind": "detail",
+   "group": "textile pattern",
+   "share": 0.007802312904811782,
+   "zero_shot_auroc": 0.7425293136437227,
+   "probe_auroc": 0.9345483981749497,
+   "probe_ap": 0.16692764981862196,
+   "chance_ap": 0.009408745856944296
+  },
+  "attr_plant": {
+   "kind": "detail",
+   "group": "textile pattern",
+   "share": 0.009213142087599666,
+   "zero_shot_auroc": 0.6767833488691557,
+   "probe_auroc": 0.8875705244566551,
+   "probe_ap": 0.09141018264498113,
+   "chance_ap": 0.009408745856944296
+  },
+  "cat_shirt_blouse": {
+   "kind": "detail",
+   "group": "upperbody",
+   "share": 0.13289583377867084,
+   "zero_shot_auroc": 0.5225670219148348,
+   "probe_auroc": 0.9639732796594946,
+   "probe_ap": 0.8522602515612326,
+   "chance_ap": 0.13300545279589437
+  },
+  "cat_top_t_shirt_sweatshirt": {
+   "kind": "detail",
+   "group": "upperbody",
+   "share": 0.35567858746072123,
+   "zero_shot_auroc": 0.8442055988497685,
+   "probe_auroc": 0.9254129505382429,
+   "probe_ap": 0.8811669388951386,
+   "chance_ap": 0.35122420613706834
+  },
+  "cat_sweater": {
+   "kind": "detail",
+   "group": "upperbody",
+   "share": 0.032192556807250805,
+   "zero_shot_auroc": 0.9531376088993498,
+   "probe_auroc": 0.9707316403588812,
+   "probe_ap": 0.7010255042372199,
+   "chance_ap": 0.03271677536619266
+  },
+  "cat_cardigan": {
+   "kind": "detail",
+   "group": "upperbody",
+   "share": 0.023791710309741133,
+   "zero_shot_auroc": 0.9597280105286247,
+   "probe_auroc": 0.9699546839779161,
+   "probe_ap": 0.693785437337476,
+   "chance_ap": 0.02512562814070352
+  },
+  "cat_jacket": {
+   "kind": "detail",
+   "group": "upperbody",
+   "share": 0.16932087813428529,
+   "zero_shot_auroc": 0.9233309157810031,
+   "probe_auroc": 0.974567243569324,
+   "probe_ap": 0.8970001137820828,
+   "chance_ap": 0.17427563348658184
+  },
+  "cat_vest": {
+   "kind": "detail",
+   "group": "upperbody",
+   "share": 0.015775635407537247,
+   "zero_shot_auroc": 0.9457909482213503,
+   "probe_auroc": 0.9488603816929049,
+   "probe_ap": 0.5200439395471087,
+   "chance_ap": 0.015609964717203037
+  },
+  "cat_pants": {
+   "kind": "detail",
+   "group": "lowerbody",
+   "share": 0.2706226886984032,
+   "zero_shot_auroc": 0.9057013506692214,
+   "probe_auroc": 0.9800588963741701,
+   "probe_ap": 0.9474540652924949,
+   "chance_ap": 0.2683630920560248
+  },
+  "cat_shorts": {
+   "kind": "detail",
+   "group": "lowerbody",
+   "share": 0.060943545456488744,
+   "zero_shot_auroc": 0.9630619555556702,
+   "probe_auroc": 0.9817122173533346,
+   "probe_ap": 0.8492960808458825,
+   "chance_ap": 0.05634555757510959
+  },
+  "cat_skirt": {
+   "kind": "detail",
+   "group": "lowerbody",
+   "share": 0.11107073384493704,
+   "zero_shot_auroc": 0.9185764571915882,
+   "probe_auroc": 0.9620619549491644,
+   "probe_ap": 0.8364809225174945,
+   "chance_ap": 0.11429487864856196
+  },
+  "cat_coat": {
+   "kind": "detail",
+   "group": "wholebody",
+   "share": 0.06814732476860264,
+   "zero_shot_auroc": 0.9426990347256273,
+   "probe_auroc": 0.9759175653481186,
+   "probe_ap": 0.7983841478626874,
+   "chance_ap": 0.06906874799529562
+  },
+  "cat_dress": {
+   "kind": "detail",
+   "group": "wholebody",
+   "share": 0.4098245014001411,
+   "zero_shot_auroc": 0.951749298152564,
+   "probe_auroc": 0.9755603048456505,
+   "probe_ap": 0.9646250638012415,
+   "chance_ap": 0.40607291778039134
+  },
+  "cat_jumpsuit": {
+   "kind": "detail",
+   "group": "wholebody",
+   "share": 0.020157756354075372,
+   "zero_shot_auroc": 0.9352719120671765,
+   "probe_auroc": 0.9685442590811371,
+   "probe_ap": 0.673719104080353,
+   "chance_ap": 0.021597348444349407
+  },
+  "cat_cape": {
+   "kind": "detail",
+   "group": "wholebody",
+   "share": 0.003356063359056027,
+   "zero_shot_auroc": 0.9759562607204116,
+   "probe_auroc": 0.9768010291595197,
+   "probe_ap": 0.39863065808440845,
+   "chance_ap": 0.0026729391639046295
+  },
+  "cat_glasses": {
+   "kind": "detail",
+   "group": "head",
+   "share": 0.10641072230178919,
+   "zero_shot_auroc": 0.9183496759506382,
+   "probe_auroc": 0.9674895253694455,
+   "probe_ap": 0.8647398195428332,
+   "chance_ap": 0.10477921522506148
+  },
+  "cat_hat": {
+   "kind": "detail",
+   "group": "head",
+   "share": 0.05532160492507642,
+   "zero_shot_auroc": 0.966110644732523,
+   "probe_auroc": 0.9888039990170174,
+   "probe_ap": 0.8895299470055212,
+   "chance_ap": 0.05388645354431733
+  },
+  "cat_headband_head_covering_hair_accessory": {
+   "kind": "detail",
+   "group": "head",
+   "share": 0.06603108099442082,
+   "zero_shot_auroc": 0.7845411221335834,
+   "probe_auroc": 0.873474237374555,
+   "probe_ap": 0.49735335100064115,
+   "chance_ap": 0.06575430343205389
+  },
+  "cat_tie": {
+   "kind": "detail",
+   "group": "neck",
+   "share": 0.03116649921976871,
+   "zero_shot_auroc": 0.9730239142599847,
+   "probe_auroc": 0.990919770678071,
+   "probe_ap": 0.823727575799915,
+   "chance_ap": 0.03186143483374319
+  },
+  "cat_glove": {
+   "kind": "detail",
+   "group": "arms and hands",
+   "share": 0.01656655479788803,
+   "zero_shot_auroc": 0.8461532700200725,
+   "probe_auroc": 0.969665058869349,
+   "probe_ap": 0.5645560271421154,
+   "chance_ap": 0.015503047150646852
+  },
+  "cat_watch": {
+   "kind": "detail",
+   "group": "arms and hands",
+   "share": 0.0738547700989718,
+   "zero_shot_auroc": 0.7714960182414528,
+   "probe_auroc": 0.8777719955355003,
+   "probe_ap": 0.3967595032514342,
+   "chance_ap": 0.07195552229231263
+  },
+  "cat_belt": {
+   "kind": "detail",
+   "group": "waist",
+   "share": 0.14591393941984995,
+   "zero_shot_auroc": 0.8355201527221922,
+   "probe_auroc": 0.8841251943789872,
+   "probe_ap": 0.6525901834738361,
+   "chance_ap": 0.14476638511707474
+  },
+  "cat_tights_stockings": {
+   "kind": "detail",
+   "group": "legs and feet",
+   "share": 0.04839571620957226,
+   "zero_shot_auroc": 0.8826730843792474,
+   "probe_auroc": 0.9695299685281571,
+   "probe_ap": 0.7651577516855296,
+   "chance_ap": 0.05035817384796322
+  },
+  "cat_sock": {
+   "kind": "detail",
+   "group": "legs and feet",
+   "share": 0.031978794809858706,
+   "zero_shot_auroc": 0.8071378049556344,
+   "probe_auroc": 0.9217681906807729,
+   "probe_ap": 0.30761155407042184,
+   "chance_ap": 0.03154068213407463
+  },
+  "cat_bag_wallet": {
+   "kind": "detail",
+   "group": "others",
+   "share": 0.1520275325452641,
+   "zero_shot_auroc": 0.898149386406545,
+   "probe_auroc": 0.9676286543852624,
+   "probe_ap": 0.8795873844471547,
+   "chance_ap": 0.15053993371110874
+  },
+  "cat_scarf": {
+   "kind": "detail",
+   "group": "others",
+   "share": 0.030140441632286612,
+   "zero_shot_auroc": 0.934083550501461,
+   "probe_auroc": 0.9515201768933113,
+   "probe_ap": 0.6636817509356597,
+   "chance_ap": 0.032930610499305034
+  },
+  "cat_umbrella": {
+   "kind": "detail",
+   "group": "others",
+   "share": 0.0029712917637502406,
+   "zero_shot_auroc": 0.9611290668622959,
+   "probe_auroc": 0.9595684160259117,
+   "probe_ap": 0.6143029586945494,
+   "chance_ap": 0.0033144445632417407
+  },
+  "cat_hood": {
+   "kind": "detail",
+   "group": "garment parts",
+   "share": 0.026677497274534532,
+   "zero_shot_auroc": 0.9630784148849225,
+   "probe_auroc": 0.9823744071057509,
+   "probe_ap": 0.7789477445340491,
+   "chance_ap": 0.025874051106596813
+  },
+  "cat_collar": {
+   "kind": "detail",
+   "group": "garment parts",
+   "share": 0.21395438318975651,
+   "zero_shot_auroc": 0.7707377756213273,
+   "probe_auroc": 0.9425625370639926,
+   "probe_ap": 0.836440715121862,
+   "chance_ap": 0.216508072276275
+  },
+  "cat_lapel": {
+   "kind": "detail",
+   "group": "garment parts",
+   "share": 0.12862059383082874,
+   "zero_shot_auroc": 0.8371520267673968,
+   "probe_auroc": 0.9698631797619569,
+   "probe_ap": 0.851292188978875,
+   "chance_ap": 0.13033251363198975
+  },
+  "cat_epaulette": {
+   "kind": "detail",
+   "group": "garment parts",
+   "share": 0.010987366665954127,
+   "zero_shot_auroc": 0.6667959621499444,
+   "probe_auroc": 0.90752978584837,
+   "probe_ap": 0.24841597098556154,
+   "chance_ap": 0.012081685020848925
+  },
+  "cat_buckle": {
+   "kind": "detail",
+   "group": "closures",
+   "share": 0.0676556721746008,
+   "zero_shot_auroc": 0.7868826763001234,
+   "probe_auroc": 0.8991896121436966,
+   "probe_ap": 0.5034888345308428,
+   "chance_ap": 0.06799957232973378
+  },
+  "cat_applique": {
+   "kind": "detail",
+   "group": "decorations",
+   "share": 0.03666018255274577,
+   "zero_shot_auroc": 0.7622861828154599,
+   "probe_auroc": 0.8745546947892222,
+   "probe_ap": 0.2853783890526979,
+   "chance_ap": 0.033465198332085964
+  },
+  "cat_bead": {
+   "kind": "detail",
+   "group": "decorations",
+   "share": 0.03822064513370813,
+   "zero_shot_auroc": 0.8817097973962489,
+   "probe_auroc": 0.9241381639413803,
+   "probe_ap": 0.47995663912730585,
+   "chance_ap": 0.037634983427777186
+  },
+  "cat_bow": {
+   "kind": "detail",
+   "group": "decorations",
+   "share": 0.008464975096727305,
+   "zero_shot_auroc": 0.9085765695227627,
+   "probe_auroc": 0.9242498387627014,
+   "probe_ap": 0.18593164364569253,
+   "chance_ap": 0.009194910723831926
+  },
+  "cat_flower": {
+   "kind": "detail",
+   "group": "decorations",
+   "share": 0.01536948761249225,
+   "zero_shot_auroc": 0.9052862578267773,
+   "probe_auroc": 0.948731238203661,
+   "probe_ap": 0.43477128803709336,
+   "chance_ap": 0.015503047150646852
+  },
+  "cat_fringe": {
+   "kind": "detail",
+   "group": "decorations",
+   "share": 0.007845065304290202,
+   "zero_shot_auroc": 0.8992799677675102,
+   "probe_auroc": 0.8961061072770045,
+   "probe_ap": 0.3493867408984084,
+   "chance_ap": 0.00887415802416337
+  },
+  "cat_ribbon": {
+   "kind": "detail",
+   "group": "decorations",
+   "share": 0.005087535537932067,
+   "zero_shot_auroc": 0.8592977327969156,
+   "probe_auroc": 0.8692769885173078,
+   "probe_ap": 0.09743927740317503,
+   "chance_ap": 0.004383620228803593
+  },
+  "cat_rivet": {
+   "kind": "detail",
+   "group": "decorations",
+   "share": 0.03884055492614523,
+   "zero_shot_auroc": 0.6421209993431335,
+   "probe_auroc": 0.9105198952896523,
+   "probe_ap": 0.3479292753489713,
+   "chance_ap": 0.03667272532877152
+  },
+  "cat_ruffle": {
+   "kind": "detail",
+   "group": "decorations",
+   "share": 0.03807101173553366,
+   "zero_shot_auroc": 0.8796283774154285,
+   "probe_auroc": 0.8994994332691908,
+   "probe_ap": 0.41197080564869853,
+   "chance_ap": 0.03923874692611996
+  },
+  "cat_sequin": {
+   "kind": "detail",
+   "group": "decorations",
+   "share": 0.008080203501421516,
+   "zero_shot_auroc": 0.872733504277844,
+   "probe_auroc": 0.8785879306405342,
+   "probe_ap": 0.09679166232286024,
+   "chance_ap": 0.00908799315727574
+  },
+  "cat_tassel": {
+   "kind": "detail",
+   "group": "decorations",
+   "share": 0.002137619973921036,
+   "zero_shot_auroc": 0.7923382778194281,
+   "probe_auroc": 0.8527163435793081,
+   "probe_ap": 0.05229893052567087,
+   "chance_ap": 0.0017106810648989629
+  },
+  "layering": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.030632094226288452
+  },
+  "open_layer": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.02776768346123426
+  },
+  "shoulder_drape": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.023086295718347194
+  },
+  "tied_waist": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.020841794745730103
+  },
+  "tucked": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.027425664265406897
+  },
+  "half_tuck": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.02518116329278981
+  },
+  "rolled_sleeves": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.03580513456317736
+  },
+  "popped_collar": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.03606164896004788
+  },
+  "cuffed_hems": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.035206600970479465
+  },
+  "unbuttoned": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.04382120946538125
+  },
+  "tie_front": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.028558602851585044
+  },
+  "shirt_under_knit": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.03262008080203502
+  },
+  "dress_over_trousers": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.02524529189200744
+  },
+  "tights_shorts": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.03338962399264659
+  },
+  "socks_visible": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.026570616275838482
+  },
+  "boots_bare_legs": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.03445843397960711
+  },
+  "monochrome": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.013830401231269105
+  },
+  "tonal": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.01692995019345461
+  },
+  "neutral_palette": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.03935358371988628
+  },
+  "all_black": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.010837733267779655
+  },
+  "colour_block": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.03518522477074026
+  },
+  "pop_of_colour": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.026656121074795324
+  },
+  "clashing": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.032128428208033175
+  },
+  "print_mixing": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.025950706483401382
+  },
+  "texture_mixing": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.027233278467754002
+  },
+  "denim_on_denim": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.04422735726042624
+  },
+  "matching_set": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.03061071802654924
+  },
+  "pastels": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.043650199867467564
+  },
+  "wide_volume": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.031123746820290288
+  },
+  "big_top_slim_bottom": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.02456125350035271
+  },
+  "fitted_top_wide_bottom": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.03123062781898634
+  },
+  "cropped_proportion": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.034479810179346315
+  },
+  "long_line": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.04431286205938308
+  },
+  "high_low": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.04238900408285415
+  },
+  "sporty_mix": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.03890468352536286
+  },
+  "suit_with_sneakers": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.05348325174750433
+  },
+  "vintage_mix": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.026143092281054273
+  },
+  "minimal": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.028408969453410572
+  },
+  "maximal": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.03071759902524529
+  },
+  "statement_accessory": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.021034180543382998
+  },
+  "statement_shoes": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.01169278125734807
+  },
+  "stacked_jewellery": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.028451721852888995
+  },
+  "statement_earrings": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.02473226309826639
+  },
+  "sunglasses": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.0507470981808854
+  },
+  "hat": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.0561125243154272
+  },
+  "scarf_styled": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.03843440713110023
+  },
+  "bag_accent": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.04610846283747675
+  },
+  "contrast_belt": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.028302088454714523
+  },
+  "gloves": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.03120925161924713
+  },
+  "slicked_hair": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.034992838973087366
+  },
+  "updo": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.02235950492721404
+  },
+  "messy_hair": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.03298347619760159
+  },
+  "long_loose_hair": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.028729612449498728
+  },
+  "short_crop": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.03268420940125265
+  },
+  "bold_hair_colour": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.0334110001923858
+  },
+  "red_lip": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.03157264701481371
+  },
+  "graphic_liner": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.026121716081315065
+  },
+  "smoky_eye": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.0235138197131314
+  },
+  "no_makeup": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.03798550693657682
+  },
+  "tattoos": {
+   "kind": "move",
+   "zero_shot_only": true,
+   "fires_on": 0.036168529958743936
+  }
+ },
+ "summary": {
+  "technique": {
+   "zero_shot_auroc": 0.814,
+   "probe_auroc": 0.902,
+   "n": 24,
+   "probe_auroc>=0.8": 24
+  },
+  "detail": {
+   "zero_shot_auroc": 0.843,
+   "probe_auroc": 0.925,
+   "n": 260,
+   "probe_auroc>=0.8": 259
+  },
+  "detail_by_group": {
+   "animal": 0.965,
+   "arms and hands": 0.924,
+   "closures": 0.899,
+   "decorations": 0.898,
+   "garment parts": 0.951,
+   "head": 0.943,
+   "legs and feet": 0.946,
+   "length": 0.918,
+   "lowerbody": 0.975,
+   "neck": 0.991,
+   "neckline type": 0.898,
+   "nickname": 0.941,
+   "non-textile material type": 0.899,
+   "opening type": 0.903,
+   "others": 0.96,
+   "silhouette": 0.899,
+   "textile finishing, manufacturing techniques": 0.891,
+   "textile pattern": 0.926,
+   "upperbody": 0.959,
+   "waist": 0.884,
+   "waistline": 0.871,
+   "wholebody": 0.974
+  }
+ },
+ "runway": {
+  "signatures": {
+   "Alexander McQueen": [
+    [
+     "tattoos",
+     1.37
+    ]
+   ],
+   "Balenciaga": [
+    [
+     "hood",
+     1.86
+    ],
+    [
+     "sunglasses",
+     1.67
+    ],
+    [
+     "big_top_slim_bottom",
+     1.52
+    ],
+    [
+     "quilted",
+     1.51
+    ],
+    [
+     "minimal",
+     1.48
+    ],
+    [
+     "high_low",
+     1.46
+    ],
+    [
+     "short_crop",
+     1.41
+    ],
+    [
+     "slicked_hair",
+     1.39
+    ]
+   ],
+   "Calvin Klein": [
+    [
+     "minimal",
+     2.44
+    ],
+    [
+     "half_tuck",
+     1.78
+    ],
+    [
+     "no_makeup",
+     1.71
+    ],
+    [
+     "rolled_sleeves",
+     1.58
+    ],
+    [
+     "cuffed_hems",
+     1.57
+    ],
+    [
+     "slicked_hair",
+     1.51
+    ],
+    [
+     "monochrome",
+     1.38
+    ],
+    [
+     "tonal",
+     1.35
+    ]
+   ],
+   "Chanel": [
+    [
+     "bow",
+     1.44
+    ],
+    [
+     "stacked_jewellery",
+     1.41
+    ],
+    [
+     "gloves",
+     1.4
+    ],
+    [
+     "tights_shorts",
+     1.38
+    ],
+    [
+     "fringe",
+     1.38
+    ],
+    [
+     "embellished",
+     1.35
+    ],
+    [
+     "ruffles",
+     1.35
+    ]
+   ],
+   "Dior": [
+    [
+     "peplum",
+     1.61
+    ],
+    [
+     "off_shoulder",
+     1.43
+    ],
+    [
+     "draped",
+     1.43
+    ],
+    [
+     "pleated",
+     1.39
+    ],
+    [
+     "ruffles",
+     1.36
+    ],
+    [
+     "hat",
+     1.35
+    ],
+    [
+     "high_waist",
+     1.34
+    ],
+    [
+     "smoky_eye",
+     1.32
+    ]
+   ],
+   "Fendi": [
+    [
+     "peplum",
+     1.76
+    ],
+    [
+     "quilted",
+     1.72
+    ],
+    [
+     "bag_accent",
+     1.55
+    ],
+    [
+     "pop_of_colour",
+     1.32
+    ]
+   ],
+   "Giorgio Armani": [
+    [
+     "statement_earrings",
+     1.92
+    ],
+    [
+     "long_line",
+     1.73
+    ],
+    [
+     "bow",
+     1.68
+    ],
+    [
+     "updo",
+     1.58
+    ],
+    [
+     "ruffles",
+     1.55
+    ],
+    [
+     "embellished",
+     1.55
+    ],
+    [
+     "off_shoulder",
+     1.49
+    ],
+    [
+     "plunging",
+     1.46
+    ]
+   ],
+   "Gucci": [
+    [
+     "sunglasses",
+     1.62
+    ],
+    [
+     "fringe",
+     1.45
+    ],
+    [
+     "maximal",
+     1.45
+    ],
+    [
+     "bold_hair_colour",
+     1.44
+    ],
+    [
+     "print_mixing",
+     1.36
+    ],
+    [
+     "scarf_styled",
+     1.34
+    ]
+   ],
+   "Herm\u00e8s": [
+    [
+     "half_tuck",
+     1.9
+    ],
+    [
+     "cuffed_hems",
+     1.86
+    ],
+    [
+     "tonal",
+     1.57
+    ],
+    [
+     "minimal",
+     1.55
+    ],
+    [
+     "rolled_sleeves",
+     1.54
+    ],
+    [
+     "popped_collar",
+     1.51
+    ],
+    [
+     "unbuttoned",
+     1.5
+    ],
+    [
+     "high_low",
+     1.49
+    ]
+   ],
+   "Louis Vuitton": [
+    [
+     "quilted",
+     1.73
+    ],
+    [
+     "hood",
+     1.69
+    ],
+    [
+     "bag_accent",
+     1.48
+    ],
+    [
+     "distressed",
+     1.44
+    ],
+    [
+     "high_low",
+     1.38
+    ],
+    [
+     "denim_on_denim",
+     1.35
+    ],
+    [
+     "sporty_mix",
+     1.33
+    ],
+    [
+     "suit_with_sneakers",
+     1.31
+    ]
+   ],
+   "Prada": [
+    [
+     "popped_collar",
+     1.37
+    ],
+    [
+     "high_low",
+     1.34
+    ],
+    [
+     "bag_accent",
+     1.32
+    ],
+    [
+     "colour_block",
+     1.31
+    ],
+    [
+     "minimal",
+     1.31
+    ],
+    [
+     "shirt_under_knit",
+     1.3
+    ]
+   ],
+   "Ralph Lauren": [
+    [
+     "popped_collar",
+     1.45
+    ],
+    [
+     "cuffed_hems",
+     1.44
+    ],
+    [
+     "neutral_palette",
+     1.37
+    ],
+    [
+     "dropped_waist",
+     1.35
+    ]
+   ],
+   "Saint Laurent": [
+    [
+     "all_black",
+     1.54
+    ],
+    [
+     "smoky_eye",
+     1.36
+    ],
+    [
+     "sunglasses",
+     1.34
+    ],
+    [
+     "bow",
+     1.31
+    ]
+   ],
+   "Valentino": [
+    [
+     "bow",
+     1.37
+    ],
+    [
+     "statement_earrings",
+     1.35
+    ],
+    [
+     "off_shoulder",
+     1.32
+    ]
+   ],
+   "Versace": [
+    [
+     "colour_block",
+     1.41
+    ],
+    [
+     "bold_hair_colour",
+     1.33
+    ],
+    [
+     "matching_set",
+     1.32
+    ]
+   ]
+  }
+ }
+}

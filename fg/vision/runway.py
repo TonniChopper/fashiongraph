@@ -136,11 +136,16 @@ class RunwayLinker:
         Raises:
             FileNotFoundError: If the index is missing.
         """
+        head_path = None
+        if index_path is None:
+            from fg.vision.runway_archive import archive_head_path, archive_index_path
+            if archive_index_path().exists():             # the 89k-look archive, when built
+                index_path, head_path = archive_index_path(), archive_head_path()
         self.index = VisualIndex.load(index_path or _default_runway_index_path())
         if classifier is None:
             try:
                 from fg.vision.runway_classifier import RunwayClassifier
-                classifier = RunwayClassifier.load()
+                classifier = RunwayClassifier.load(head_path)
             except Exception as exc:  # noqa: BLE001
                 logger.info("runway designer head not loaded (%s) — using k-NN vote.", exc)
                 classifier = None
@@ -156,7 +161,8 @@ class RunwayLinker:
 
         Returns:
             ``{"designers": [(name, score)], "collections": [(show, score)],
-            "nearest": [hit, …], "attribution": "head" | "knn"}``.
+            "nearest": [hit, …], "attribution": "head" | "knn", "era": {...} | None}``;
+            ``era`` is the median year of the 25 nearest dated looks of the top house.
         """
         hits = self.index.search(look_vec, top_k=top_k)
         by_designer: dict[str, float] = defaultdict(float)
@@ -179,9 +185,21 @@ class RunwayLinker:
                          sorted(by_designer.items(), key=lambda kv: -kv[1])[:n_designers]]
             attribution = "knn"
         collections = sorted(by_collection.items(), key=lambda kv: -kv[1])[:n_designers]
+        era = None
+        if any(h.get("year", -1) > 0 for h in hits):
+            from fg.vision.runway_archive import estimate_era
+            wide = self.index.search(look_vec, top_k=max(top_k, 25))
+            era = estimate_era(wide, designers[0][0] if designers else None)
+            if era is not None and designers:
+                try:
+                    from fg.kg.temporal import explain_look
+                    era["why"] = explain_look(look_vec, designers[0][0])
+                except Exception as exc:  # noqa: BLE001
+                    logger.info("no signature explanation (%s)", exc)
         return {
             "designers": designers,
             "collections": [(c, round(s, 3)) for c, s in collections],
             "nearest": hits[:5],
             "attribution": attribution,
+            "era": era,
         }

@@ -1,0 +1,158 @@
+{
+ "raters": {
+  "andrii": {
+   "n": 396,
+   "tie": 0.275,
+   "left": 0.505,
+   "self_consistency": 1.0,
+   "n_repeats": 20
+  },
+  "claude-a": {
+   "n": 396,
+   "tie": 0.0,
+   "left": 0.528,
+   "self_consistency": 1.0,
+   "n_repeats": 36
+  },
+  "claude-b": {
+   "n": 396,
+   "tie": 0.0,
+   "left": 0.533,
+   "self_consistency": 1.0,
+   "n_repeats": 36
+  },
+  "claude-c": {
+   "n": 396,
+   "tie": 0.0,
+   "left": 0.538,
+   "self_consistency": 0.861,
+   "n_repeats": 36
+  }
+ },
+ "agreement": {
+  "andrii | claude-a": {
+   "n": 261,
+   "agree": 0.609
+  },
+  "andrii | claude-b": {
+   "n": 261,
+   "agree": 0.632
+  },
+  "andrii | claude-c": {
+   "n": 261,
+   "agree": 0.586
+  },
+  "claude-a | claude-b": {
+   "n": 360,
+   "agree": 0.892
+  },
+  "claude-a | claude-c": {
+   "n": 360,
+   "agree": 0.853
+  },
+  "claude-b | claude-c": {
+   "n": 360,
+   "agree": 0.861
+  }
+ },
+ "occasion_effect": {
+  "andrii": {
+   "n_pairs": 56,
+   "changes_with_occasion": 0.464
+  },
+  "claude-a": {
+   "n_pairs": 90,
+   "changes_with_occasion": 0.333
+  },
+  "claude-b": {
+   "n_pairs": 90,
+   "changes_with_occasion": 0.356
+  },
+  "claude-c": {
+   "n_pairs": 90,
+   "changes_with_occasion": 0.444
+  }
+ },
+ "predictors": {
+  "andrii": {
+   "surrey_taste_head": {
+    "general": 0.48,
+    "occasion": 0.486
+   },
+   "photo_statistics": {
+    "general": 0.545,
+    "occasion": 0.522
+   },
+   "personal_head_other_shows": {
+    "general": 0.699,
+    "occasion": 0.594
+   },
+   "occasion_text_fit": {
+    "occasion": 0.623
+   },
+   "personal_head_plus_occasion_fit": {
+    "occasion": 0.645
+   }
+  },
+  "claude-a": {
+   "surrey_taste_head": {
+    "general": 0.556,
+    "occasion": 0.511
+   },
+   "photo_statistics": {
+    "general": 0.433,
+    "occasion": 0.478
+   },
+   "personal_head_other_shows": {
+    "general": 0.722,
+    "occasion": 0.578
+   },
+   "occasion_text_fit": {
+    "occasion": 0.678
+   },
+   "personal_head_plus_occasion_fit": {
+    "occasion": 0.589
+   }
+  },
+  "claude-b": {
+   "surrey_taste_head": {
+    "general": 0.55,
+    "occasion": 0.511
+   },
+   "photo_statistics": {
+    "general": 0.533,
+    "occasion": 0.533
+   },
+   "personal_head_other_shows": {
+    "general": 0.683,
+    "occasion": 0.544
+   },
+   "occasion_text_fit": {
+    "occasion": 0.644
+   },
+   "personal_head_plus_occasion_fit": {
+    "occasion": 0.578
+   }
+  },
+  "claude-c": {
+   "surrey_taste_head": {
+    "general": 0.561,
+    "occasion": 0.511
+   },
+   "photo_statistics": {
+    "general": 0.533,
+    "occasion": 0.578
+   },
+   "personal_head_other_shows": {
+    "general": 0.689,
+    "occasion": 0.522
+   },
+   "occasion_text_fit": {
+    "occasion": 0.667
+   },
+   "personal_head_plus_occasion_fit": {
+    "occasion": 0.628
+   }
+  }
+ }
+}

@@ -245,3 +245,187 @@ five annotators vs the other five, Spearman 0.20 → a predictor can reach about
 * The field's spread does not beat the margin (paired −0.021 AUROC); adding it gives
   +0.005 ± 0.004. Most of the spread is the mechanical effect of near-ties (in logits it is near
   chance); a small residual remains (partial Spearman 0.095 given the margin).
+
+## 10. The head shipped in the stylist (`fg/vision/aesthetics.py`, `fg/training/train_taste_head.py`)
+
+At inference there are no siblings, so the deployed head is fitted on outfit codes (PCA-200)
+and scores a single image after projecting out the body subspace (top 32 directions of the
+body codes). Held-out base photos, 5 splits:
+
+| head | all votes | same-body pairs | mean percentile apple / column / hourglass / pear |
+|---|---:|---:|---|
+| plain frozen head (PCA-200) | 0.641 | 0.616 | 0.37 / 0.58 / 0.54 / 0.51 |
+| old MLP `aesthetic_head.npz` (in-sample) | — | — | 0.36 / 0.57 / 0.55 / 0.52 |
+| **body-blind taste head** | 0.609 ± 0.026 | 0.616 ± 0.037 | 0.48 / 0.49 / 0.49 / 0.51 |
+
+Same accuracy where only the garments differ; the three points lost overall are the body
+preference in the votes, which the stylist should not inherit.
+
+## 11. Part 3 pilot: runway pairs within one show (`runway_pairs.py`, `runway_vote.py`, `runway_eval.py`)
+
+396 votes per rater on 2,221 local runway looks (11 houses, 44 shows): 180 general pairs, 90 pairs
+asked under two different occasions, 36 repeats with sides swapped. Pairs never cross shows, so
+venue, light, photographer and casting are constant. Raters: one person (the author) and three
+independent Claude agents viewing side-by-side composites (reported separately, never pooled
+with people). Held-out numbers are on shows not used for fitting (5 folds over shows).
+
+| | andrii | claude-a | claude-b | claude-c |
+|---|---:|---:|---:|---:|
+| ties | 27% | 0% | 0% | 0% |
+| share "left" | 0.505 | 0.528 | 0.533 | 0.538 |
+| consistent on repeats | 1.00 (20 decisive) | 1.00 (36) | 1.00 (36) | 0.86 (36) |
+| choice changes when the occasion changes | 46% (56) | 33% (90) | 36% (90) | 44% (90) |
+| Surrey taste head, no runway training | 0.48 | 0.56 | 0.55 | 0.56 |
+| photo statistics, other shows | 0.55 | 0.43 | 0.53 | 0.53 |
+| personal head on the frozen embedding, other shows | **0.70** | 0.72 | 0.68 | 0.69 |
+| occasion fit cos(look, occasion), no training, occasion votes | **0.62** | 0.68 | 0.64 | 0.67 |
+
+Agreement on the same pairs (ties excluded): andrii with the agents 0.59 / 0.63 / 0.61 (261
+pairs) — about what two Surrey annotators share (0.61); the agents with each other 0.85–0.89.
+
+* Within one show photography carries nothing (0.43–0.55), as designed.
+* A person's own taste transfers across shows at 0.70 from ~200 votes; the Surrey head does not
+  transfer to runway (0.48).
+* The occasion changes a person's choice in almost half of the pairs while plain repeats never
+  change; a zero-training occasion fit predicts those votes at 0.62. This is the first data on
+  which the context term of the taste field can be fitted.
+* Three Claude raters behave like one: their mutual agreement (0.85–0.89) is far above human
+  agreement, while each agrees with the person about as much as two humans agree. Model raters
+  are useful as a pilot and as a comparison, not as a panel.
+* One person, n ≈ 290 decisive votes: intervals are about ±0.06–0.08.
+
+## 12. Designer handwriting on the runway archive (`experiments/handwriting.py`, `fg/vision/runway_archive.py`)
+
+Vogue top-15 (87,547 looks) + the local runway set (2,221) = 89,718 looks, 1,720 shows, 22 houses,
+1991–2026. Held out: every show of a house in a given year (5 folds), so a menswear show cannot
+give away the women's show of the same season. Frozen FashionSigLIP, no fine-tuning.
+
+| method | top-1 | top-3 | top-5 |
+|---|---:|---:|---:|
+| chance / largest house | 0.045 / 0.114 | | |
+| nearest house centroid ("mirror node") | 0.488 | 0.719 | 0.828 |
+| k-NN vote, 25 looks (old RunwayLinker) | 0.614 | 0.815 | 0.881 |
+| **linear head, PCA-256** | **0.661** | **0.850** | **0.911** |
+| linear head, whole show (scores averaged) | 0.759 | 0.898 | 0.941 |
+| (class-balanced head) | 0.630 | 0.814 | 0.881 |
+
+Era from one look: median year of the 25 nearest looks — off by 2.4 years on average, right
+decade 75%, within 3 years 79% (ridge on the year: 2.5 years, 74%, 68%).
+
+Per house (linear, top-1): Chanel 0.88, Ralph Lauren 0.85, Calvin Klein 0.80, Versace 0.77, Armani
+0.68 … Louis Vuitton 0.48; the seven houses with only 3–4 recent shows in the local set are
+almost never recognised (0.0–0.37 even with class balancing): handwriting needs history.
+
+Shipped: `python -m fg.vision.runway_archive build` merges the archive into one index and fits a
+numpy designer head (softmax temperature fitted on held-out house-years, held-out top-1 0.62);
+`RunwayLinker` uses it automatically and now also returns an era ("late 1990s (≈1998)", range,
+closest shows). This replaces the paper's 11-house designer result (top-1 ≈ 0.41, 4.6× chance)
+with 0.66 over 22 houses (≈15× chance).
+
+## 13. Temporal multimodal KG from the Vogue archive (`fg/kg/temporal.py`)
+
+197-concept visual vocabulary (silhouettes, garments, materials, colours/prints, details,
+aesthetics), read from every look as a zero-shot cosine with the concept's text embedding
+(modality gap removed), z-scored per concept and averaged per show (1,677 shows).
+
+Written to the KG (`source = vision:vogue_top15`, removable with `temporal remove`): 1,676
+collection nodes (`part_of` brand, `from_era` decade, 5 most expressed concepts), 114 house
+signatures (`brand known_for concept`), tables `concept_trend` (concept × house × year, 86,877 rows)
+and `house_signature` (house × decade, 484 rows). Examples of signatures, read from photos only:
+Chanel — tweed, crochet, beading, drop waist, quilted fabric, chain belt; McQueen — avant-garde,
+gothic, corset, punk, baroque, victorian; Balenciaga — boxy, hoodie, oversized, puffer jacket;
+Prada — nylon, cotton poplin, colour blocking, loafers. Market shift 2008–13 → 2018–23: up —
+maximalism, oversized, streetwear, logomania, athleisure; down — fitted, sheath, slim, evening
+glamour, cocktail dress.
+
+**Handwriting in KG words.** A house head on the 197 concept activations alone (class-balanced):
+top-1 0.541 / top-3 0.746, against 0.630 / 0.814 for the same head on the full embedding — the
+words carry most of the recognition, which is what lets the stylist explain an attribution
+("reads as Prada ≈2020: hoodie, shorts, neon colours, linen").
+
+**Does the graph help forecast trends? No.** Two rolling-origin backtests, refitted every year:
+
+*Year-ahead, per house and concept* (`trend_backtest.py`, test 2006–2023): own history ρ = 0.41
+(mostly regression to the mean: the house's long-run mean alone gives 0.36), + market 0.42,
++ KG neighbours +0.000, + visual co-occurrence neighbours +0.001. Market-level year-ahead change:
+ρ = 0.22 ± 0.28. Only 74 of the 197 concepts are KG nodes (100 links among them).
+
+*Season-ahead, market level, temporal GNN* (`trend_gnn.py`, `fg/models/temporal_gnn.py`, test
+seasons 2010–2023, 2 seeds):
+
+| model | MAE / persistence | ρ predicted vs actual change |
+|---|---:|---:|
+| same season last year | 0.503 | 0.837 |
+| **ridge (last season, same season a year ago, recent and long-run mean)** | **0.461** | **0.850** |
+| temporal GNN, no edges | 0.535 | 0.824 |
+| temporal GNN, KG edges | 0.597 | 0.790 (paired −0.035 ± 0.021) |
+| temporal GNN, visual edges | 0.708 | 0.742 (paired −0.082 ± 0.034) |
+
+Season-to-season change is mostly the spring/fall cycle; a linear model with a same-season lag
+beats the GNN, and message passing over KG or co-occurrence edges makes it worse. The temporal
+KG is useful for description and explanation (signatures, eras, movers), not for forecasting.
+
+## 14. Styling vocabulary: techniques, garment details, styling moves (`fg/vision/styling.py`, `experiments/styling_eval.py`)
+
+344 detectors on the frozen FashionSigLIP embedding, three layers: 24 curated stylist techniques (unions of
+Fashionpedia labels), 260 Fashionpedia garment details (every informative attribute/category with ≥ 80 images),
+60 unlabelled styling moves (layering, half-tuck, popped collar, tonal dressing, print mixing, hair, makeup…).
+Fashionpedia, 46,781 images, 80/20 split; probes are balanced logistic on PCA-256.
+
+| layer | n | zero-shot AUROC | probe AUROC | probe AUROC ≥ 0.8 |
+|---|---|---|---|---|
+| techniques | 24 | 0.814 | 0.902 | 24/24 |
+| details | 260 | 0.843 | 0.925 | 259/260 |
+
+* The encoder already "knows" most of the vocabulary from text alone; probes add ~0.09 AUROC. The gap is
+  largest for fit and waistline, which the text side barely encodes: tight 0.51 → 0.86, dropped waist 0.40 → 0.82,
+  high waist 0.66 → 0.86. Easiest: hood 0.98, off-shoulder 0.97, lapels 0.97; hardest detail: embossed 0.70.
+* Average precision is much lower than AUROC for rare techniques (pleats AP 0.30 at 5% prevalence): the
+  detectors rank well but fire with false positives — the stylist gets them as hints with probabilities.
+* Moves have no labels: zero-shot, calibrated to fire on ~2–3% of Fashionpedia images. **Unvalidated.**
+* Runway archive → KG: 85 house `known_for` triples (source `vision:styling`), 153,768 `technique_trend` rows
+  (entry × house × year). Signatures read sensibly: Calvin Klein minimal ×2.44, half-tuck, no-makeup makeup;
+  Hermès half-tuck ×1.9, cuffed hems, tonal; Balenciaga hood ×1.86, sunglasses, oversized-top/slim-bottom;
+  Fendi peplum, quilting, the bag as accent; Saint Laurent all-black, smoky eye; Gucci maximal, print mixing.
+
+## 15. Transfer to ordinary people: Chictopia votes (`experiments/street_fashionability.py`)
+
+Fashion144k (48,050 posts downloaded; train+valid 33,583, test 14,467). Target: the crowd's fashionability vote.
+
+| predictor | Spearman ρ | AUROC top vs bottom 30% |
+|---|---|---|
+| fans only | 0.436 | 0.760 |
+| embedding (ridge, PCA-256) | 0.351 | 0.711 |
+| embedding + fans | 0.474 | 0.779 |
+| embedding → residual beyond fans | 0.224 | — |
+| Surrey taste head, zero-shot | 0.063 | 0.532 |
+| 344 styling detectors | 0.300 | 0.683 |
+| — techniques only / details only / moves only | 0.126 / 0.285 / 0.215 | 0.577 / 0.675 / 0.635 |
+
+* Popularity is the biggest single signal (the social confound again); the look still carries real
+  information beyond it (ρ 0.22 against the residual).
+* The Surrey head barely transfers to street photos (ρ 0.06): lab pairwise taste on standardised shots
+  is not crowd fashionability on Chictopia.
+* The interpretable vocabulary recovers ~85% of what the raw embedding gets (0.300 vs 0.351), but no single
+  technique matters much on its own (|ρ| ≤ 0.08 vs the residual): fashionability here is a combination, not a trick.
+
+## 16. One taste head for studio and street (`experiments/street_taste_head.py`)
+
+Joint body-blind Bradley-Terry head: Surrey pairwise votes + Chictopia pairs (train posts with similar fans,
+|Δfanlog| < 0.25, and a clear gap in the popularity-removed score, |Δresidual| > 1.5; 181k pairs). Shared space:
+Surrey body subspace projected out, PCA-200 over both sources. Street weight λ swept; 5 Surrey splits.
+
+| λ (street weight) | Surrey held-out acc | street ρ vs residual | ρ vs raw score | fan-matched street pairs acc |
+|---|---|---|---|---|
+| 0 (Surrey only, shared space) | 0.601 ± 0.016 | 0.044 | 0.072 | 0.516 |
+| 0.25 | 0.602 ± 0.016 | 0.148 | 0.229 | 0.561 |
+| **0.5 (shipped)** | 0.589 ± 0.012 | 0.177 | 0.269 | 0.576 |
+| 0.75 | 0.579 ± 0.017 | 0.194 | 0.290 | 0.585 |
+| 1 (street only) | 0.552 ± 0.019 | 0.198 | 0.294 | 0.589 |
+
+* Previous shipped head (Surrey only, its own space): 0.609 ± 0.026 on the same splits.
+* Up to λ = 0.25 street training is free on Surrey; λ = 0.5 costs ~0.02 on studio pairs and gains 4× on the
+  street. Shipped at 0.5 because the stylist reviews ordinary people's photos (Surrey-only head kept as
+  `taste_head.surrey.npz`). Still body-blind: mean percentile per Surrey body shape spread 0.007 (was 0.010).
+* Ceiling for comparison: a pointwise ridge on the embedding against the residual reaches ρ 0.224 (§15).
+* Percentile reference is now the street train posts: "better than X% of real street-style looks".

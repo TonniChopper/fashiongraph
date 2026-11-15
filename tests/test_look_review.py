@@ -77,3 +77,17 @@ def test_intent_is_style():
 def test_retrieval_query_includes_garments_and_occasion():
     q = LookReview._retrieval_query(Perception(garments=["Dress", "Belt"]), "gala")
     assert "Dress" in q and "gala" in q
+
+
+def test_styling_techniques_reach_the_prompt():
+    from fg.vision.styling import TECHNIQUES, StylingDetector
+    keys = list(TECHNIQUES)
+    W = np.zeros((len(keys), 2)); b = np.full(len(keys), -5.0)
+    W[keys.index("belted"), 0] = 10.0; W[keys.index("asymmetric"), 0] = 8.0
+    det = StylingDetector(keys, W, b, np.full(len(keys), 0.5))
+    hits = det.detect(np.array([1.0, 0.0]))
+    assert [h[0] for h in hits] == ["belted", "asymmetric"]
+    r = _reviewer(embedder=_FakeEmbedder(), styling_detector=det)
+    r.review(object(), occasion="")
+    _, user = r.llm.last_messages
+    assert "a belt at the waist" in user.content and "hair, makeup" in user.content

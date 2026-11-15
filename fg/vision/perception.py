@@ -28,11 +28,12 @@ class PerceptionStack:
         embedder: Fashion image/text embedder.
         segmenter: Garment segmenter.
         visual_index: Product visual index (similar pieces).
-        aesthetic_scorer: Learned taste scorer.
+        aesthetic_scorer: Body-blind taste head (``TasteHead``).
         movement_matcher: Art/architecture aesthetic-movement matcher.
         kg: Knowledge graph (also shared with the context builder).
         kg_linker: Text-descriptor KG entity linker.
         runway_linker: Runway image↔image designer linker.
+        styling_detector: Styling-technique probes (asymmetry, draping, belt…).
     """
 
     embedder: Any | None = None
@@ -44,6 +45,7 @@ class PerceptionStack:
     kg: Any | None = None
     kg_linker: Any | None = None
     runway_linker: Any | None = None
+    styling_detector: Any | None = None
 
 
 def _try(note: Note, name: str, fn: Callable[[], Any]) -> Any | None:
@@ -89,9 +91,14 @@ def build_perception_stack(
     s.visual_index = _try(note, "product visual index", _load_product_index)
 
     def _load_scorer():
-        from fg.vision.aesthetics import AestheticScorer
-        return AestheticScorer.load()
-    s.aesthetic_scorer = _try(note, "aesthetic scorer", _load_scorer)
+        from fg.vision.aesthetics import TasteHead
+        return TasteHead.load()
+    s.aesthetic_scorer = _try(note, "taste head", _load_scorer)
+
+    def _load_styling():
+        from fg.vision.styling import StylingDetector
+        return StylingDetector.load()
+    s.styling_detector = _try(note, "styling detector", _load_styling)
 
     def _load_kg():
         from fg.kg.store import KnowledgeGraph, _default_db_path

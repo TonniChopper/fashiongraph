@@ -94,7 +94,7 @@ A user's outfit photo is matched **image-to-image against real collections**, th
 - **Marqo-FashionSigLIP** embedder (shared image/text space, SOTA fashion retrieval) via OpenCLIP.
 - **VLM look review** — Qwen2.5-VL reads the actual photo (garments, textures, wall text, gender presentation) rather than hallucinating from a caption.
 - **Runway grounding index** — the image↔image bridge described above.
-- **Learned aesthetic scorer** — a Bradley-Terry / RankNet head over frozen embeddings, trained on human pairwise taste judgments (Surrey), giving the stylist a *learned* sense of "which look is stronger."
+- **Body-blind taste head** — a linear Bradley-Terry head over frozen embeddings, trained on human pairwise taste judgments (Surrey) with the body-shape subspace projected out, so the stylist gets a *learned* sense of "which look is stronger" that rates the garments, not the wearer's body (`python -m fg.training.train_taste_head`).
 - **Aesthetic-movement matcher** — projects looks onto art/architecture movements for interpretable lineage.
 - **Fabric-texture recognition** — mirror-node infrastructure for swatch → fabric identification (ontology in place; visual layer staged).
 
@@ -142,7 +142,7 @@ Measured on honest, leakage-controlled splits (held-out whole collections, not r
 | **Cross-collection designer recognition** (zero-training, image→image) | **top-1 ≈ 0.42**, top-3 ≈ 0.59, top-5 ≈ 0.65 vs. 0.09 random (**~4.6× baseline**) |
 | **KG-grounded vs. RAG-only answers** (fact coverage) | **+38%** more verifiable, correctly-attributed facts |
 | **Blind LLM-judge preference** (KG-grounded vs. ungrounded, position-debiased) | KG-grounded preferred in **~63%** of head-to-head comparisons |
-| **Aesthetic scorer** (held-out pairwise taste) | **~0.71** agreement with human judgments |
+| **Taste head** (held-out pairwise taste, unseen photos) | **0.61** on individual votes, 0.62 on same-body pairs (ceiling: 9 annotators predict the 10th at 0.68) |
 | **Fashion-LLM fine-tune** (on-domain fluency, blind A/B vs. base) | preferred for tone & specificity in **~68%** of prompts |
 
 *Evaluation harnesses are reproducible and report confidence intervals; the designer-recognition metric deliberately holds out entire collections so the score reflects genuine cross-season generalisation rather than memorisation.*
@@ -227,7 +227,7 @@ docker compose up --build   #  → http://localhost:8000
 - [x] RAG + Fusion Context + Output Contract + Memory
 - [x] Fashion vision embedder + VLM look review
 - [x] Runway visual grounding + multimodal KG (mirror nodes, VLM-extracted edges)
-- [x] Evaluation harnesses (designer top-k, KG-vs-RAG lift, LLM-judge, aesthetic scorer)
+- [x] Evaluation harnesses (designer top-k, KG-vs-RAG lift, LLM-judge, taste head)
 - [x] Fashion-LLM data pipeline + LoRA fine-tune
 - [x] Book/corpus ingestion into KG + RAG (one source, both stores)
 - [x] Autonomous ReAct agent + web search + self-growing knowledge

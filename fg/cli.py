@@ -285,7 +285,7 @@ def _build_look_review(backend: str | None):
         visual_index=stack.visual_index, aesthetic_scorer=stack.aesthetic_scorer,
         movement_matcher=stack.movement_matcher,
         style_viewpoints=stack.style_viewpoints, kg_linker=stack.kg_linker,
-        runway_linker=stack.runway_linker, kg=stack.kg,
+        runway_linker=stack.runway_linker, styling_detector=stack.styling_detector, kg=stack.kg,
         context_builder=ctx, vision=True,
     )
 

@@ -70,7 +70,7 @@ def rater_basics(P, V):
         cons = [y_of(vs[o]) != y_of(vs[i]) for o, i in reps
                 if o in vs and i in vs and y_of(vs[o]) is not None and y_of(vs[i]) is not None]
         out[r] = dict(n=len(vs), tie=round(ch.count("tie") / max(len(ch), 1), 3),
-                      left=round(ch.count("left") / max(len(ch) - ch.count("tie"), 1), 3),
+                      left=round(ch.count("left") / max(ch.count("left") + ch.count("right"), 1), 3),
                       self_consistency=round(float(np.mean(cons)), 3) if cons else None, n_repeats=len(cons))
     return out
 

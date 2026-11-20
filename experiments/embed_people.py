@@ -21,6 +21,7 @@ sys.path.insert(0, ".")
 CACHE = Path("data/processed/embed_cache")
 EMB = Path("data/embeddings")
 _emb = None
+GENDER_PROMPTS = ["a photo of a man wearing an outfit", "a photo of a woman wearing an outfit"]
 
 
 def embedder():
@@ -82,6 +83,28 @@ def fashion144k(a):
     print("wrote", EMB / "fashion144k_fashionsiglip.npz")
 
 
+def richwear(a):
+    """RichWear street photos (whatever part of the archive was downloaded)."""
+    from PIL import Image
+    root = "data/raw/richwear/RichWear/photos/"
+    names = sorted(os.path.relpath(f, root) for f in glob.glob(root + "*/*.jpg"))
+    CACHE.mkdir(parents=True, exist_ok=True)
+    chunk, parts = 2048, []
+    for c0 in range(0, len(names), chunk):
+        part = names[c0:c0 + chunk]
+        c = CACHE / f"rw_{c0:06d}_{len(part)}.npz"
+        if not (c.exists() and list(np.load(c)["names"]) == part):
+            vecs = [encode([Image.open(root + n).convert("RGB") for n in part[s:s + a.batch]], a.batch)
+                    for s in range(0, len(part), a.batch)]
+            np.savez(c, names=np.array(part), E=np.concatenate(vecs))
+            print(f"richwear: {c0 + len(part)}/{len(names)}", flush=True)
+        parts.append(np.load(c))
+    T = np.asarray(embedder().encode_texts(GENDER_PROMPTS), np.float32)
+    np.savez_compressed(EMB / "richwear_fashionsiglip.npz", names=np.concatenate([p["names"] for p in parts]),
+                        embeddings=np.concatenate([p["E"] for p in parts]), gender_text=T)
+    print("wrote", EMB / "richwear_fashionsiglip.npz")
+
+
 def texts(a):
     from fg.vision.styling import load_vocab, prompts
     vocab = load_vocab()
@@ -92,11 +115,11 @@ def texts(a):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("what", choices=["fashionpedia", "fashion144k", "texts", "all"])
+    ap.add_argument("what", choices=["fashionpedia", "fashion144k", "richwear", "texts", "all"])
     ap.add_argument("--batch", type=int, default=64)
     a = ap.parse_args()
     for w in (["texts", "fashionpedia", "fashion144k"] if a.what == "all" else [a.what]):
-        {"fashionpedia": fashionpedia, "fashion144k": fashion144k, "texts": texts}[w](a)
+        {"fashionpedia": fashionpedia, "fashion144k": fashion144k, "richwear": richwear, "texts": texts}[w](a)
 
 
 if __name__ == "__main__":

@@ -44,3 +44,23 @@ frontend/node_modules
 experiments/paper/PAPER.pdf
 experiments/paper/pg-*.jpg
 experiments/paper/.paper_nomermaid.md
+experiments/paper/
+# Generated results, KG databases, exports and backups (rebuilt by scripts, kept locally)
+data/kg/
+data/boards/
+experiments/out/
+experiments/sparql/
+**/_to_delete/
+*.bak*
+*.sqlite
+*.sqlite-journal
+*.ttl
+*.trig
+
+# LaTeX build files
+*.aux
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+experiments/paper/arxiv/*.log
+experiments/paper/arxiv/*.out

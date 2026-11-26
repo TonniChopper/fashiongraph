@@ -29,6 +29,10 @@ rag = [
     "sentence-transformers>=3.0.0",
     "langchain-text-splitters>=0.2.0",
 ]
+# RDF export + SPARQL over the KG (fg.kg.rdf_export)
+rdf = [
+    "rdflib>=7.0.0",
+]
 # Vision + embeddings (inference on MPS/CPU)
 vision = [
     "torch>=2.2.0",

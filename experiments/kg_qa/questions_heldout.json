@@ -1,0 +1,602 @@
+{
+ "about": "34 held-out questions, written on 26 Nov 2026 without looking at the graph or at the curated tenure table, to check whether the KG answers questions it was not tuned on. The original 20 (questions.json) were written on 22 Nov, and the curated tenures that raised their score were added on 23 Nov. Gold answers are public knowledge as of mid-2026. Same templates and scoring as questions.json; also_ok lists true answers outside the question's scope (e.g. menswear or interim directors), which are not penalised.",
+ "templates": "same as questions.json",
+ "questions": [
+  {
+   "id": "H01",
+   "kind": "single-hop",
+   "q": "Who founded Prada?",
+   "template": "founded_by",
+   "A": [
+    "Prada|brand"
+   ],
+   "gold": [
+    [
+     "Mario Prada"
+    ],
+    [
+     "Martino Prada"
+    ]
+   ]
+  },
+  {
+   "id": "H02",
+   "kind": "single-hop",
+   "q": "Who founded Fendi?",
+   "template": "founded_by",
+   "A": [
+    "Fendi|brand"
+   ],
+   "gold": [
+    [
+     "Adele Fendi",
+     "Adele Casagrande"
+    ],
+    [
+     "Edoardo Fendi"
+    ]
+   ]
+  },
+  {
+   "id": "H03",
+   "kind": "single-hop",
+   "q": "Who founded Givenchy?",
+   "template": "founded_by",
+   "A": [
+    "Givenchy|brand"
+   ],
+   "gold": [
+    [
+     "Hubert de Givenchy"
+    ]
+   ]
+  },
+  {
+   "id": "H04",
+   "kind": "single-hop",
+   "q": "Who founded Louis Vuitton?",
+   "template": "founded_by",
+   "A": [
+    "Louis Vuitton|brand"
+   ],
+   "gold": [
+    [
+     "Louis Vuitton"
+    ]
+   ]
+  },
+  {
+   "id": "H05",
+   "kind": "single-hop",
+   "q": "Who founded Burberry?",
+   "template": "founded_by",
+   "A": [
+    "Burberry|brand"
+   ],
+   "gold": [
+    [
+     "Thomas Burberry"
+    ]
+   ]
+  },
+  {
+   "id": "H06",
+   "kind": "single-hop",
+   "q": "Who founded Valentino?",
+   "template": "founded_by",
+   "A": [
+    "Valentino|brand"
+   ],
+   "gold": [
+    [
+     "Valentino Garavani",
+     "Valentino"
+    ],
+    [
+     "Giancarlo Giammetti"
+    ]
+   ]
+  },
+  {
+   "id": "H07",
+   "kind": "single-hop",
+   "q": "Who founded Versace?",
+   "template": "founded_by",
+   "A": [
+    "Versace|brand"
+   ],
+   "gold": [
+    [
+     "Gianni Versace"
+    ]
+   ],
+   "also_ok": [
+    "Santo Versace",
+    "Donatella Versace"
+   ]
+  },
+  {
+   "id": "H08",
+   "kind": "single-hop",
+   "q": "Who founded Bottega Veneta?",
+   "template": "founded_by",
+   "A": [
+    "Bottega Veneta|brand"
+   ],
+   "gold": [
+    [
+     "Michele Taddei"
+    ],
+    [
+     "Renzo Zengiaro"
+    ]
+   ]
+  },
+  {
+   "id": "H09",
+   "kind": "single-hop",
+   "q": "Who founded Maison Margiela?",
+   "template": "founded_by",
+   "A": [
+    "Maison Margiela|brand"
+   ],
+   "gold": [
+    [
+     "Martin Margiela"
+    ],
+    [
+     "Jenny Meirens"
+    ]
+   ]
+  },
+  {
+   "id": "H10",
+   "kind": "single-hop",
+   "q": "Who founded Dior?",
+   "template": "founded_by",
+   "A": [
+    "Dior|brand"
+   ],
+   "gold": [
+    [
+     "Christian Dior"
+    ]
+   ],
+   "also_ok": [
+    "Marcel Boussac"
+   ]
+  },
+  {
+   "id": "H11",
+   "kind": "single-hop",
+   "q": "Who founded Saint Laurent?",
+   "template": "founded_by",
+   "A": [
+    "Saint Laurent|brand"
+   ],
+   "gold": [
+    [
+     "Yves Saint Laurent"
+    ],
+    [
+     "Pierre Berge"
+    ]
+   ]
+  },
+  {
+   "id": "H12",
+   "kind": "single-hop",
+   "q": "Who founded Alexander McQueen?",
+   "template": "founded_by",
+   "A": [
+    "Alexander McQueen|brand"
+   ],
+   "gold": [
+    [
+     "Lee Alexander McQueen",
+     "Alexander McQueen",
+     "Lee McQueen"
+    ]
+   ]
+  },
+  {
+   "id": "H13",
+   "kind": "single-hop",
+   "q": "In which city is Prada based?",
+   "template": "based_in",
+   "A": [
+    "Prada|brand"
+   ],
+   "gold": [
+    [
+     "Milan",
+     "Milano"
+    ]
+   ]
+  },
+  {
+   "id": "H14",
+   "kind": "single-hop",
+   "q": "In which city is Hermes based?",
+   "template": "based_in",
+   "A": [
+    "Hermes|brand"
+   ],
+   "gold": [
+    [
+     "Paris"
+    ]
+   ]
+  },
+  {
+   "id": "H15",
+   "kind": "single-hop",
+   "q": "In which city is Burberry based?",
+   "template": "based_in",
+   "A": [
+    "Burberry|brand"
+   ],
+   "gold": [
+    [
+     "London"
+    ]
+   ]
+  },
+  {
+   "id": "H16",
+   "kind": "single-hop",
+   "q": "In which city is Valentino based?",
+   "template": "based_in",
+   "A": [
+    "Valentino|brand"
+   ],
+   "gold": [
+    [
+     "Rome",
+     "Roma"
+    ]
+   ]
+  },
+  {
+   "id": "H17",
+   "kind": "single-hop",
+   "q": "In which city is Versace based?",
+   "template": "based_in",
+   "A": [
+    "Versace|brand"
+   ],
+   "gold": [
+    [
+     "Milan",
+     "Milano"
+    ]
+   ]
+  },
+  {
+   "id": "H18",
+   "kind": "single-hop",
+   "q": "In which city is Acne Studios based?",
+   "template": "based_in",
+   "A": [
+    "Acne Studios|brand"
+   ],
+   "gold": [
+    [
+     "Stockholm"
+    ]
+   ]
+  },
+  {
+   "id": "H19",
+   "kind": "single-hop",
+   "q": "In which city is Comme des Garcons based?",
+   "template": "based_in",
+   "A": [
+    "Comme des Garcons|brand"
+   ],
+   "gold": [
+    [
+     "Tokyo"
+    ]
+   ]
+  },
+  {
+   "id": "H20",
+   "kind": "single-hop",
+   "q": "In which city is Balmain based?",
+   "template": "based_in",
+   "A": [
+    "Balmain|brand"
+   ],
+   "gold": [
+    [
+     "Paris"
+    ]
+   ]
+  },
+  {
+   "id": "H21",
+   "kind": "list",
+   "q": "Who has been creative director of Balenciaga since 1997?",
+   "template": "directors_of",
+   "A": [
+    "Balenciaga|brand"
+   ],
+   "gold": [
+    [
+     "Nicolas Ghesquiere"
+    ],
+    [
+     "Alexander Wang"
+    ],
+    [
+     "Demna",
+     "Demna Gvasalia"
+    ],
+    [
+     "Pierpaolo Piccioli"
+    ]
+   ],
+   "also_ok": [
+    "Cristobal Balenciaga"
+   ]
+  },
+  {
+   "id": "H22",
+   "kind": "list",
+   "q": "Who has been women's creative director of Louis Vuitton?",
+   "template": "directors_of",
+   "A": [
+    "Louis Vuitton|brand"
+   ],
+   "gold": [
+    [
+     "Marc Jacobs"
+    ],
+    [
+     "Nicolas Ghesquiere"
+    ]
+   ],
+   "also_ok": [
+    "Kim Jones",
+    "Virgil Abloh",
+    "Pharrell Williams"
+   ]
+  },
+  {
+   "id": "H23",
+   "kind": "list",
+   "q": "Who has been women's creative director of Dior since 1997?",
+   "template": "directors_of",
+   "A": [
+    "Dior|brand"
+   ],
+   "gold": [
+    [
+     "John Galliano"
+    ],
+    [
+     "Raf Simons"
+    ],
+    [
+     "Maria Grazia Chiuri"
+    ],
+    [
+     "Jonathan Anderson",
+     "JW Anderson"
+    ]
+   ],
+   "also_ok": [
+    "Bill Gaytten",
+    "Serge Ruffieux",
+    "Lucie Meier",
+    "Kris Van Assche",
+    "Kim Jones",
+    "Hedi Slimane",
+    "Christian Dior",
+    "Yves Saint Laurent",
+    "Marc Bohan",
+    "Gianfranco Ferre"
+   ]
+  },
+  {
+   "id": "H24",
+   "kind": "list",
+   "q": "Who has been creative director of Chanel since 1983?",
+   "template": "directors_of",
+   "A": [
+    "Chanel|brand"
+   ],
+   "gold": [
+    [
+     "Karl Lagerfeld"
+    ],
+    [
+     "Virginie Viard"
+    ],
+    [
+     "Matthieu Blazy"
+    ]
+   ],
+   "also_ok": [
+    "Coco Chanel",
+    "Gabrielle Chanel"
+   ]
+  },
+  {
+   "id": "H25",
+   "kind": "reverse",
+   "q": "Which houses has Nicolas Ghesquiere been creative director of?",
+   "template": "houses_of",
+   "A": [
+    "Nicolas Ghesquiere|designer"
+   ],
+   "gold": [
+    [
+     "Balenciaga"
+    ],
+    [
+     "Louis Vuitton"
+    ]
+   ]
+  },
+  {
+   "id": "H26",
+   "kind": "reverse",
+   "q": "Which houses has John Galliano been creative director of?",
+   "template": "houses_of",
+   "A": [
+    "John Galliano|designer"
+   ],
+   "gold": [
+    [
+     "Givenchy"
+    ],
+    [
+     "Dior"
+    ],
+    [
+     "Maison Margiela",
+     "Margiela"
+    ]
+   ],
+   "also_ok": [
+    "John Galliano"
+   ]
+  },
+  {
+   "id": "H27",
+   "kind": "reverse",
+   "q": "Which houses has Alber Elbaz been creative director of?",
+   "template": "houses_of",
+   "A": [
+    "Alber Elbaz|designer"
+   ],
+   "gold": [
+    [
+     "Lanvin"
+    ]
+   ],
+   "also_ok": [
+    "Saint Laurent",
+    "Yves Saint Laurent",
+    "Guy Laroche",
+    "AZ Factory"
+   ]
+  },
+  {
+   "id": "H28",
+   "kind": "reverse",
+   "q": "Which houses has Marc Jacobs been creative director of?",
+   "template": "houses_of",
+   "A": [
+    "Marc Jacobs|designer"
+   ],
+   "gold": [
+    [
+     "Louis Vuitton"
+    ],
+    [
+     "Perry Ellis"
+    ]
+   ],
+   "also_ok": [
+    "Marc Jacobs"
+   ]
+  },
+  {
+   "id": "H29",
+   "kind": "multi-hop",
+   "q": "Which designer was creative director of both Balenciaga and Louis Vuitton?",
+   "template": "shared_director",
+   "A": [
+    "Balenciaga|brand"
+   ],
+   "B": [
+    "Louis Vuitton|brand"
+   ],
+   "gold": [
+    [
+     "Nicolas Ghesquiere"
+    ]
+   ]
+  },
+  {
+   "id": "H30",
+   "kind": "multi-hop",
+   "q": "Which designer was creative director of both Dior and Maison Margiela?",
+   "template": "shared_director",
+   "A": [
+    "Dior|brand"
+   ],
+   "B": [
+    "Maison Margiela|brand"
+   ],
+   "gold": [
+    [
+     "John Galliano"
+    ]
+   ]
+  },
+  {
+   "id": "H31",
+   "kind": "multi-hop",
+   "q": "In which city is the house founded by Thomas Burberry based?",
+   "template": "city_of_house_founded_by",
+   "A": [
+    "Thomas Burberry|designer"
+   ],
+   "gold": [
+    [
+     "London"
+    ]
+   ]
+  },
+  {
+   "id": "H32",
+   "kind": "multi-hop",
+   "q": "In which city is the house founded by Gianni Versace based?",
+   "template": "city_of_house_founded_by",
+   "A": [
+    "Gianni Versace|designer"
+   ],
+   "gold": [
+    [
+     "Milan",
+     "Milano"
+    ]
+   ]
+  },
+  {
+   "id": "H33",
+   "kind": "single-hop",
+   "q": "Who succeeded Karl Lagerfeld at Chanel?",
+   "template": "successor_of",
+   "A": [
+    "Karl Lagerfeld|designer"
+   ],
+   "gold": [
+    [
+     "Virginie Viard"
+    ]
+   ]
+  },
+  {
+   "id": "H34",
+   "kind": "single-hop",
+   "q": "Who succeeded Raf Simons at Dior?",
+   "template": "successor_of",
+   "A": [
+    "Raf Simons|designer"
+   ],
+   "gold": [
+    [
+     "Maria Grazia Chiuri"
+    ]
+   ],
+   "also_ok": [
+    "Jil Sander"
+   ]
+  }
+ ]
+}

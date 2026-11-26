@@ -41,8 +41,8 @@ logger: logging.Logger = logging.getLogger(__name__)
 #: KG relations whose objects are look-relevant *concepts* (visually grounded or
 #: aesthetic), as opposed to biographical facts (based_in, founded_by, …).
 CONCEPT_RELATIONS: frozenset[str] = frozenset({
-    "uses_material", "has_silhouette", "known_for", "from_era",
-    "associated_with", "influenced_by",
+    "uses_material", "has_silhouette", "known_for", "from_era", "has_aesthetic", "features",
+    "has_colour", "has_texture", "influenced_by",
 })
 
 _WORD_RE = re.compile(r"[a-z0-9]+")

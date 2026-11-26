@@ -429,3 +429,166 @@ Surrey body subspace projected out, PCA-200 over both sources. Street weight λ 
   `taste_head.surrey.npz`). Still body-blind: mean percentile per Surrey body shape spread 0.007 (was 0.010).
 * Ceiling for comparison: a pointwise ridge on the embedding against the residual reaches ρ 0.224 (§15).
 * Percentile reference is now the street train posts: "better than X% of real street-style looks".
+
+## 17. The team's votes (`experiments/team_eval.py`, bot data up to 17 Nov 2026)
+
+332 votes from 5 team members on `people_pairs.jsonl` (runway 120, Fashionpedia 102, Fashion144k 69, RichWear 41):
+left 139, right 132, can't choose 43, both bad 18. Plus the earlier within-show runway pilot (396 votes, one rater)
+and Claude raters (160 + 1,188 votes, never used for training). Accuracy = share of left/right votes predicted;
+95% CIs from a cluster bootstrap over pairs.
+
+**Vote quality.** Agreement between two people on the same pair: 0.572 (159 rater pairs); without the one rater who
+is self-inconsistent on swapped repeats (4/7) 0.595. By source: Fashionpedia 0.737, runway 0.598, Fashion144k 0.333
+(no agreement at all), RichWear 0.50 (6 pairs). Ceiling proxy — a person against the majority of the others: 0.633.
+Claude against each person: 0.600 — inside the human range.
+
+| predictor of team choices | accuracy | 95% CI |
+|---|---|---|
+| Surrey-only head | 0.461 | 0.39–0.53 |
+| **shipped joint head (Surrey + Chictopia)** | **0.557** | 0.49–0.63 |
+| street ridge (Chictopia score beyond fans) | 0.539 | 0.47–0.61 |
+| Chictopia crowd score (Fashion144k pairs only) | 0.481 | 0.38–0.59 |
+| Claude rater (where it voted) | 0.611 | 0.53–0.69 |
+| head tuned on human votes (nested CV, 3 fold seeds) | 0.539 | Δ vs shipped −0.018 [−0.14, +0.05] |
+| Claude votes as teacher (pilot shows only), k = 32 | 0.583 | 0.52–0.65 |
+
+* The switch to the joint head (§16) was right: the Surrey-only head is below chance on real people's votes.
+* 148 voted pairs are too few to tune anything: every tuned variant is within noise of the shipped head; it stays.
+* Claude-as-teacher is the one direction that helps on both test sets (team 0.583, pilot leave-show-out 0.585–0.603
+  vs 0.540), but not reliably (the k = 64 variant drops to 0.535 on the team) — worth revisiting with more labels.
+* "Both are bad" is weakly predictable from low head percentiles (AUROC 0.57; mean percentile 0.38 vs 0.43);
+  "can't choose" is not explained by a small utility gap (AUROC 0.47).
+* People most often name the overall impression as decisive (21 of 88), Claude the occasion (54 of 154).
+* Bot changes from this: Fashion144k moved to the end of the queue; a shared order (pairs collect ≥ 3 votes first);
+  the second occasion of a pair shown ~10 pairs after the first (no one had voted both occasions of any pair).
+
+## 18. Street vs runway (`experiments/street_trends.py`)
+
+344 styling detectors on 10,403 RichWear photos (wear.jp, 2017-03 – 2020-01) and the runway archive. Street change
+is taken only between the same months of consecutive years (season fixed), 4 comparisons; Spearman across detectors.
+
+| relation | mean ρ | permutation p |
+|---|---|---|
+| runway change a year earlier vs street change ("trickle-down") | +0.019 | 0.47 |
+| runway change in the same years | +0.091 | 0.0005 |
+| runway change a year later (street leads) | +0.046 | 0.08 |
+
+* No sign that the street follows the runway a year later. Street and runway move together in the same years, but
+  mostly through one comparison (Jan 2019 → Jan 2020, ρ 0.39); women-only: +0.007 / +0.055 / +0.047. Detectors are
+  correlated, so the permutation p-values are optimistic.
+* Street-heavy moves: half-tuck, hood, quilting, high-low, denim on denim, cuffed hems, minimal, no-makeup makeup.
+  Runway-heavy: fringe, plunging neckline, long column line, updo, clashing colours, maximalism, statement earrings.
+* KG: 1,032 `technique_trend` rows for house "street (wear.jp)", 2017–2019 (yearly; season mix differs by year).
+
+## 19. KG ontology cleanup (`fg/kg/ontology.py`)
+
+The stored KG had drifted from its schema: 64 subject types and 141 object types (`sub_brand` next to
+`sub-brand`, `helicopter_model`, `airline`, `lipstick`, `film director`…), and `associated_with` was 35% of all edges
+(5,708 of 16,210; 98% of them from the vision layer, where every concept that was not a material or silhouette
+fell back to it).
+
+Ontology: 12 types — brand, designer, collection, garment, silhouette, material, colour, property (incl. texture and
+season), technique, aesthetic (incl. trend), era, place — and 18 relations, each with its allowed (subject type,
+object type) pairs. `associated_with` is accepted from extractors but never stored: it is resolved by the types it
+connects (collection → garment = `features`, → colour = `has_colour`, → aesthetic = `has_aesthetic`, → texture =
+`has_texture`; brand/designer → style = `known_for`; anything → era = `from_era`) or dropped. Each node keeps one
+type (majority of its mapped occurrences; a raw `person` counts as a designer only in a designer role). The store
+conforms every new triple on insert, so the drift cannot come back.
+
+| | before | after |
+|---|---|---|
+| triples | 16,210 | 15,176 |
+| subject / object types | 64 / 141 | 6 / 12 (12 in total) |
+| relations | 16 (incl. associated_with 35%) | 18 typed relations, largest `features` 15% |
+| triples outside the allowed type pairs | 7,405 | 0 |
+
+* Re-assigned: `associated_with` → features 2,282, has_aesthetic 1,534, has_colour 1,281, has_texture 515,
+  known_for 18, from_era 6; `uses_material`/`has_silhouette` with a garment object → known_for 115;
+  59 reversed `creative_director` edges flipped (designer → brand).
+* Dropped 1,034 triples (6.4%): 352 whose node has no type in the ontology (people who are not designers, events,
+  magazines, perfumes, vehicles), 655 whose type pair does not fit the relation, 27 junk ("not specified in text").
+* Figure: `experiments/paper/fig_ontology.{svg,png}` — the 12 types with entity counts, one edge per type pair with
+  its relations and triple counts (combinations under 20 triples omitted). Report: `experiments/out/kg_ontology_report.json`;
+  the old graph is kept as `data/kg/fashion_kg.before_ontology.sqlite`.
+
+### 19b. Growing the KG from the datasets on disk (`fg/kg/expand.py`)
+
+Statistics over expert or catalogue labels, no LLM; every triple conformed by the ontology on insert. Two relations
+added: `is_a` (garment → garment) and `worn_with` (brand → brand); `features` split into `features` (collection →
+garment) and `uses_technique` (collection/garment → technique), so no relation dominates (largest 22%).
+
+| source | what it adds | new triples |
+|---|---|---|
+| Fashionpedia (expert garment labels, 46k images) | sub-type `is_a` category (72); silhouettes, lengths, necklines, finishes, prints and materials over-represented on each garment and sub-type (lift ≥ 1.5); garments and accessories worn together (lift ≥ 1.3) | 326 |
+| Fashion Product Images (44k products) | catalogue taxonomy: article type `is_a` sub-category `is_a` master category | 95 |
+| VISUELLE 2.0 (5.4k fast-fashion products) | fabrics typical of each category, season, `is_a` | 46 |
+| RichWear (brands on 321k street outfits) | brands worn together far above chance (lift ≥ 2) — street labels linked to the runway houses (Balenciaga ↔ Vetements, Off-White, Chrome Hearts) | 662 |
+| styling detectors on 87k runway looks | the techniques and styling moves each collection shows most (z ≥ 1.5, top 3) | 4,569 |
+
+| | after cleanup | after expansion |
+|---|---|---|
+| triples / nodes | 15,176 / 3,713 | 20,874 / 4,200 |
+| technique / brand / garment nodes | 52 / 225 / 344 | 101 / 468 / 506 |
+| largest connected component | 93.3% | 94.0% |
+| mean degree | 8.2 | 9.9 |
+
+Not done here: Wikidata/DBpedia enrichment of the new brands (`python -m fg.kg.enrich --source wikidata`) — the
+SPARQL endpoints are not reachable from the analysis VM; it runs on the laptop and goes through the same ontology.
+Backups: `data/kg/fashion_kg.before_ontology.sqlite`, `data/kg/fashion_kg.before_expand.sqlite`.
+
+### 19c. Viewer and two fixes found with it (`experiments/kg_viz_export.py`)
+
+The interactive viewer (community map: Louvain communities placed by a spring layout, each laid out inside its disk;
+a second layout without the 1,556 runway collection nodes) exposed two problems, both fixed:
+* Polyvore's category list mixes home and beauty goods into `goes_with` (accent tables, lamps, sofas, eyeshadow,
+  lipstick…): 272 triples removed; `ontology.NOT_FASHION` keeps them out on insert.
+* `python -m fg.kg.ontology clean` was not idempotent after the `person` type was added: a stored `person` did not map
+  back, so a second run dropped the 66 people and all `executive` edges. A stored `person` in a person role now stays
+  a person; a second `clean` changes nothing (checked on a copy).
+
+Graph now: 22,209 triples, 4,071 entities, 13 types, 25 relations; mean degree 10.9; largest connected part 94.9%;
+97 Louvain communities, modularity 0.46; 77% of the triples are readings of runway photos.
+
+## 20. The graph re-tested by version (`experiments/kg_qa_eval.py`, `fg/kg/linkpred.py`, 26 Nov 2026)
+
+Versions: **A** the extracted graph before the ontology (16,210 triples; it cannot be exported to RDF at all —
+type names such as "Market trend" are not valid IRIs), **B** after ontology cleanup and dataset growth (20,908),
+**C** after entity-resolution repair (20,918), **D** after tenures (80 curated + 91 Wikidata rows), rules and
+visual links (22,209), **E** current, after linking free-text values to the vocabulary (22,093).
+
+**Question answering** (SPARQL templates; P/R/F1 per question, averaged). The original 20 questions were written
+on 22 Nov, before the curated tenure table (23 Nov), so they are partly a development set. A second set of 34
+**held-out** questions (`experiments/kg_qa/questions_heldout.json`, other houses and designers) was written on
+26 Nov without looking at the graph or the tenure table.
+
+| version | original 20: P / R / F1 / answered | held-out 34: P / R / F1 / answered |
+|---|---|---|
+| B ontology + growth | 0.62 / 0.39 / 0.37 / 65% | 0.69 / 0.62 / 0.56 / 79% |
+| C + repair | 0.78 / 0.83 / 0.73 / 90% | 0.75 / 0.71 / 0.64 / 88% |
+| D + tenures, rules | 0.93 / 0.96 / 0.92 / 100% | 0.83 / 0.96 / 0.86 / 100% |
+| E current | 0.93 / 0.96 / 0.92 / 100% | 0.83 / 0.96 / 0.85 / 100% |
+| text retrieval (BM25), recall of gold names in top 5 / 10 chunks | 0.80 / 0.94 | 0.91 / 0.93 |
+
+* The gain carries over to questions the graph was not tuned on (held-out F1 0.56 → 0.85), so the tenure table
+  is general knowledge rather than answers typed in for the test. It covers 19 large houses, and the held-out
+  questions about creative directors fall inside that coverage (Balenciaga, Louis Vuitton, Dior, Chanel); founders
+  and cities come from Wikidata and text. Nothing here shows how the graph does on smaller houses.
+* Precision on the held-out set is 0.83. About half of the wrong answers are true but coarse or duplicated
+  (Hermès based in "France", "Pantin"; "Maison Martin Margiela" next to "Maison Margiela"); the rest are
+  extraction errors (Prada "founded by" Miuccia Prada; Louis Vuitton family members and a CEO typed as creative
+  directors; Valentino "based in" Milan).
+* The text baseline is an upper bound without a reader (it only checks that the names occur in the retrieved
+  chunks); a fair KG-vs-RAG comparison needs the LLM reader (`--llm`, runs on the laptop) — not run yet.
+
+**Link prediction** (filtered MRR / Hits@10 on 5% held-out triples of the target relations; one seed):
+
+| version | popularity | TransE | DistMult |
+|---|---|---|---|
+| B | 0.113 / 0.240 | 0.192 / 0.372 | 0.135 / 0.260 |
+| C | 0.103 / 0.228 | 0.181 / 0.357 | 0.130 / 0.252 |
+| D | 0.118 / 0.249 | 0.193 / 0.367 | 0.159 / 0.308 |
+| E | 0.109 / 0.233 | 0.180 / 0.353 | 0.151 / 0.295 |
+
+Embeddings beat popularity by about 0.07 MRR in every version; the cleanup and growth do not change it, because
+the predicted relations (signatures, influences, outfit and street pairings) come mostly from the photo and
+dataset layers, which the later passes did not touch.

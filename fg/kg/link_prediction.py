@@ -33,7 +33,7 @@ _ONE_SHOT = (
     "Plausible MISSING facts (JSON):\n"
     '[{"subject":"Helmut Lang","subject_type":"designer","relation":"from_era",'
     '"object":"1990s","object_type":"era"},'
-    '{"subject":"Helmut Lang","subject_type":"designer","relation":"associated_with",'
+    '{"subject":"Helmut Lang","subject_type":"designer","relation":"known_for",'
     '"object":"deconstruction","object_type":"aesthetic"}]'
 )
 

@@ -14,32 +14,14 @@ from dataclasses import dataclass
 
 _PUNCT_RE = re.compile(r"[^a-z0-9 ]+")
 
-#: Node types in the fashion KG.
-ENTITY_TYPES: frozenset[str] = frozenset({
-    "brand", "designer", "collection", "garment", "silhouette",
-    "material", "colour", "era", "trend", "aesthetic", "city",
-    "property", "season", "texture",
-})
+from fg.kg.ontology import RELATIONS, TYPES, VAGUE  # noqa: E402
 
-#: Allowed relations (subject_type hints in comments).
-RELATION_TYPES: frozenset[str] = frozenset({
-    "founded_by",          # brand -> designer
-    "creative_director",   # brand -> designer
-    "part_of",             # collection/garment -> brand/collection
-    "uses_material",       # brand/garment -> material
-    "has_silhouette",      # brand/collection/garment -> silhouette
-    "from_era",            # brand/trend/garment -> era
-    "associated_with",     # brand/designer -> trend/aesthetic
-    "influenced_by",       # brand/designer -> brand/designer/aesthetic
-    "known_for",           # brand/designer -> garment/silhouette/aesthetic
-    "based_in",            # brand -> city
-    "successor_of",        # designer -> designer
-    "collaborated_with",   # brand/designer -> brand/designer
-    "has_property",        # material -> property (lightweight, breathable, …)
-    "suits_season",        # material -> season
-    "has_texture",         # material -> texture (smooth, plush, crisp, …)
-    "goes_with",           # garment/category -> garment/category (outfit compatibility, from Polyvore)
-})
+#: Node types in the fashion KG — the 12 types of :mod:`fg.kg.ontology`.
+ENTITY_TYPES: frozenset[str] = frozenset(TYPES)
+
+#: Relations that are stored. Each has allowed (subject type, object type) pairs in ``ontology.RELATIONS``.
+#: ``associated_with`` is accepted from extractors but resolved into one of these by types on insert.
+RELATION_TYPES: frozenset[str] = frozenset(RELATIONS)
 
 
 #: Maps common LLM relation variants → canonical relations, so we recover
@@ -81,6 +63,10 @@ RELATION_SYNONYMS: dict[str, str] = {
     # successor_of
     "succeeded": "successor_of", "replaced": "successor_of",
     "predecessor_of": "successor_of",
+    # collection relations
+    "showcases": "features", "shows": "features", "includes": "features", "features_garment": "features",
+    "has_color": "has_colour", "colour": "has_colour", "color": "has_colour",
+    "aesthetic": "has_aesthetic", "style": "has_aesthetic", "expresses": "has_aesthetic",
     # fabric relations
     "property": "has_property", "characterized_by": "has_property",
     "feels": "has_texture", "texture": "has_texture", "feels_like": "has_texture",
@@ -128,7 +114,7 @@ def canonical_relation(relation: str) -> str:
         A member of :data:`RELATION_TYPES`, or ``""`` if it can't be mapped.
     """
     rel = "_".join(relation.strip().lower().split()).replace("-", "_")
-    if rel in RELATION_TYPES:
+    if rel in RELATION_TYPES or rel == VAGUE:
         return rel
     return RELATION_SYNONYMS.get(rel, "")
 
@@ -213,7 +199,7 @@ class Triple:
 
     Attributes:
         subject: Head entity (surface form).
-        relation: One of :data:`RELATION_TYPES`.
+        relation: One of :data:`RELATION_TYPES` (or ``associated_with``, resolved on insert).
         object: Tail entity (surface form).
         subject_type: One of :data:`ENTITY_TYPES` (or ``""`` if unknown).
         object_type: One of :data:`ENTITY_TYPES` (or ``""`` if unknown).
@@ -232,7 +218,7 @@ class Triple:
         return bool(
             self.subject.strip()
             and self.object.strip()
-            and self.relation in RELATION_TYPES
+            and (self.relation in RELATION_TYPES or self.relation == VAGUE)
             and self.subject_key != self.object_key
             and is_plausible_entity(self.subject)
             and is_plausible_entity(self.object)

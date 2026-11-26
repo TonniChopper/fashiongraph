@@ -11,7 +11,10 @@ Answers: left / right / "can't choose" (tie) / "both are bad" (both_bad — two 
 Each rater sees:
   * the same core of pairs first (default 40) — for agreement between people and a ceiling,
   * then the rest of the pairs in a personal random order, 20 at a time ("20 more?"); sources are mixed
-    by weight (default 70% runway, 20% RichWear, 5% Fashionpedia, 5% Fashion144k; --mix to change). The unseen part of
+    by weight (default 70% runway, 15% RichWear, 15% Fashionpedia, Fashion144k only at the very end; --mix).
+    The order is shared between raters (shuffled within blocks of 20), pairs that others voted on fewer than
+    3 times come first, and the second occasion of a pair follows the first, so pairs collect several votes
+    and occasion effects can be measured. The unseen part of
     every queue is re-mixed at each start, so new pairs and a new mix apply to people who already began,
   * after every 3rd vote: "what decided it?" — silhouette, colour, combination of pieces, styling
     details, shoes/accessories, hair/makeup, fit for the occasion, overall vibe, or own words.
@@ -49,7 +52,8 @@ DB = "experiments/out/vote_bot.sqlite"
 EXPORT = "experiments/out/runway_votes_bot.jsonl"
 CACHE = Path("data/processed/vote_bot_images_v2")
 CORE, BATCH, ASK_EVERY = 40, 20, 3
-MIX = {"vogue": 0.7, "richwear": 0.2, "fashionpedia": 0.05, "fashion144k": 0.05, "other": 1.0}   # share of each source in the queue
+MIX = {"vogue": 0.7, "richwear": 0.15, "fashionpedia": 0.15, "fashion144k": 0.0, "other": 1.0}
+TARGET = 3          # votes wanted per pair: pairs that already have 1..TARGET-1 votes are shown first   # share of each source in the queue
 FACTOR_KEYS = ["sil", "col", "comb", "det", "acc", "hair", "occ", "vibe", "txt", "skip"]
 FACTOR_EN = {"sil": "silhouette / fit", "col": "colour", "comb": "combination of pieces",
              "det": "details and techniques (draping, belt, asymmetry…)", "acc": "shoes / accessories",
@@ -180,6 +184,36 @@ class Bot:
                 del by_src[s]
         return out
 
+    def queue(self, rater, exclude=()):
+        """Unseen originals for one rater. Everyone follows the same shared order (so pairs collect votes
+        from several people), shuffled only within blocks of 20; pairs others voted on fewer than TARGET
+        times come first; the second occasion of an occasion pair follows the first within ~8 pairs."""
+        ex = set(exclude)
+        n = Counter(r[0] for r in self.db.execute("SELECT id FROM votes"))
+        shared = self.mixed([p["id"] for p in self.pairs if not p["repeat_of"] and p["id"] not in ex], "shared")
+        hot = lambda i: 0 < n[i] < TARGET and self.mix.get(self.by_id[i].get("source", "other"), 1.0) > 0  # noqa: E731
+        base = [i for i in shared if hot(i)] + [i for i in shared if not hot(i)]
+        rng, out = random.Random(rater), []
+        for b in range(0, len(base), 20):
+            blk = base[b:b + 20]; rng.shuffle(blk); out += blk
+        sib = {}
+        for p in self.pairs:
+            if p["kind"] == "occasion" and not p["repeat_of"]:
+                sib.setdefault(frozenset((p["left"], p["right"])), []).append(p["id"])
+        other = {a: b for ids in sib.values() if len(ids) == 2 for a, b in (ids, ids[::-1])}
+        res, moved, inserts = [], set(), []
+        for i in out:
+            if i in moved:
+                continue
+            res.append(i)
+            o = other.get(i)
+            if o and o not in ex and o not in moved and o not in res:
+                moved.add(o); inserts.append((i, o))
+        pos = {i: k for k, i in enumerate(res)}
+        for i, o in sorted(inserts, key=lambda t: -pos[t[0]]):      # from the back, so positions stay valid
+            res.insert(min(len(res), pos[i] + 8), o)
+        return res
+
     def with_repeats(self, order, exclude=()):
         for rep in (p for p in self.pairs if p["repeat_of"] and p["id"] not in exclude):   # ~20 votes after original
             if rep["repeat_of"] in order:
@@ -204,9 +238,8 @@ class Bot:
             if pending and pending in self.by_id:
                 seen.append(pending)                              # keep the photo already on their screen next
             seen_set = set(seen)
-            todo = [p["id"] for p in self.pairs if not p["repeat_of"] and p["id"] not in seen_set]
             core = [i for i in self.core_ids() if i not in seen_set]
-            tail = core + self.mixed([i for i in todo if i not in set(core)], rater)
+            tail = core + self.queue(rater, seen_set | set(core))
             order = self.with_repeats(seen + tail, exclude=seen_set)
             self.db.execute("UPDATE raters SET ord=? WHERE rater=?", (json.dumps(order), rater))
         self.db.commit()
@@ -217,8 +250,7 @@ class Bot:
                             (rater,)).fetchone()
         if r is None:
             core = self.core_ids()
-            rest = [p["id"] for p in self.pairs if not p["repeat_of"] and p["id"] not in set(core)]
-            order = self.with_repeats(core + self.mixed(rest, rater))
+            order = self.with_repeats(core + self.queue(rater, set(core)))
             self.db.execute("INSERT INTO raters (rater, created, ord, pos, batch_left, pending, shown, await_text, lang) "
                             "VALUES (?,?,?,?,?,?,?,?,?)",
                             (rater, time.strftime("%Y-%m-%dT%H:%M:%S"), json.dumps(order), 0, BATCH, None, None, None, None))

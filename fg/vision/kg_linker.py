@@ -27,8 +27,8 @@ logger: logging.Logger = logging.getLogger(__name__)
 
 #: Relations that carry an entity's "design language", most salient first.
 _DESCRIPTOR_RELATIONS: tuple[str, ...] = (
-    "known_for", "has_silhouette", "uses_material", "associated_with",
-    "from_era", "based_in", "influenced_by",
+    "known_for", "has_silhouette", "uses_material", "has_aesthetic", "features", "has_colour",
+    "has_texture", "from_era", "based_in", "influenced_by",
 )
 
 

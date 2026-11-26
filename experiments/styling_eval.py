@@ -227,7 +227,7 @@ def runway(det, write_kg):
         con = sqlite3.connect(_default_db_path())
         con.execute("DELETE FROM triples WHERE source = ?", (SOURCE,))
         tr = [(canonical_entity(h), h, "brand", "known_for", canonical_entity(lab[k]), lab[k],
-               "garment_feature", SOURCE) for h, s in sig.items() for k, _ in s]
+               "technique", SOURCE) for h, s in sig.items() for k, _ in s]
         con.executemany("INSERT OR IGNORE INTO triples (subject_key, subject, subject_type, relation, object_key, "
                         "object, object_type, source) VALUES (?,?,?,?,?,?,?,?)", tr)
         con.executescript("""CREATE TABLE IF NOT EXISTS technique_trend (technique TEXT, house TEXT, year INTEGER,

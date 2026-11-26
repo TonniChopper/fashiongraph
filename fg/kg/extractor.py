@@ -51,7 +51,7 @@ def build_extraction_prompt(text: str, source: str = "") -> list[Message]:
         'for its woven leather intrecciato; Matthieu Blazy is creative '
         'director." →\n'
         '[{"subject":"Bottega Veneta","subject_type":"brand","relation":'
-        '"based_in","object":"Vicenza","object_type":"city"},'
+        '"based_in","object":"Vicenza","object_type":"place"},'
         '{"subject":"Bottega Veneta","subject_type":"brand","relation":'
         '"uses_material","object":"woven leather","object_type":"material"},'
         '{"subject":"Bottega Veneta","subject_type":"brand","relation":'

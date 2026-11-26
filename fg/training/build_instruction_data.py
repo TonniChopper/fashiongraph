@@ -58,7 +58,7 @@ _SINGLE = {"creative_director", "founded_by", "based_in"}
 #: material/silhouette is trivially true and reads awkwardly, so exclude those.
 _PATH_RELS: frozenset[str] = frozenset({
     "successor_of", "influenced_by", "collaborated_with",
-    "creative_director", "founded_by", "part_of", "associated_with",
+    "creative_director", "founded_by", "part_of",
 })
 _YEAR_RE = re.compile(r"(19|20)\d{2}")
 _SEASON_RE = re.compile(r"\b(spring|fall|autumn|winter|resort|pre-fall|couture)\b", re.I)

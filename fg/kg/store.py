@@ -82,11 +82,19 @@ class KnowledgeGraph:
         Returns:
             Number of new rows inserted.
         """
-        rows = [
-            (t.subject_key, t.subject.strip(), t.subject_type, t.relation,
-             t.object_key, t.object.strip(), t.object_type, t.source)
-            for t in triples if t.is_valid()
-        ]
+        from fg.kg.ontology import conform
+        rows = []
+        for t in triples:
+            if not t.is_valid():
+                continue
+            c = conform(t.subject_key, t.subject_type, t.relation, t.object_key, t.object_type,
+                        self.node_type(t.subject_key), self.node_type(t.object_key))
+            if c is None:
+                continue
+            row = [t.subject_key, t.subject.strip(), c[0], c[1], t.object_key, t.object.strip(), c[2], t.source]
+            if c[3]:                                   # reversed creative_director / based_in
+                row = [row[4], row[5], c[0], c[1], row[0], row[1], c[2], t.source]
+            rows.append(tuple(row))
         before = self.count()
         self.conn.executemany(
             """INSERT OR IGNORE INTO triples
@@ -97,6 +105,14 @@ class KnowledgeGraph:
         )
         self.conn.commit()
         return self.count() - before
+
+    def node_type(self, key: str) -> str | None:
+        """The type a node already has in the KG (majority over its triples), or None if it is new."""
+        r = self.conn.execute(
+            "SELECT t, COUNT(*) FROM (SELECT subject_type AS t FROM triples WHERE subject_key = ? "
+            "UNION ALL SELECT object_type FROM triples WHERE object_key = ?) GROUP BY t ORDER BY 2 DESC LIMIT 1",
+            (key, key)).fetchone()
+        return r[0] if r else None
 
     def neighbors(self, entity: str, limit: int = 50) -> list[dict]:
         """Returns facts where *entity* is subject or object.

@@ -9,8 +9,8 @@ text embedding, after removing each modality's mean (the modality gap). Activati
 z-scored per concept over all looks, then averaged per show. From that:
 
 * **Collection nodes** — every show becomes a ``collection`` node with ``part_of`` its brand,
-  ``from_era`` its decade, and its most expressed concepts (``uses_material``,
-  ``has_silhouette`` or ``associated_with``), tagged ``source = "vision:vogue_top15"``. They are
+  ``from_era`` its decade, and its most expressed concepts (``uses_material``, ``has_silhouette``,
+  ``features`` a garment, ``has_colour``, ``has_texture``, ``has_aesthetic``), tagged ``source = "vision:vogue_top15"``. They are
   zero-shot readings of the images, not editorial facts.
 * **House signatures** — ``brand known_for concept`` for what a house shows more than the other
   houses (effect size over shows), and a ``house_signature`` table per decade. Used to explain a
@@ -51,7 +51,8 @@ HOUSE_NAMES = {"christian dior": "Dior", "calvin klein collection": "Calvin Klei
                "versace by fendi": "Versace", "hermes": "Hermès", "louis vuitton": "Louis Vuitton",
                "saint laurent": "Saint Laurent", "alexander mcqueen": "Alexander McQueen",
                "ralph lauren": "Ralph Lauren", "calvin klein": "Calvin Klein"}
-RELATION_FOR = {"material": "uses_material", "silhouette": "has_silhouette"}
+RELATION_FOR = {"material": "uses_material", "silhouette": "has_silhouette", "garment": "features",
+                "colour": "has_colour", "texture": "has_texture", "aesthetic": "has_aesthetic"}
 
 
 #: Visual vocabulary for the temporal layer: things a runway photo can show. Curated, because the
@@ -254,11 +255,13 @@ def write(db_path: Path | None = None, top_k: int = 5) -> dict:
     kg = KnowledgeGraph(db_path)
     # Collection names carry a year ("Chanel Fall 1998 Ready-To-Wear"), which the extraction-noise
     # filter of Triple.is_valid rejects; these names are structured, so insert them directly.
-    from fg.kg.schema import RELATION_TYPES
+    from fg.kg.ontology import conform
     before = kg.count()
-    rows = [(t.subject_key, t.subject.strip(), t.subject_type, t.relation, t.object_key, t.object.strip(),
-             t.object_type, t.source) for t in collection_triples(top_k) + signature_triples()
-            if t.relation in RELATION_TYPES and t.subject_key != t.object_key]
+    rows = []
+    for t in collection_triples(top_k) + signature_triples():
+        c = conform(t.subject_key, t.subject_type, t.relation, t.object_key, t.object_type)
+        if c and not c[3]:
+            rows.append((t.subject_key, t.subject.strip(), c[0], c[1], t.object_key, t.object.strip(), c[2], t.source))
     kg.conn.executemany("""INSERT OR IGNORE INTO triples (subject_key, subject, subject_type, relation,
                            object_key, object, object_type, source) VALUES (?,?,?,?,?,?,?,?)""", rows)
     kg.conn.commit()

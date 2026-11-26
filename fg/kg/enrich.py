@@ -161,7 +161,7 @@ def node_to_triples(brand: str, node: dict, *, require_fashion: bool = True) -> 
             val = v["value"] if v.get("type") == "literal" else _local_name(str(v.get("value", "")))
             city = _city(val)
             if city and any(ch.isalpha() for ch in city) and not _first_year(city):
-                out.append(Triple(brand, "based_in", city, "brand", "city", "dbpedia"))
+                out.append(Triple(brand, "based_in", city, "brand", "place", "dbpedia"))
                 got = True
                 break
         if got:
@@ -282,7 +282,7 @@ SELECT ?house ?founderLabel ?parentLabel ?hqLabel ?inception ?influencedLabel WH
         return []
     rel_map = {"founderLabel": ("founded_by", "designer"),
                "parentLabel": ("part_of", "brand"),
-               "hqLabel": ("based_in", "city"),
+               "hqLabel": ("based_in", "place"),
                "influencedLabel": ("influenced_by", "brand")}
     out: list[Triple] = []
     for b in rows:

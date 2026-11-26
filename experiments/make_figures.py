@@ -206,7 +206,38 @@ def fig_polarisation():
     save(fig, "fig7_polarisation")
 
 
+def fig_transfer():
+    """Fig. 8: what transfers off Surrey. Accuracy on decisive votes with 95% cluster-bootstrap CIs."""
+    t = load("team_eval_results.json")["predictors"]
+    rows = [("Surrey head (consensus)", "Surrey head"),
+            ("joint head (Surrey + street)", "shipped joint head"),
+            ("street ridge (Chictopia)", "street ridge (Chictopia, beyond fans)"),
+            ("Claude rater", "claude-a (where it voted)")]
+    fig, ax = plt.subplots(figsize=(7.2, 3.0))
+    ax.axvspan(0.572, 0.633, color=GREY, alpha=0.18, lw=0)
+    ax.text(0.5745, len(rows) - 0.35, "team: person vs person … person vs rest", fontsize=8, color="#555")
+    ax.axvline(0.5, color=INK, lw=1)
+    for k, (label, key) in enumerate(rows):
+        y = len(rows) - 1 - k
+        for dy, src, col, name in ((0.15, "pilot", BLUE, "runway pilot (1 rater)"),
+                                   (-0.15, "team", SCARLET, "team panel (5 raters)")):
+            r = t[src].get(key)
+            if isinstance(r, dict):
+                r = r.get("all")
+            if not r:
+                continue
+            m, lo, hi, n = r
+            ax.errorbar(m, y + dy, xerr=[[m - lo], [hi - m]], fmt="o", color=col, ms=5,
+                        capsize=3, lw=1.2, label=name if k == 0 else None)
+            ax.text(hi + 0.006, y + dy, f"{m:.2f}", va="center", fontsize=8, color=col)
+    ax.set_yticks(range(len(rows))); ax.set_yticklabels([r[0] for r in rows][::-1])
+    ax.set_xlim(0.36, 0.74); ax.set_ylim(-0.6, len(rows) - 0.1)
+    ax.set_xlabel("accuracy on decisive votes (95% CI)")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.22), ncol=2, fontsize=8, frameon=False)
+    save(fig, "fig8_transfer")
+
+
 if __name__ == "__main__":
     print("writing figures to", OUT)
-    fig_ladder(); fig_zoo(); fig_context(); fig_personal(); fig_fewshot(); fig_named(); fig_polarisation()
+    fig_ladder(); fig_zoo(); fig_context(); fig_personal(); fig_fewshot(); fig_named(); fig_polarisation(); fig_transfer()
     print("done.")

@@ -1,0 +1,437 @@
+{
+ "about": "20 test questions for the FashionGraph KG. Gold answers are written from public knowledge (Wikipedia, house histories), independently of the KG, as of Nov 2026. Each gold item lists the names that count as that answer. also_ok: answers that are true but not asked for; they are not penalised. Templates are SPARQL over data/kg/fashion_kg.ttl; {A}/{B} are replaced by the linked node IRIs of the entities. also_ok entries were reviewed after the first run and are limited to true facts outside the question's scope (noted per question).",
+ "templates": {
+  "founded_by": "SELECT DISTINCT ?ans WHERE { VALUES ?e { {A} } ?e fg:founded_by ?x . ?x rdfs:label ?ans }",
+  "based_in": "SELECT DISTINCT ?ans WHERE { VALUES ?e { {A} } ?e fg:based_in ?x . ?x rdfs:label ?ans }",
+  "directors_of": "SELECT DISTINCT ?ans WHERE { VALUES ?e { {A} } ?e fg:creative_director ?x . ?x rdfs:label ?ans }",
+  "houses_of": "SELECT DISTINCT ?ans WHERE { VALUES ?e { {A} } ?x fg:creative_director ?e . ?x rdfs:label ?ans }",
+  "successor_of": "SELECT DISTINCT ?ans WHERE { VALUES ?e { {A} } ?x fg:successor_of ?e . ?x rdfs:label ?ans }",
+  "shared_director": "SELECT DISTINCT ?ans WHERE { VALUES ?a { {A} } VALUES ?b { {B} } ?a fg:creative_director ?x . ?b fg:creative_director ?x . ?x rdfs:label ?ans }",
+  "city_of_house_founded_by": "SELECT DISTINCT ?ans WHERE { VALUES ?e { {A} } ?h fg:founded_by ?e . ?h fg:based_in ?c . ?c rdfs:label ?ans }",
+  "founder_of_house_directed_by": "SELECT DISTINCT ?ans WHERE { VALUES ?e { {A} } ?h fg:creative_director ?e . ?h fg:founded_by ?f . ?f rdfs:label ?ans }"
+ },
+ "questions": [
+  {
+   "id": "Q01",
+   "kind": "single-hop",
+   "q": "Who founded Balenciaga?",
+   "template": "founded_by",
+   "A": [
+    "Balenciaga|brand"
+   ],
+   "gold": [
+    [
+     "Cristobal Balenciaga"
+    ]
+   ]
+  },
+  {
+   "id": "Q02",
+   "kind": "single-hop",
+   "q": "Who founded Acne Studios?",
+   "template": "founded_by",
+   "A": [
+    "Acne Studios|brand"
+   ],
+   "gold": [
+    [
+     "Jonny Johansson"
+    ],
+    [
+     "Tomas Skoging"
+    ],
+    [
+     "Mattias Magnusson"
+    ],
+    [
+     "Jesper Kouthoofd"
+    ]
+   ]
+  },
+  {
+   "id": "Q03",
+   "kind": "single-hop",
+   "q": "Who founded Hermes?",
+   "template": "founded_by",
+   "A": [
+    "Hermes|brand"
+   ],
+   "gold": [
+    [
+     "Thierry Hermes"
+    ]
+   ]
+  },
+  {
+   "id": "Q04",
+   "kind": "single-hop",
+   "q": "In which city is Fendi based?",
+   "template": "based_in",
+   "A": [
+    "Fendi|brand"
+   ],
+   "gold": [
+    [
+     "Rome"
+    ]
+   ],
+   "also_ok": [
+    "Italy"
+   ]
+  },
+  {
+   "id": "Q05",
+   "kind": "single-hop",
+   "q": "Who founded Comme des Garcons?",
+   "template": "founded_by",
+   "A": [
+    "Comme des Garcons|brand"
+   ],
+   "gold": [
+    [
+     "Rei Kawakubo"
+    ]
+   ]
+  },
+  {
+   "id": "Q06",
+   "kind": "single-hop",
+   "q": "Who founded Chanel?",
+   "template": "founded_by",
+   "A": [
+    "Chanel|brand"
+   ],
+   "gold": [
+    [
+     "Coco Chanel",
+     "Gabrielle Chanel",
+     "Gabrielle Bonheur Chanel"
+    ]
+   ]
+  },
+  {
+   "id": "Q07",
+   "kind": "single-hop",
+   "q": "Who founded Jacquemus?",
+   "template": "founded_by",
+   "A": [
+    "Jacquemus|brand"
+   ],
+   "gold": [
+    [
+     "Simon Porte Jacquemus",
+     "Simon Jacquemus"
+    ]
+   ]
+  },
+  {
+   "id": "Q08",
+   "kind": "single-hop",
+   "q": "In which city is Gucci based?",
+   "template": "based_in",
+   "A": [
+    "Gucci|brand"
+   ],
+   "gold": [
+    [
+     "Florence"
+    ]
+   ],
+   "also_ok": [
+    "Italy",
+    "Tuscany"
+   ]
+  },
+  {
+   "id": "Q09",
+   "kind": "list",
+   "q": "Who has been creative director of Givenchy?",
+   "template": "directors_of",
+   "A": [
+    "Givenchy|brand"
+   ],
+   "gold": [
+    [
+     "Hubert de Givenchy"
+    ],
+    [
+     "John Galliano"
+    ],
+    [
+     "Alexander McQueen",
+     "Lee McQueen"
+    ],
+    [
+     "Julien Macdonald"
+    ],
+    [
+     "Riccardo Tisci"
+    ],
+    [
+     "Clare Waight Keller"
+    ],
+    [
+     "Matthew Williams",
+     "Matthew M. Williams"
+    ],
+    [
+     "Sarah Burton"
+    ]
+   ]
+  },
+  {
+   "id": "Q10",
+   "kind": "list",
+   "q": "Who has been creative director of Gucci since 1994?",
+   "template": "directors_of",
+   "A": [
+    "Gucci|brand"
+   ],
+   "gold": [
+    [
+     "Tom Ford",
+     "Ford"
+    ],
+    [
+     "Alessandra Facchinetti"
+    ],
+    [
+     "John Ray"
+    ],
+    [
+     "Frida Giannini"
+    ],
+    [
+     "Alessandro Michele"
+    ],
+    [
+     "Sabato De Sarno"
+    ],
+    [
+     "Demna",
+     "Demna Gvasalia"
+    ]
+   ],
+   "also_ok": [
+    "Dawn Mello"
+   ],
+   "note": "Dawn Mello was creative director 1989-1994, before the period asked about."
+  },
+  {
+   "id": "Q11",
+   "kind": "list",
+   "q": "Who has been creative director of Celine?",
+   "template": "directors_of",
+   "A": [
+    "Celine|brand"
+   ],
+   "gold": [
+    [
+     "Michael Kors"
+    ],
+    [
+     "Roberto Menichetti"
+    ],
+    [
+     "Ivana Omazic"
+    ],
+    [
+     "Phoebe Philo"
+    ],
+    [
+     "Hedi Slimane",
+     "Slimane"
+    ],
+    [
+     "Michael Rider"
+    ]
+   ],
+   "also_ok": [
+    "Peggy Huynh Kinh"
+   ],
+   "note": "Peggy Huynh Kinh is named as Celine's 1990s design director in the Wikipedia article; not on the original list, so not counted either way."
+  },
+  {
+   "id": "Q12",
+   "kind": "list",
+   "q": "Who has led Saint Laurent since Yves Saint Laurent?",
+   "template": "directors_of",
+   "A": [
+    "Saint Laurent|brand"
+   ],
+   "gold": [
+    [
+     "Alber Elbaz"
+    ],
+    [
+     "Tom Ford",
+     "Ford"
+    ],
+    [
+     "Stefano Pilati"
+    ],
+    [
+     "Hedi Slimane",
+     "Slimane"
+    ],
+    [
+     "Anthony Vaccarello"
+    ]
+   ],
+   "also_ok": [
+    "Yves Saint Laurent"
+   ]
+  },
+  {
+   "id": "Q13",
+   "kind": "multi-hop",
+   "q": "Which designer was creative director of both Celine and Saint Laurent?",
+   "template": "shared_director",
+   "A": [
+    "Celine|brand"
+   ],
+   "B": [
+    "Saint Laurent|brand"
+   ],
+   "gold": [
+    [
+     "Hedi Slimane",
+     "Slimane"
+    ]
+   ]
+  },
+  {
+   "id": "Q14",
+   "kind": "multi-hop",
+   "q": "Which designer led both Gucci and Saint Laurent?",
+   "template": "shared_director",
+   "A": [
+    "Gucci|brand"
+   ],
+   "B": [
+    "Saint Laurent|brand"
+   ],
+   "gold": [
+    [
+     "Tom Ford",
+     "Ford"
+    ]
+   ]
+  },
+  {
+   "id": "Q15",
+   "kind": "multi-hop",
+   "q": "Which designer was creative director of both Givenchy and Dior?",
+   "template": "shared_director",
+   "A": [
+    "Givenchy|brand"
+   ],
+   "B": [
+    "Dior|brand"
+   ],
+   "gold": [
+    [
+     "John Galliano"
+    ]
+   ]
+  },
+  {
+   "id": "Q16",
+   "kind": "reverse",
+   "q": "Which houses has Raf Simons been creative director of?",
+   "template": "houses_of",
+   "A": [
+    "Raf Simons|designer"
+   ],
+   "gold": [
+    [
+     "Jil Sander"
+    ],
+    [
+     "Dior",
+     "Christian Dior"
+    ],
+    [
+     "Calvin Klein"
+    ],
+    [
+     "Prada"
+    ]
+   ],
+   "also_ok": [
+    "Raf Simons"
+   ]
+  },
+  {
+   "id": "Q17",
+   "kind": "reverse",
+   "q": "Which houses has Phoebe Philo been creative director of?",
+   "template": "houses_of",
+   "A": [
+    "Phoebe Philo|designer"
+   ],
+   "gold": [
+    [
+     "Chloe"
+    ],
+    [
+     "Celine"
+    ]
+   ],
+   "also_ok": [
+    "Phoebe Philo"
+   ]
+  },
+  {
+   "id": "Q18",
+   "kind": "single-hop",
+   "q": "Who succeeded Alessandro Michele at Gucci?",
+   "template": "successor_of",
+   "A": [
+    "Alessandro Michele|designer"
+   ],
+   "gold": [
+    [
+     "Sabato De Sarno"
+    ]
+   ]
+  },
+  {
+   "id": "Q19",
+   "kind": "multi-hop",
+   "q": "In which city is the house founded by Cristobal Balenciaga based?",
+   "template": "city_of_house_founded_by",
+   "A": [
+    "Cristobal Balenciaga|designer"
+   ],
+   "gold": [
+    [
+     "Paris"
+    ]
+   ],
+   "also_ok": [
+    "France",
+    "San Sebastian",
+    "Getaria",
+    "Spain"
+   ]
+  },
+  {
+   "id": "Q20",
+   "kind": "multi-hop",
+   "q": "Who founded the house where Virgil Abloh was men's artistic director?",
+   "template": "founder_of_house_directed_by",
+   "A": [
+    "Virgil Abloh|designer"
+   ],
+   "gold": [
+    [
+     "Louis Vuitton"
+    ]
+   ],
+   "also_ok": [
+    "Virgil Abloh"
+   ]
+  }
+ ]
+}

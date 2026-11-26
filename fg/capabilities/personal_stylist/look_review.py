@@ -414,8 +414,10 @@ class LookReview(Capability):
             f"popularity removed, blind to body shape — "
             f"it rates the garments, not the person): {perception.aesthetic_score}/100, "
             f"i.e. better than {perception.aesthetic_score}% of real street-style looks. "
-            f"Treat this as one signal — explain what is driving it, don't just repeat "
-            f"the number, and never attribute it to the wearer's body.\n"
+            f"It is a WEAK signal: on held-out votes from real people it picks the preferred look only "
+            f"~56% of the time (people agree with each other ~57–63%). Use it as a hint, let your own "
+            f"reading of the photo decide, never let it override what you see, don't just repeat the "
+            f"number, and never attribute it to the wearer's body.\n"
             if perception.aesthetic_score is not None else ""
         )
         technique_line = (

@@ -135,7 +135,7 @@ flowchart LR
 
 ## Results
 
-**Peer-reviewable results** — these are reported in the paper, and the scripts are listed in [`experiments/PAPER_REPRO.md`](experiments/PAPER_REPRO.md):
+**Peer-reviewable results** — these are reported in the paper, and the scripts are listed in [`experiments/README.md`](experiments/README.md):
 
 | Evaluation | Result |
 |---|---|
@@ -157,7 +157,7 @@ flowchart LR
 
 ## Research — *The Frozen Eye* (paper)
 
-*The Frozen Eye: Auditing a Fashion Encoder's Sense of Style, Component by Component*. The source is in [`experiments/paper/arxiv/`](experiments/paper/arxiv/), and the reproduction guide is [`experiments/PAPER_REPRO.md`](experiments/PAPER_REPRO.md).
+*The Frozen Eye: Auditing a Fashion Encoder's Sense of Style, Component by Component*. The source is in [`experiments/paper/arxiv/`](experiments/paper/arxiv/), and the reproduction guide is [`experiments/README.md`](experiments/README.md).
 
 The paper audits a frozen Marqo-FashionSigLIP encoder against five components of a stylist's sense of style: vocabulary, shared preference, occasion, body, and person. Main findings:
 

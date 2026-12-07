@@ -678,8 +678,8 @@ outfits for a given body and never present itself as a judge of people.
 # Reproducibility
 
 Every number comes from a script in the released repository
-(<https://github.com/TonniChopper/fashiongraph>), with results stored as
-JSON:
+(<https://github.com/TonniChopper/fashiongraph/tree/frozen-eye-v1/experiments>),
+with results stored as JSON:
 
 - protocol and in-domain results: `taste_v2.py`, `audit_checks.py`,
   `review_checks.py`, `review_checks2.py`;
@@ -704,7 +704,7 @@ JSON:
 - figures: `make_figures.py`.
 
 Except for computing embeddings, everything runs on a CPU with NumPy in
-minutes. A step-by-step guide is in `experiments/PAPER_REPRO.md`.
+minutes. A step-by-step guide is in `experiments/README.md`.
 
 # Acknowledgments
 

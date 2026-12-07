@@ -237,7 +237,41 @@ def fig_transfer():
     save(fig, "fig8_transfer")
 
 
+def fig_vote_value():
+    """Fig. 9: learning curves from a target's own votes, with zero-shot models as horizontal marks."""
+    R = load("vote_value_results.json")
+    panels = [("surrey", "Surrey annotator (in-domain target)",
+               [("consensus of the other nine (in-domain)", "consensus of the other nine", SCARLET),
+                ("Chictopia street head (cross-domain)", "street-crowd head", BLUE)]),
+              ("pilot", "Runway rater, within-show pairs (n = 1)",
+               [("Surrey head (cross-domain)", "Surrey head", SCARLET),
+                ("joint head (cross-domain)", "joint head", BLUE),
+                ("Claude's head (same domain, model rater)", "Claude-vote head", GREY)])]
+    fig, axes = plt.subplots(1, 2, figsize=(9.6, 3.4), sharey=False)
+    try:   # Surrey panel: the bootstrap run (5 splits, CIs) supersedes the first pass
+        C3 = load("review_checks3_results.json")["vev_ci"]
+        R["surrey"] = {"from scratch": {k: [v] for k, v in C3["curve"].items()},
+                       "consensus of the other nine (in-domain)": {"0": [C3["consensus_zero_shot"]]},
+                       "Chictopia street head (cross-domain)": {"0": [C3["street_zero_shot"]]}}
+    except (FileNotFoundError, KeyError):
+        pass
+    for ax, (key, title, srcs) in zip(axes, panels):
+        sc = R[key]["from scratch"]
+        ks = sorted(int(k) for k in sc)
+        ax.plot(ks, [sc[str(k)][0] for k in ks], "-o", color=INK, ms=4, label="own votes only")
+        for name, label, col in srcs:
+            v = R[key][name]["0"][0]
+            ax.axhline(v, color=col, ls="--", lw=1.3)
+            ax.text(ks[0], v + 0.004, f"{label}: {v:.2f}", color=col, fontsize=8)
+        ax.axhline(0.5, color="#bbb", lw=0.8)
+        ax.set_xscale("log"); ax.set_xticks(ks); ax.set_xticklabels(ks)
+        ax.set_xlabel("own votes used for training (k)"); ax.set_title(title, fontsize=10)
+    axes[0].set_ylabel("held-out accuracy")
+    axes[0].legend(loc="lower right", fontsize=8, frameon=False)
+    save(fig, "fig9_vote_value")
+
+
 if __name__ == "__main__":
     print("writing figures to", OUT)
-    fig_ladder(); fig_zoo(); fig_context(); fig_personal(); fig_fewshot(); fig_named(); fig_polarisation(); fig_transfer()
+    fig_ladder(); fig_zoo(); fig_context(); fig_personal(); fig_fewshot(); fig_named(); fig_polarisation(); fig_transfer(); fig_vote_value()
     print("done.")

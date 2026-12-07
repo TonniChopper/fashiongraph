@@ -72,7 +72,7 @@ T = {
                  "I'll show you two looks — pick the better one. Sometimes I'll ask what decided it. "
                  "There are no right answers, your taste is what matters. One round is 20 pairs, about 2 minutes.\n\n"
                  "Only your answers and an anonymous number are stored — no name, no username. "
-                 "The data is used in a university research project (LUH). Change language: /lang"),
+                 "The data is used in an independent research project. Change language: /lang"),
         q="Which look is better?", q_occ="Which look is better for: {occ}?",
         left="◀ Left", right="Right ▶", tie="Can't choose", both_bad="Both are bad",
         picked={"left": "◀ left", "right": "right ▶", "tie": "can't choose", "both_bad": "both are bad"},
@@ -85,7 +85,7 @@ T = {
                  "Я покажу два образа — выбери тот, что лучше. Иногда спрошу, что решило. "
                  "Правильных ответов нет, важен твой вкус. Один раунд — 20 пар, около 2 минут.\n\n"
                  "Сохраняются только ответы и анонимный номер, без имени и username. "
-                 "Данные используются в учебном исследовании (LUH). Сменить язык: /lang"),
+                 "Данные используются в независимом исследовании. Сменить язык: /lang"),
         q="Какой образ лучше?", q_occ="Какой образ лучше для повода: {occ}?",
         left="◀ Левый", right="Правый ▶", tie="Не могу выбрать", both_bad="Оба плохие",
         picked={"left": "◀ левый", "right": "правый ▶", "tie": "не могу выбрать", "both_bad": "оба плохие"},

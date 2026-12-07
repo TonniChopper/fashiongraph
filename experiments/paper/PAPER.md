@@ -1,745 +1,807 @@
 ---
 abstract: |
-  How much pairwise fashion preference can a frozen fashion encoder read
-  out, and is in-domain accuracy evidence of general taste? On Surrey,
-  the public fashion dataset with per-annotator pairwise votes,
-  image-level splits leak body-shape copies of the same photograph, and
-  a commonly reported reference value is not an accuracy. Under a
-  base-photograph-disjoint protocol with a leave-one-out human ceiling
-  of 0.676, a linear Bradley–Terry head on frozen Marqo-FashionSigLIP
-  features predicts held-out individual votes at 0.645; kernel heads do
-  not improve on it, and photo-aesthetics scores are at chance on these
-  uniform studio images. The votes also encode a preference among
-  digitally altered body shapes, which a sibling-based projection
-  removes. We then ask whether the Surrey head keeps its accuracy on new
-  judgments: within-show runway pairs from one rater, and 271 decisive
-  votes from a five-person panel. It does not (panel: 0.46, 95% CI
-  \[0.39, 0.53\], against 0.56–0.61 expected under proportional
-  transfer). With this sample only effects above about 0.60 are
-  detectable, so weak transfer cannot be excluded. A rater’s own model
-  generalises across fashion houses (0.71 \[0.63, 0.79\]), and a
-  zero-shot occasion score predicts occasion-conditioned choices (0.62
-  \[0.54, 0.70\]), but both come from one rater. A frontier multimodal
-  model agrees with people as often as people agree with each other on
-  the same pairs, while three of its instances agree with each other far
-  more than any two people. In-domain accuracy on Surrey should
-  therefore not be reported as evidence of general machine taste.
+  A stylist’s sense of style combines several abilities: knowing the
+  vocabulary, knowing what generally works, reading the occasion, seeing
+  what suits a body, and learning a client’s own taste. We audit how
+  much of each a frozen fashion encoder already has, using linear
+  read-outs and existing data only. We first repair the protocol of
+  Surrey, the public dataset of per-annotator pairwise fashion votes,
+  whose image-level splits leak body-shape copies of the same
+  photograph. We then report transfer in one unit for all targets: how
+  many of the target’s own votes a ready-made model is worth. The
+  encoder knows the vocabulary and reads the occasion from the image. On
+  the same held-out pairs, a consensus head reaches 0.636 against a
+  human ceiling of 0.673. Photo-aesthetics models are at chance. This
+  general preference transfers between a studio panel and a street crowd
+  in both directions, not through photographic features: a head trained
+  only on street posts is worth about 45 \[31, 63\] of a Surrey
+  annotator’s votes. It does not predict which new products sell. The
+  particular parts are missing. What suits a body is an interaction that
+  additive models miss. A client’s taste must be asked for: on runway
+  pairs from one rater (the author), ready-made heads are worth fewer
+  than five of the rater’s votes, while 80 of them reach 0.70; on a
+  five-person family panel, about 50 mixed votes per person did not beat
+  chance. A machine stylist therefore needs a consultation, as a human
+  one does.
 author:
 - |
   Andrii Kozlov  
-  Leibniz Universität Hannover  
-  <span style="color: red">`[email — set before submission]`</span>
+  Independent researcher  
+  `andrey.kozlov.bb2003@gmail.com`
 title: |
-  The Frozen Eye: Reading Fashion Taste from a Frozen Encoder,  
-  and Why In-Domain Accuracy Is Not General Taste
+  The Frozen Eye: Auditing a Fashion Encoder’s Sense of Style,  
+  Component by Component
 ---
 
 # Introduction
 
-Ask a stylist whether an outfit is good and they rarely give a number:
-they say *right for a wedding, not for you*. Machine approaches
-nevertheless usually reduce taste to one score, regressed from averaged
-ratings  or requested from a vision–language model (VLM) . Such scores
-are typically validated on held-out images from the dataset they were
-trained on. This paper asks what that kind of validation can and cannot
-establish.
+Ask a stylist whether an outfit is good and you rarely get a number. You
+get *great jacket, wrong shoes*, *right for a wedding, not for the
+office*, or *not for your figure*. Taste, as practised, is a bundle of
+abilities, not a score. Machine approaches nevertheless tend to reduce
+it to one number, either regressed from averaged ratings  or requested
+from a vision–language model (VLM) .
 
-We study it on Surrey , the public fashion dataset with per-annotator
-pairwise votes, using the simplest model that could work: a linear
-Bradley–Terry read-out of a frozen fashion encoder. The question has two
-halves. *In domain*, how much preference is linearly readable, once the
-evaluation is free of leakage and read against a human ceiling? *Out of
-domain*, does a model with high in-domain accuracy keep it on new images
-and new people?
+We take the opposite route and *audit* a single frozen fashion encoder
+against five components of a sense of style:
+
+C1 Vocabulary.  
+Does it recognise the garments, details and styling moves a stylist
+talks about?
+
+C2 Shared preference.  
+Does it know what people generally prefer, beyond photographic quality,
+and does that knowledge travel between populations?
+
+C3 Occasion.  
+Can it tell what a look is for?
+
+C4 Body.  
+Does it see what suits a body, and not only which bodies people prefer?
+
+C5 Person.  
+Can it learn an individual’s taste, and from how much data?
+
+All models are linear read-outs of frozen features, fitted in minutes on
+a CPU, and all data are public or were collected by the author with four
+family volunteers. The audit rests on three ingredients:
+
+- a leakage-free protocol for Surrey , the public dataset of
+  per-annotator pairwise fashion votes
+  (Section <a href="#sec:protocol" data-reference-type="ref"
+  data-reference="sec:protocol">3</a>);
+
+- a unit that makes models for different targets comparable: how many of
+  a target’s own votes a ready-made model is worth;
+
+- a scorecard that states, for each component, what the evidence
+  supports and how strong it is
+  (Table <a href="#tab:scorecard" data-reference-type="ref"
+  data-reference="tab:scorecard">4</a>).
+
+Our single message is that a frozen fashion encoder already has the
+*general* part of a sense of style (C1–C3). The *particular* parts, this
+body and this person (C4, C5), have to be modelled explicitly or asked
+for.
 
 #### Contributions.
 
-1.  **A leakage-free protocol for Surrey.** Surrey’s 1,064 images are
-    266 studio photographs, each digitally altered into four body
-    shapes. We split by base photograph, fit to convergence, read
-    results against a leave-one-out human ceiling, test differences with
-    a resampling-corrected test, and quantify how much an image-level
-    split inflates results
-    (Section <a href="#sec:protocol" data-reference-type="ref"
-    data-reference="sec:protocol">3</a>).
+1.  **A corrected protocol for Surrey.** Its 1,064 images are 266 studio
+    photographs, each digitally altered into four body shapes, and
+    image-level splits leak these copies. We give a
+    base-photograph-disjoint protocol, a ceiling measured on the same
+    test pairs, and a quantified audit of the inflation.
 
-2.  **An in-domain analysis of a frozen encoder.** A linear head comes
-    within 0.03 of the ceiling, and nonlinear heads do not help.
-    Photo-aesthetics scores carry no signal on these images, and a small
-    VLM’s verdicts are position bias. The votes contain a body-shape
-    preference, which a sibling-based projection provably removes.
-    Annotator differences are low-dimensional for the ten annotators
-    observed, but a basis estimated without a person explains only half
-    of their individuality
-    (Sections <a href="#sec:encoder" data-reference-type="ref"
-    data-reference="sec:encoder">4</a>–<a href="#sec:personal" data-reference-type="ref"
-    data-reference="sec:personal">5</a>).
+2.  **Transfer in the target’s own votes.** Following the
+    effective-data-transferred view of Hernandez et al. , we report how
+    many of a new user’s or population’s votes a ready-made model is
+    worth. This is a reporting unit that makes very different targets
+    comparable, not a new estimator.
 
-3.  **A transfer test with explicit power.** The Surrey head does not
-    keep its in-domain accuracy on runway or panel judgments; we state
-    what the sample can and cannot exclude. A person’s own model and an
-    occasion score generalise in a one-rater pilot, and a frontier
-    multimodal model is characterised as a rater
-    (Section <a href="#sec:transfer" data-reference-type="ref"
-    data-reference="sec:transfer">6</a>).
+3.  **A component-wise audit** of a frozen fashion encoder, with three
+    findings that go beyond in-domain accuracy:
 
-All models are linear or kernel read-outs of frozen features and run on
-a CPU in minutes. Code, derived results and the protocol are released
-<span style="color: red">\[URL\]</span>.
+    - shared preference transfers between a studio panel and a street
+      crowd;
+
+    - what suits a body is an interaction that additive taste models
+      miss;
+
+    - a client’s own taste must be elicited, which is pilot evidence for
+      a “consultation-first” machine stylist.
 
 # Related work
 
 #### Datasets of fashion preference.
 
-Surrey  provides pairwise votes per annotator on studio images.
+Surrey  provides per-annotator pairwise votes on studio images.
 Fashion144k  links Chictopia posts to crowd votes and shows that
-follower counts dominate them. Hirakawa et al.  build pairwise judgments
-of how well outfits from the WEAR app suit their wearers and use them to
-evaluate GPT-4V. Fashionpedia-Taste  asks subjects why they like or
-dislike a fashion image. AesRec  attaches VLM-generated aesthetic scores
-to an outfit recommendation dataset. Outfit compatibility datasets such
-as Polyvore  and POG  model which items go together rather than which
-look a person prefers. Surrey is the only one of these we could obtain
-that combines fashion images with per-annotator pairwise votes. This is
-why it anchors our in-domain study, and also why our transfer sets had
-to be collected.
+follower counts dominate them. Hirakawa et al.  collect pairwise
+judgments of how well outfits suit three wearers and use them to
+evaluate GPT-4V. Fashionpedia-Taste  asks subjects why they like a
+fashion image. AesRec  attaches VLM-generated aesthetic scores to
+outfits. Compatibility datasets such as Polyvore  and POG  model which
+items go together, not which look a person prefers. Of these, Surrey is
+the only one we could obtain that combines fashion images with
+per-annotator pairwise votes.
 
 #### Image aesthetics.
 
-AVA  and AADB  frame aesthetics as a per-image score. NIMA , MUSIQ ,
-TOPIQ  and the LAION aesthetic predictor  predict that score from the
-photograph, so production quality is part of their target. We use them
-as a photograph-only baseline. A survey of aesthetics and
+AVA  and AADB  define aesthetics per image. NIMA , MUSIQ , TOPIQ  and
+the LAION aesthetic predictor  predict it from the photograph. We use
+them as a photograph-only baseline. A survey of aesthetics and
 personalisation in fashion is given in .
 
-#### Personalised aesthetics.
+#### Personalisation.
 
 FLICKR-AES  and PARA  model a shared preference plus a personal offset.
-A Gaussian prior from other raters has been placed on read-outs of
-frozen VLM judges , and low-rank reward models personalise language
-models . Our personal models borrow this structure.
+Priors from other raters have been placed on read-outs of frozen VLM
+judges , and low-rank reward models personalise language models . Our
+person component borrows this structure. The vote-equivalent value turns
+the usual few-shot curve into a statement about what a pretrained model
+is worth to a new user.
 
 #### Models as judges.
 
 LLM judges show strong position bias . Multimodal models have been
-compared with human aesthetic sensitivity  and with fashion judgments .
-We report the position behaviour of both judges we use.
+compared with human aesthetic sensitivity  and fashion judgments .
 
 #### Frozen features.
 
 Fine-tuning can distort pretrained features when labels are scarce .
-Fashion-tuned encoders such as FashionCLIP  and Marqo-FashionSigLIP  are
-strong at zero-shot retrieval; we ask what they encode about preference.
+Fashion encoders such as FashionCLIP  and Marqo-FashionSigLIP  are
+strong at retrieval; we ask what they encode about style.
 
-# Data, model and protocol
+# Data, protocol and the vote-equivalent value
 
-#### Surrey.
+#### Data.
 
-The dataset has 1,064 images in 120 configurations of body shape (apple,
-column, hourglass, pear), top (five types) and bottom (six types). About
-70,000 pairwise “which looks better” votes come from ten annotators;
-1,400 pairs were judged by all ten. The images are 266 base studio
-photographs, each altered into four body shapes. Every image’s nearest
-neighbour in embedding space is one of its siblings (median cosine
-0.989).
+Table <a href="#tab:data" data-reference-type="ref"
+data-reference="tab:data">1</a> lists every source.
 
-#### Encoder and head.
+<div id="tab:data">
 
-Marqo-FashionSigLIP , a SigLIP  model tuned on fashion image–text pairs,
-is kept frozen, and 768-d image embeddings $\phi(x)$ are computed once.
-Every taste model is a Bradley–Terry utility 
-$$u(x)=w^\top\phi(x),\qquad P(A\succ B)=\sigma\big(u(A)-u(B)\big),$$
-fitted by Newton’s method to convergence with a small ridge penalty,
-after a PCA fitted on training images.
+| Source             | Content                                                                                                        | Used for                 |
+|:-------------------|:---------------------------------------------------------------------------------------------------------------|:-------------------------|
+| Surrey             | 1,064 studio images (266 photographs $\times$ 4 bodies), ${\sim}$<!-- -->70k pairwise votes, 10 annotators     | C2, C4, C5 (in domain)   |
+| Fashion144k        | 48,050 Chictopia street posts with crowd votes and follower counts                                             | C2 (a second population) |
+| Fashionpedia       | 46,781 images with garment and attribute labels                                                                | C1                       |
+| Product catalogue  | catalogue images with usage and season tags                                                                    | C3                       |
+| Runway pilot       | 2,221 looks from 44 shows; 396 votes from one rater (the author), within-show pairs                            | C3, C5                   |
+| Team panel         | 332 votes from five volunteers (the author and four family members) on runway , Fashionpedia and street  pairs | C2, C5                   |
+| Visuelle 2.0       | first-12-week sales of 5,354 new fashion products with images                                                  | C2 (a market)            |
 
-#### Protocol.
-
-Test pairs contain only base photographs never seen in training: 20% are
-held out, together with all four of their siblings. Results are the mean
-$\pm$ s.d. over ten such random splits. Because the splits overlap,
-their spread understates uncertainty, so we compare methods with the
-corrected resampled $t$-test of Nadeau and Bengio . For the frozen head
-the corrected 95% half-width is $\pm0.029$. The primary metric is
-accuracy on held-out *individual* votes.
-
-#### Reference points.
-
-Table <a href="#tab:ceiling" data-reference-type="ref"
-data-reference="tab:ceiling">1</a> lists human reference values. A model
-that does not know who is voting cannot be expected to beat the rest of
-the panel. We therefore use the leave-one-out majority, nine annotators
-predicting the tenth (0.676), as the reference ceiling for non-personal
-models. It is an estimate from noisy votes, not a hard bound: an
-item-level oracle fitted on the other nine reaches 0.686.
-
-<div id="tab:ceiling">
-
-| Quantity                                                                       |     Value |
-|:-------------------------------------------------------------------------------|----------:|
-| two annotators agree on a pair                                                 |     0.613 |
-| **nine annotators predict the tenth (reference ceiling, non-personal models)** | **0.676** |
-| item-level oracle: utilities fitted on the other nine                          |     0.686 |
-| dataset expert vs. panel majority                                              |     0.716 |
-| panel ranking, five annotators vs. the other five (Spearman)                   |     0.728 |
-| *mean majority share (not an accuracy: ten coin flips score 0.623)*            |   *0.732* |
-
-Human reference points on Surrey (ten-annotator pairs).
+Data used in the audit. All taste models read the same frozen 768-d
+Marqo-FashionSigLIP embeddings.
 
 </div>
 
-#### How much the protocol matters.
+#### Encoder and heads.
 
-Table <a href="#tab:audit" data-reference-type="ref"
-data-reference="tab:audit">2</a> compares image-level and
-base-photograph splits. The image-level split inflates every
-embedding-based result by 3–5 points, personal models more than
-consensus models. An early-stopped solver also creates an apparent
-advantage of compressed features (0.603 for 768-d vs. 0.688 for PCA-256)
-that disappears at convergence.
+Marqo-FashionSigLIP  is kept frozen. Every taste model is a
+Bradley–Terry utility  $u(x)=w^\top\phi(x)$ with
+$P(A\succ B)=\sigma(u(A)-u(B))$. It is fitted by Newton’s method to
+convergence with a small ridge penalty, after a PCA fitted on training
+images.
 
-<div id="tab:audit">
+#### Protocol on Surrey.
 
-|                                | image-level split | base-photo split |
-|:-------------------------------|------------------:|-----------------:|
-| photo confounds (10 features)  |             0.575 |            0.543 |
-| frozen head, PCA-256           |             0.682 |            0.642 |
-| frozen head + dataset labels   |             0.691 |            0.650 |
-| consensus model, per annotator |             0.676 |            0.635 |
-| own per-annotator model        |             0.754 |            0.702 |
-|                                |  gradient descent |        converged |
-| frozen head, full 768-d        |             0.603 |            0.695 |
+Every image’s nearest neighbour is one of its own body-shape siblings
+(median cosine 0.989). We therefore hold out 20% of base photographs
+together with all their siblings, repeat over ten random splits, and
+compare methods with the corrected resampled $t$-test ; the overlapping
+splits otherwise understate uncertainty.
+Appendix <a href="#app:audit" data-reference-type="ref"
+data-reference="app:audit">11</a> shows that image-level splits inflate
+every embedding-based result by 3–5 points.
 
-What the protocol changes (accuracy on held-out individual votes).
-Bottom row: gradient descent (500 steps) vs. converged Newton on full
-768-d features, image-level split.
+#### The human ceiling, on the same pairs.
 
-</div>
+A model that does not know who is voting cannot be expected to beat the
+rest of the panel. On the 1,400 pairs judged by all ten annotators, nine
+annotators predict the tenth at 0.673 on the held-out pairs of our
+splits (0.676 on all 1,400). We compare models with this ceiling on
+exactly the same test pairs. The commonly quoted mean majority share
+(0.732) is not an accuracy: ten coin flips score 0.623 on it.
 
-#### Which “consensus”?
+#### The vote-equivalent value.
 
-Four consensus numbers appear in this paper. Each answers a different
-question, and Table <a href="#tab:consensus" data-reference-type="ref"
-data-reference="tab:consensus">3</a> fixes their definitions.
+For a target $t$ (a person, a panel or a crowd), we fit a head *from
+scratch* on $k$ of the target’s own votes and score it on the target’s
+held-out votes. This gives a learning curve $a_t(k)$. A ready-made model
+$s$ with held-out accuracy $a_t(s)$ is worth
+$$\mathrm{VEV}_t(s)=\min\{k : a_t(k)\ge a_t(s)\},$$ interpolated on a
+log scale between measured $k$. This is the effective-data-transferred
+idea of Hernandez et al.  expressed in a user’s judgments. It answers a
+practical question: how many judgments would we have to ask this user
+for to do as well as the model we already have? A model at or below
+chance is worth zero votes. VEV depends on the from-scratch learner and
+on interpolation between measured $k$, so we report it with bootstrap
+intervals where the number of targets allows, and read it as an order of
+magnitude.
 
-<div id="tab:consensus">
+# C1 Vocabulary
 
-| Name                   | Setting                                                                                                  |        Acc. |
-|:-----------------------|:---------------------------------------------------------------------------------------------------------|------------:|
-| frozen head            | PCA-256; all annotators’ votes pooled for training and test; 10 splits                                   |       0.645 |
-| consensus (all ten)    | factorised 160-d features; trained on all ten, accuracy averaged per annotator                           |       0.653 |
-| consensus (other nine) | as above, but trained without the annotator being predicted                                              |       0.635 |
-| body-blind head        | body subspace projected out, PCA-200, 5 splits (Section <a href="#sec:encoder" data-reference-type="ref" 
-                          data-reference="sec:encoder">4</a>)                                                                       | 0.601–0.609 |
+A stylist needs words for what they see. On Fashionpedia (80/20 split)
+we trained linear probes on PCA-256 of the frozen embedding. The probes
+cover 24 stylist techniques (unions of Fashionpedia labels,
+e.g. layering or a statement piece) and 260 garment details. They reach
+mean AUROC 0.902 and 0.925, and every probe except one exceeds 0.80.
+From the text tower alone, i.e. zero-shot, the same concepts are
+recognised at 0.814 and 0.843. The gap is largest for fit and waistline,
+which text describes poorly ($tight$: 0.51 zero-shot vs. 0.86 with a
+probe). On Surrey, fit and cut are linearly decodable from the frozen
+embedding: fitted vs. loose top 0.938, bottom cut 0.801, skirt
+vs. trousers 1.00. Average precision is lower for rare details
+(e.g. pleats, 5% prevalence), so the detectors are hints, not labels.
 
-Consensus models used in the paper. All are non-personal Bradley–Terry
-heads on frozen features, evaluated on held-out base photographs.
+# C2 Shared preference
 
-</div>
+#### In domain.
 
-# What a frozen encoder reads in domain
-
-#### Ladder.
-
-Table <a href="#tab:ladder" data-reference-type="ref"
-data-reference="tab:ladder">4</a> and
+On Surrey’s held-out base photographs, a linear head on the frozen
+embedding predicts individual votes at $0.645\pm0.024$
+(Table <a href="#tab:ladder" data-reference-type="ref"
+data-reference="tab:ladder">2</a>,
 Figure <a href="#fig:ladder" data-reference-type="ref"
-data-reference="fig:ladder">1</a> compare the frozen head with
-baselines. One baseline uses ten hand-crafted photo features
-(brightness, contrast, colourfulness , sharpness, framing and similar);
-another uses the dataset’s own garment and body labels. The frozen head
-reaches $0.645\pm0.024$, 0.031 below the reference ceiling. How much of
-the floor-to-ceiling distance this “closes” depends on the floor: 76%
-from the photo features, 68% from photo features plus aesthetics scores,
-and 48% from photo features plus the dataset labels. We therefore report
-accuracies rather than gap percentages.
+data-reference="fig:ladder">1</a>). The baselines are:
 
-#### Nonlinear heads.
+- ten hand-crafted photo features (brightness, contrast, colourfulness ,
+  sharpness, framing): 0.551;
 
-Random-Fourier-feature kernel heads (1,024 features, three bandwidths,
-two penalties) do not improve on the linear head: every variant is
-0.02–0.13 below it, paired by split, and adding the kernel features to
-the linear ones adds nothing. With about 850 distinct training images
-per split, a nonlinear read-out has little to exploit. Our claims are
-about *linear* readability; fine-tuning and other encoders are left open
-(Section <a href="#sec:discussion" data-reference-type="ref"
-data-reference="sec:discussion">7</a>).
+- the same plus the scores of four photo-aesthetics models: 0.580;
+
+- the dataset’s own garment and body labels: 0.599.
+
+On the same ten-annotator test pairs, the head scores 0.636 against the
+ceiling of 0.673 (difference $-0.036$, 95% CI \[$-0.083$, $+0.011$\]).
+Trained without the annotator being predicted, it scores 0.622,
+significantly below the ceiling ($-0.051$ \[$-0.094$, $-0.008$\]).
+Non-linear read-outs did not help. Random-Fourier-feature kernel heads
+(1,024 features, three bandwidths, two penalties) and two-layer MLP
+heads (32 or 128 hidden units, Adam, early stopping on held-out training
+photographs) were 0.01–0.03 below the linear head. With about 850
+distinct training images per split, they overfit.
+
+#### Is it the fashion encoder, or any strong backbone?
+
+We repeated the in-domain parts of the audit with three general encoders
+(Appendix <a href="#app:zoo" data-reference-type="ref"
+data-reference="app:zoo">12</a>,
+Table <a href="#tab:encoders" data-reference-type="ref"
+data-reference="tab:encoders">5</a>). Most in-domain findings are
+properties of strong frozen backbones in general, not of fashion tuning:
+
+- the shared-preference head ranks the same way;
+
+- body shape is decodable from the body code (0.77–0.86) but not from
+  the full embedding (0.35–0.42);
+
+- a basis from nine annotators recovers 43–54% of a new annotator’s
+  personal gain.
+
+Fashion tuning adds 2–3 points of shared preference (0.646
+vs. 0.615–0.624). It is also the only encoder for which the body
+$\times$ outfit term is significant (corrected $t=2.1$; 0.1–0.5 for the
+others). The zero-shot parts of C1 and C3 need a text tower, which
+DINOv2 lacks; we did not test the general image–text encoders on them.
 
 <div id="tab:ladder">
 
-| Model                                        |           votes |   vs. majority |  $\rho$ ranking |
-|:---------------------------------------------|----------------:|---------------:|----------------:|
-| photo confounds (10)                         | $0.551\pm0.027$ |          0.544 |           0.269 |
-| photo confounds + four aesthetics scores     | $0.580\pm0.020$ |              — |               — |
-| body-shape label only                        | $0.585\pm0.008$ |          0.697 |           0.351 |
-| body + top + bottom labels (15)              | $0.599\pm0.015$ |          0.688 |           0.471 |
-| confounds + labels                           | $0.617\pm0.014$ |          0.702 |           0.540 |
-| frozen FashionSigLIP, linear head            | $0.645\pm0.024$ |          0.759 |           0.625 |
-| outfit/body factorisation                    | $0.654\pm0.022$ |          0.761 |           0.711 |
-| reference: nine annotators predict the tenth |           0.676 | 0.716 (expert) | 0.728 (5 vs. 5) |
+| Model                                                                            |           votes |  $\rho$ ranking |
+|:---------------------------------------------------------------------------------|----------------:|----------------:|
+| photo confounds (10)                                                             | $0.551\pm0.027$ |           0.269 |
+| photo confounds + four aesthetics scores                                         | $0.580\pm0.020$ |               — |
+| body + top + bottom labels (15)                                                  | $0.599\pm0.015$ |           0.471 |
+| confounds + labels                                                               | $0.617\pm0.014$ |           0.540 |
+| frozen FashionSigLIP, linear head                                                | $0.645\pm0.024$ |           0.625 |
+| outfit/body factorisation (Section <a href="#sec:body" data-reference-type="ref" 
+ data-reference="sec:body">7</a>)                                                  | $0.654\pm0.022$ |           0.711 |
+| nine annotators predict the tenth (1,400 pairs)                                  |           0.676 | 0.728 (5 vs. 5) |
 
 Predicting held-out votes on Surrey (base-photograph-disjoint, 10
-splits). “vs. majority”: agreement with the panel majority on about 50
-held-out ten-annotator pairs per split. $\rho$: Spearman correlation
-with the panel’s ranking of unseen looks.
+splits). $\rho$: Spearman correlation with the panel’s ranking of unseen
+looks.
 
 </div>
 
 <figure id="fig:ladder">
 ![](figures/fig1_ladder.png)
-<figcaption>Accuracy on held-out individual votes (mean <span
-class="math inline">±</span> s.d. over 10 base-photograph-disjoint
-splits). Dashed line: nine annotators predicting the tenth.</figcaption>
+<figcaption>C2 in domain: accuracy on held-out individual Surrey votes
+(mean <span class="math inline">±</span> s.d. over 10
+base-photograph-disjoint splits). Dashed line: nine annotators
+predicting the tenth.</figcaption>
 </figure>
 
-#### Outfit/body factorisation.
+#### It is not photographic quality.
 
-The four siblings of a base photograph differ only in the rendered body.
-We call the mean of their embeddings the *outfit code* and an image’s
-deviation from that mean its *body code*. Both are projected by PCA (200
-and 32 dimensions), and the utility is linear in both. On votes the
-factorisation adds $+0.008$ over the plain head (corrected $t=1.39$,
-$p\approx0.17$), which is not significant. The paired gain on the
-ranking of unseen looks is larger ($+0.09$ Spearman) but untested. The
-factorisation is useful mainly as an instrument: it isolates the body.
+On their own, the four photo-aesthetics scores (NIMA , MUSIQ , TOPIQ ,
+LAION ) predict votes at 0.505–0.520, and their features add nothing
+when fused with FashionSigLIP
+(Appendix <a href="#app:zoo" data-reference-type="ref"
+data-reference="app:zoo">12</a>). On uniform studio photographs this is
+expected, so it shows that Surrey votes are not about the photograph. It
+does not show that these models lack fashion knowledge.
 
-#### The votes contain a body preference.
+Asked which of two looks is more fashionable, a 7B VLM (Qwen2.5-VL )
+answered “the right one” in 99.8% of 800 calls; its order-averaged
+log-probabilities predict votes at 0.586. A frontier model behaves
+differently (Section <a href="#sec:person" data-reference-type="ref"
+data-reference="sec:person">8</a>).
 
-The body code carries 3.8% of the embedding variance. A linear probe at
-equal dimensionality decodes the four-way body shape from it at 0.831,
-against 0.362 from the full embedding (PCA-32; 0.853 vs. 0.517 at
-PCA-256; chance 0.25; insensitive to the ridge penalty). The body-shape
-label alone predicts 0.585 of votes, with Bradley–Terry utilities apple
-$-0.49$, pear $-0.02$, hourglass $+0.25$, column $+0.26$. Because the
-bodies are digital alterations of one photograph, this may reflect
-editing artefacts or how garments sit on the altered figure rather than
-a preference for real body types. Either way, a “taste” model trained on
-these votes learns it.
+#### It travels between populations.
 
-The *body-blind* head removes it. It is fitted on outfit codes and
-applied to a single image after projecting out the top 32 directions of
-the body codes. After this projection, body shape is no longer decodable
-(0.240–0.246, chance 0.25). The head loses three points overall (0.609
-vs. 0.641 for a comparable plain head) and none on pairs that share a
-body shape (0.616 vs. 0.616).
+The Chictopia crowd judges street photographs, and its votes are
+dominated by follower counts . We remove that confound by comparing
+posts with similar follower counts and a clear gap in the
+follower-corrected score. A head trained only on such street pairs has
+never seen Surrey, yet it predicts the votes of individual Surrey
+annotators at 0.59–0.61 across three seeds (95% bootstrap intervals over
+base photographs about $\pm0.02$; 0.56 in a body-projected shared
+space). It is not driven by body shape (0.592 on pairs that share a
+body). It is also not driven by photographic features. Those features
+explain only 12–15% of the street head’s utility, and with them
+partialled out it still scores 0.58–0.59. Added as one extra feature to
+the photo floor fitted on Surrey, it raises that floor from 0.551 to
+0.60–0.61 (corrected $t=3.3$–$4.2$). For comparison, photo features plus
+four aesthetics scores, all fitted on Surrey votes, reach 0.580. In
+votes, the street head is worth about 45 \[31, 63\] of a new Surrey
+annotator’s judgments, and the consensus of the other nine about 90
+\[59, 163\] (bootstrap over annotators;
+Figure <a href="#fig:vev" data-reference-type="ref"
+data-reference="fig:vev">2</a>, left).
 
-#### Photo-aesthetics models and a small VLM judge.
+In the other direction, the Surrey head predicts the street crowd on
+follower-matched pairs at 0.535–0.541 (about 15,000 test judgments). A
+street head trained from scratch needs more than 320 street pairs to
+match that. The two heads are not the same direction (cosine 0.12; rank
+correlation of their utilities 0.14–0.22), so we do not claim a single
+“taste axis”. What we claim is that each population’s preference
+contains information that predicts the other’s.
 
-Table <a href="#tab:zoo" data-reference-type="ref"
-data-reference="tab:zoo">5</a> compares encoders. On their own, the
-scores of four photo-aesthetics models predict votes at 0.505–0.520.
-Their features carry less signal than any general encoder, and no
-encoder adds to FashionSigLIP when fused. This is expected on uniform
-studio photographs, where these models have little photographic
-variation to score. The result shows that photographic quality does not
-explain Surrey votes, not that these models lack fashion knowledge in
-general.
+#### Its limits on new judgments.
 
-We also asked Qwen2.5-VL-7B  which of two looks is more fashionable. It
-answered “B” (the right-hand image) in 99.8% of 800 calls, and its
-verdicts agree with the panel majority at 0.501. Its log-probability
-margin, averaged over both orders, predicts individual votes at 0.586,
-below the frozen head. This is a result about one small open model given
-two images; it is not a result about VLM judges in general
-(Section <a href="#sec:transfer" data-reference-type="ref"
-data-reference="sec:transfer">6</a> reports a frontier model).
+On two small sets of new judgments, the Surrey head does not keep its
+in-domain accuracy. On the runway pilot it scores 0.474 \[0.41, 0.53\].
+On the team panel (five volunteers: the author and four family members)
+it scores 0.461 \[0.39, 0.53\]; the panel’s own person-to-person
+agreement is 0.572. The panel is small: with 271 votes only accuracies
+above about 0.60 are distinguishable from chance. We therefore test a
+sharper prediction on the subset where people agree. On Fashionpedia
+pairs (agreement 0.75), proportional transfer predicts 0.71 for the
+Surrey head, and the observed 0.455 is significantly below it
+(difference \[$-0.43$, $-0.07$\], bootstrap over pairs, propagating the
+uncertainty of the agreement). A head trained jointly on Surrey and
+street pairs is not distinguishable from chance or from proportional
+transfer anywhere (panel 0.557 \[0.49, 0.63\]).
+Figure <a href="#fig:transfer" data-reference-type="ref"
+data-reference="fig:transfer">3</a> summarises.
 
-<div id="tab:zoo">
+#### It is not what sells.
 
-| Encoder                       | trained for        |  head | fused gain | own score |   fit |   cut |
-|:------------------------------|:-------------------|------:|-----------:|----------:|------:|------:|
-| FashionSigLIP                 | fashion image–text | 0.645 |          — |         — | 0.938 | 0.801 |
-| DINOv2 ViT-B/14               | self-supervised    | 0.630 |   $+0.002$ |         — | 0.905 | 0.610 |
-| OpenCLIP ViT-B/16             | general image–text | 0.622 |   $+0.003$ |         — | 0.859 | 0.733 |
-| SigLIP ViT-B/16               | general image–text | 0.621 |   $+0.005$ |         — | 0.827 | 0.750 |
-| NIMA (AVA)                    | photo aesthetics   | 0.595 |   $-0.005$ |     0.505 | 0.632 | 0.552 |
-| MUSIQ (AVA)                   | photo aesthetics   | 0.571 |   $+0.005$ |     0.520 | 0.705 | 0.589 |
-| LAION aesthetic               | photo aesthetics   | 0.556 |    $0.000$ |     0.507 | 0.709 | 0.458 |
-| TOPIQ-IAA                     | photo aesthetics   | 0.541 |   $-0.016$ |     0.515 | 0.588 | 0.453 |
-| Qwen2.5-VL-7B, rating distr.  | VLM                | 0.581 |   $+0.003$ |     0.571 | 0.623 | 0.384 |
+A market is a third population. For 5,354 new products in Visuelle 2.0 
+we summed sales over the first 12 weeks and all stores. We then took the
+residual of their logarithm after season, category, colour and fabric,
+so that recognising a best-selling category does not count. No taste
+head predicts it: the Surrey, joint and street heads give Spearman
+$\rho=-0.01$, $0.05$ and $0.03$, all inside the range of random
+directions ($|\rho|\le0.06$ at the 95th percentile). On 5,531 pairs of
+products from the same season and category, they score 0.50–0.52. The
+images do carry sales information: a ridge on the same embedding, fitted
+on sales with five-fold cross-validation, reaches $\rho=0.25$ and 0.61
+on the pairs. What people prefer in a pairwise comparison and what a
+store sells are different targets, and the frozen eye’s preference
+read-out is about the former.
 
-Frozen encoders as taste features: linear head on held-out votes, paired
-gain when fused with FashionSigLIP, and the encoder’s own aesthetic
-score as a single feature. Last two columns: decoding of top fit (chance
-0.55) and bottom cut (chance 0.38).
+# C3 Occasion
 
-</div>
+#### From the image.
 
-# Annotator differences
+We built 4,200 counterbalanced quadruples (two catalogue images, two
+usage or season phrases) over seven boundaries . Each phrase appears
+equally often on both sides, so an image-blind text prior scores exactly
+0.5. Following Winoground , zero-shot FashionSigLIP reaches a pair score
+of 0.847 and a group score of 0.465 (chance 0.167). Occasion is read
+better than temperature (formal vs. athletic 0.936; cold vs. mild
+0.728). Choosing the context for a garment (0.712) is easier than
+choosing the garment for a context (0.532). An earlier version of this
+benchmark, in which a text-only prior scored 0.76–1.00, is discarded.
 
-#### Taste field.
+#### In a person’s choices.
 
-We model annotator $p$ as $u(x\mid p)=\phi(x)^\top(w_0+Uz_p)$ on the
-160-d factorised features (outfit 128, body 32). Here $w_0$ is a
-consensus vector, the columns of $U$ are the top-$r$ directions of
-per-annotator residual weights, and annotator $p$ has $r+1$ free
-numbers: a weight on $w_0$ and $r$ coordinates. The basis $U$ can be
-estimated with or without the annotator being predicted. Both use only
-training pairs, but they answer different questions
+In the runway pilot, 90 pairs were asked under two different occasions.
+The rater’s choice changed in 46% \[34, 59\] of the 56 pairs with two
+decisive answers, while 20 swapped repeats never changed; the rater may
+have remembered repeats, so this control is weak. A zero-shot occasion
+score, the cosine between a look and the occasion phrase, predicts
+occasion-conditioned votes at 0.623 \[0.54, 0.70\]. A personal head
+without the occasion predicts them at 0.594, and adding the occasion
+score gives 0.645. All of this comes from one rater.
+
+# C4 Body
+
+Surrey shows the same outfit on four bodies, which allows a
+counterfactual analysis.
+
+#### Main effect: which bodies are preferred.
+
+We call the mean of a photograph’s four sibling embeddings its *outfit
+code* and an image’s deviation from that mean its *body code*. Body
+shape is decoded from the body code at 0.831, against 0.362 from the
+full embedding at equal dimensionality (four classes, chance 0.25). The
+body-shape label alone predicts 0.585 of votes, with Bradley–Terry
+utilities apple $-0.49$, pear $-0.02$, hourglass $+0.25$, column
+$+0.26$. Because the bodies are digital alterations, this may partly
+reflect editing artefacts. Either way, a taste model trained on these
+votes learns to rank people’s bodies, which a stylist must not do.
+Projecting out the top 32 body-code directions removes it: body shape is
+then no longer linearly decodable (0.24), and accuracy on pairs that
+share a body is unchanged (0.616 vs. 0.616).
+
+#### Interaction: what suits which body.
+
+A stylist’s question is different: is outfit A better than outfit B *on
+this body*? We estimated the ranking of the 30 top–bottom combinations
+separately for each body shape and correlated the rankings across
+bodies, correcting for their split-half reliability (0.95–0.97). Column,
+hourglass and pear rank outfits almost identically (disattenuated
+$r=0.94$–$0.98$). Apple ranks them differently ($r=0.71$–$0.74$); a
+combination moves by 6.5 of 30 places across bodies at the median.
+Adding body $\times$ garment terms to the label model raises accuracy on
+apple same-body pairs from 0.516 to 0.564 ($p\approx0.07$, corrected).
+On the embedding, an apple-specific outfit term raises it from 0.612 to
+0.631. The body code already carries part of this interaction, because
+it encodes how a particular garment sits on the altered figure.
+Two-layer MLP heads on the embedding, with or without the body label, do
+not recover more of it: on apple same-body pairs they score 0.58–0.61,
+against 0.60–0.62 for the linear head on the same inputs. With about 850
+training images, we cannot tell whether the encoder holds more of the
+interaction in a form that a larger non-linear model could read.
+
+So a stylist model should be *body-aware but not body-judging*: compare
+outfits for a given body, never bodies with each other. The interaction
+is concentrated in one of four digitally altered female silhouettes, and
+we do not know how it generalises to real bodies.
+
+# C5 Person
+
+#### People differ, along few directions, but not ones a model can guess.
+
+On Surrey, someone else’s head predicts a person at 0.594, the consensus
+at 0.653, and the person’s own head at 0.711. We model person $p$ as
+$u(x\mid p)=\phi(x)^\top(w_0+Uz_p)$: a consensus $w_0$ plus $r$
+directions of individual departure $U$. Each person then has $r+1$
+numbers, a weight on the consensus and $r$ coordinates. If $U$ is
+estimated with the person’s training votes included, four numbers
+recover 91% of the personal gain. If it is estimated only from the other
+nine, they recover 50%
 (Table <a href="#tab:field" data-reference-type="ref"
-data-reference="tab:field">6</a>).
+data-reference="tab:field">3</a>). Ten annotators differ along a few
+directions, but a new person’s direction is only half predictable from
+the others. We name directions by their most correlated concepts from a
+vocabulary of 1,295 fashion terms. The vocabulary was compiled from a
+fashion knowledge graph we built for a stylist prototype and is noisy.
+The two main directions, confirmed by labels the naming never saw, are
+skirts vs. trousers ($R^2=0.59$) and fitted vs. loose ($R^2=0.66$).
 
 <div id="tab:field">
 
-|                              |                           |       |                           |       |
-|:-----------------------------|--------------------------:|------:|--------------------------:|------:|
-|                              | basis includes the person |       | basis from the other nine |       |
-| Model                        |                     votes | share |                     votes | share |
-| consensus                    |                     0.653 |   24% |                     0.635 |    0% |
-| rank 1 (2 numbers)           |                     0.676 |   54% |                     0.641 |    8% |
-| rank 2 (3 numbers)           |                     0.695 |   79% |                     0.666 |   41% |
-| rank 3 (4 numbers)           |                     0.704 |   91% |                     0.673 |   50% |
-| rank 4 (5 numbers)           |                     0.707 |   95% |                     0.675 |   53% |
-| own full model (160 weights) |                     0.711 |  100% |                     0.711 |  100% |
+|                         |                           |       |                           |       |
+|:------------------------|--------------------------:|------:|--------------------------:|------:|
+|                         | basis includes the person |       | basis from the other nine |       |
+| Model                   |                     votes | share |                     votes | share |
+| consensus               |                     0.653 |   24% |                     0.635 |    0% |
+| rank 1 (2 numbers)      |                     0.676 |   54% |                     0.641 |    8% |
+| rank 3 (4 numbers)      |                     0.704 |   91% |                     0.673 |   50% |
+| own model (160 weights) |                     0.711 |  100% |                     0.711 |  100% |
 
-Personal models on held-out votes (10 splits). Share of gain is relative
-to the gap from the consensus trained without the person (0.635) to the
-person’s own 160-d model (0.711).
+C5 on Surrey: personal models on held-out votes (10 splits). Share of
+gain is relative to the gap from the consensus trained without the
+person (0.635) to the person’s own model (0.711).
 
 </div>
 
-*Describing the ten known annotators*, four numbers each recover most of
-the personal gain. *For a new person*, whose directions of departure
-were not used to build $U$, the same four numbers recover only half.
-With nine annotators to estimate $U$, we cannot claim that population
-taste is low-rank. We can claim that these ten annotators differ along a
-few directions, and that a basis from nine others transfers to the tenth
-only in part.
+#### What a ready-made model is worth to a new person.
 
-#### Cold start.
+Figure <a href="#fig:vev" data-reference-type="ref"
+data-reference="fig:vev">2</a> shows learning curves from a person’s own
+votes, with ready-made models as horizontal lines.
 
-With a Gaussian prior on $z$ estimated from the other nine, a new
-annotator moves from 0.635 (consensus) to 0.642 after 10 votes, 0.658
-after 80 and 0.669 after 160. Fitting their votes alone gives 0.527
-after 10 and 0.619 after 160. The prior helps, but slowly.
+- *In domain* (a new Surrey annotator), the consensus of the other nine
+  is worth about 90 \[59, 163\] of the person’s votes, and the
+  street-crowd head about 45 \[31, 63\].
 
-#### What the main directions are.
+- *On new material* (the runway pilot, within-show pairs, house held
+  out), the Surrey head is worth nothing (0.488). The joint head is
+  worth about 5 votes (0.569), and a head trained on a frontier model’s
+  votes about 3 (0.537). From scratch, the rater’s own votes reach 0.59
+  after 10, 0.66 after 40, and 0.70 after 80 (0.715 \[0.63, 0.79\] with
+  all votes, leaving out one house at a time).
 
-We embed 1,295 fashion concept names with the encoder’s text tower.
-These come from a concept vocabulary we compiled earlier and include
-noisy entries such as product names. We name directions by their most
-correlated concepts. The two largest disagreement directions correlate
-with *miniskirt, tights, short hemline* vs. *workwear, wide-leg pants,
-tailored*, and with *corset-inspired, fitted* vs. *oversized, relaxed,
-boxy*. The names were produced without Surrey’s labels, which then
-confirm them: the first direction separates skirts from trousers (label
-$R^2=0.59$), the second fitted from loose tops ($R^2=0.66$), and body
-shape explains 2–3%. Ten annotators disagree mostly about garments, not
-bodies.
+This is what a human stylist’s consultation does: on familiar ground
+general knowledge carries far, and on new ground the client has to be
+asked. It is shown on one rater, the author. On the team panel, a
+person’s own head does not beat chance (0.53). Each person cast about 54
+decisive votes, mixed across runway, catalogue and street sources, of
+which about 43 were used for training in each fold. The minimum
+consultation therefore depends on the domain, and possibly on the
+person.
 
-# Does the Surrey head keep its accuracy on new judgments?
+<figure id="fig:vev">
+![](figures/fig9_vote_value.png)
+<figcaption>Vote-equivalent value. Black: accuracy of a head trained
+only on <span class="math inline"><em>k</em></span> of the target’s own
+votes (held-out votes; left: Surrey annotators,
+base-photograph-disjoint; right: the runway rater, one house held out at
+a time). Dashed: ready-made models with no adaptation. Where a dashed
+line crosses the curve is the number of own votes the model is
+worth.</figcaption>
+</figure>
 
-#### Design and power.
+#### A frontier model as a rater.
 
-We collected two small sets of new judgments (details below). Intervals
-are 95% cluster-bootstrap intervals over pairs, and accuracy is computed
-on decisive (left/right) votes. On the panel set (271 votes, 148 pairs)
-the standard error of an accuracy is about 0.035. With 80% power at
-$\alpha=0.05$, only accuracies above about 0.60 are distinguishable from
-chance. This is close to the panel’s own person-versus-rest agreement
-(0.633), so the set cannot separate weak transfer from none. It can test
-a sharper hypothesis. The Surrey head realises 82% of the margin between
-chance and the human reference in domain ($(0.645-0.5)/(0.676-0.5)$). If
-it transferred proportionally, it should reach $0.5+0.82\,(c-0.5)$ on
-the panel. Here $c$ is the panel’s human reference: 0.559 if $c$ is
-person–person agreement (0.572), and 0.610 if $c$ is person-versus-rest
-agreement (0.633).
-
-## Team panel
-
-Five members of the author’s team <span style="color: red">\[state
-whether the author is among them\]</span> voted through a messaging bot.
-Pairs came from four sources: Vogue runway looks from different houses ,
-Fashionpedia , and Fashion144k  and RichWear  street photographs. A
-share of pairs carried an occasion. The options were *left*, *right*,
-*can’t choose* and *both are bad*. We obtained 332 votes: 271 decisive
-votes on 148 pairs, 43 ties and 18 “both bad”. Rater identities are
-stored only as salted hashes.
-
-Two people agree on 0.572 of pairs, and a person agrees with the
-majority of the others on 0.633. Agreement varies by source: 0.737 on
-Fashionpedia, 0.598 on runway, and 0.333 on Fashion144k, i.e. no shared
-judgment on low-resolution street photographs from 2014.
-
-#### Results
-
-(Figure <a href="#fig:transfer" data-reference-type="ref"
-data-reference="fig:transfer">2</a>,
-Table <a href="#tab:transfer" data-reference-type="ref"
-data-reference="tab:transfer">7</a>).
-
-- *Surrey head.* It scores 0.461 \[0.39, 0.53\] ($p=0.27$ against
-  chance). The correlation between its utility gap and the vote is
-  $r=0.01$, so there is no evidence of an inverted sign. The upper end
-  of the interval lies below both proportional-transfer predictions
-  (0.559 and 0.610): the in-domain accuracy does not carry over. Whether
-  a smaller effect survives is undetermined.
-
-- *Joint head.* A head trained jointly on Surrey and street popularity
-  data (Section <a href="#sec:street" data-reference-type="ref"
-  data-reference="sec:street">6.3</a>) scores 0.557 \[0.49, 0.63\]
-  ($p=0.12$). It is neither distinguishable from chance nor from
-  proportional transfer.
-
-- *Heads tuned on the panel’s own votes.* Nested cross-validation over
-  three fold seeds gives no improvement over the joint head (difference
-  $-0.018$ \[$-0.14$, $+0.05$\]); 148 pairs are too few to fit anything.
-
-#### Is the pair sampling to blame?
-
-Panel pairs were restricted to FashionSigLIP cosines between 0.55 and
-0.85, i.e. selected in the encoder’s own space. Surrey pairs already lie
-in this band: 93% of them do (median cosine 0.656), and in domain the
-frozen head is as accurate inside the band as overall (0.643 vs. 0.645).
-On the panel, accuracy does not depend on pair similarity (Surrey head
-0.44 / 0.51 / 0.43 across cosine terciles; joint head 0.58 / 0.57 /
-0.52). The band is therefore not what separates the two settings. We
-could not test unrestricted random pairs, which would need new votes.
+Three independent instances of Claude Opus 5.5 (Anthropic, November
+2026) rated side-by-side composites of the pilot and panel pairs
+(protocol in Appendix <a href="#app:prompt" data-reference-type="ref"
+data-reference="app:prompt">13</a>). Unlike the 7B model, they do not
+answer by position: they were consistent on 36 swapped repeats in 100%,
+100% and 86% of cases. On panel pairs judged by at least two people,
+Claude agrees with a person on 0.598 of comparisons and people with each
+other on 0.577. The 90% CI of the difference ($-0.06$, $+0.10$) is
+within a $\pm0.10$ margin but not $\pm0.05$. The three instances agree
+with each other on 0.85–0.89 of pairs, so they behave like one
+consistent rater with its own taste, not like a panel.
 
 <figure id="fig:transfer">
 ![](figures/fig8_transfer.png)
-<figcaption>Accuracy on decisive votes with 95% cluster-bootstrap CIs,
-on the within-show runway pilot (one rater, 267 votes) and the team
-panel (five raters, 271 votes on 148 pairs). Grey band: panel agreement
-between two people (0.572) to a person vs. the rest (0.633). Under
-proportional transfer the Surrey head would reach 0.56–0.61 on the
-panel.</figcaption>
+<figcaption>Ready-made models on new judgments: accuracy on decisive
+votes with 95% cluster-bootstrap CIs, on the runway pilot (one rater,
+267 votes) and the team panel (five raters, 271 votes). Grey band: panel
+agreement between two people (0.572) and a person vs. the rest
+(0.633).</figcaption>
 </figure>
 
-<div id="tab:transfer">
+# Scorecard and discussion
 
-| Predictor                                      | runway pilot (1 rater)          | team panel (5 raters, 271 votes)  |
-|:-----------------------------------------------|:--------------------------------|:----------------------------------|
-| *trained elsewhere*                            |                                 |                                   |
-| Surrey head                                    | 0.474 \[0.41, 0.53\], $n=267$   | 0.461 \[0.39, 0.53\]              |
-| joint head (Surrey + Chictopia, $\lambda=0.5$) | 0.540 \[0.48, 0.60\], $n=267$   | 0.557 \[0.49, 0.63\]              |
-| street ridge (Chictopia)                       | 0.505 \[0.44, 0.57\], $n=267$   | 0.539 \[0.47, 0.61\]              |
-| *same rater, other houses / zero-shot context* |                                 |                                   |
-| personal head, leave-one-house-out             | 0.715 \[0.63, 0.79\], $n=123$   | —                                 |
-| occasion score (zero-shot)                     | 0.623 \[0.54, 0.70\], $n=138$   | —                                 |
-| *model as rater*                               |                                 |                                   |
-| Claude, agreement with people                  | 0.59–0.63 per instance, $n=261$ | 0.598 \[0.52, 0.67\] (same pairs) |
-| people, agreement with each other              | —                               | 0.573 \[0.48, 0.67\] (same pairs) |
+<div id="tab:scorecard">
 
-Predicting new judgments (decisive votes; 95% CIs). The pilot rater is
-the author.
+| Component            | Finding                                                                                                                                                                                                                  | Evidence                                                                                |
+|:---------------------|:-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|:----------------------------------------------------------------------------------------|
+| C1 Vocabulary        | Recognises garment details and techniques (AUROC 0.90–0.93); fit is weak zero-shot, strong with a probe                                                                                                                  | strong (46k labelled images)                                                            |
+| C2 Shared preference | Near the human ceiling in domain; not photographic quality; transfers between studio panel and street crowd, not via photo features (VEV $\approx$<!-- -->45 votes; $>$<!-- -->320 street pairs); does not predict sales | strong in domain and across these two populations; weak on new raters                   |
+| C3 Occasion          | Read from the image (0.85); changes a person’s choice in about half of the pairs                                                                                                                                         | strong for recognition; one rater for preference                                        |
+| C4 Body              | Votes rank bodies (removable); what suits a body is an interaction, concentrated in one shape                                                                                                                            | moderate (one dataset, digital bodies)                                                  |
+| C5 Person            | People differ along few directions, but a new person must be asked; 80 own votes reach 0.70                                                                                                                              | pilot (one rater; not replicated on 5 raters with $\approx$<!-- -->54 mixed votes each) |
+
+Scorecard: how much of a sense of style a frozen fashion encoder has,
+and how strong the evidence is.
 
 </div>
 
-## Within-show runway pilot
+#### What the audit supports.
 
-We sampled pairs of looks from the same runway show (2,221 looks, 11
-houses, 44 shows), so that venue, lighting and casting are constant.
-There were 180 general pairs, 90 pairs asked under two occasions, and 36
-repeats with sides swapped. One rater, the author, cast 396 votes. 27%
-were ties, leaving 123 decisive general and 138 decisive occasion votes.
-The Surrey head scores 0.474 \[0.41, 0.53\] and the joint head 0.540
-\[0.48, 0.60\].
-
-#### Within-person generalisation.
-
-A personal head fitted on the rater’s own votes predicts held-out
-general pairs. Accuracy is 0.683 with show-level folds, 0.707 with
-house-level folds (means over ten fold assignments), and 0.715 \[0.63,
-0.79\] when each house is held out in turn. This is not transfer from
-Surrey. It shows that one person’s preferences generalise across fashion
-houses and that the frozen features carry what is needed.
-
-#### Occasion.
-
-Changing the occasion changed the rater’s choice in 46% \[34, 59\] of 56
-pairs with two decisive answers, while 20 decisive swapped repeats never
-changed. The rater may have remembered repeats, so this control is weak.
-A zero-shot occasion score, the cosine between the look’s embedding and
-the occasion phrase, predicts occasion-conditioned votes at 0.623
-\[0.54, 0.70\] (Wilson interval, votes treated as independent).
-
-Both results rest on one rater who designed the study, and should be
-read as hypotheses for a larger panel.
-
-## Street crowd votes and a joint head
-
-Fashion144k  pairs Chictopia posts with crowd votes (48,050 posts;
-14,467 test). Popularity dominates. The poster’s follower count alone
-gives Spearman $\rho=0.436$ with the votes; a ridge on the frozen
-embedding gives 0.351; both together give 0.474. The embedding still
-predicts the follower-corrected residual at 0.224, while the Surrey head
-predicts the raw crowd score at $\rho=0.063$.
-
-A joint body-blind head on Surrey votes plus 181k Chictopia pairs
-(similar follower counts, clear residual gap) trades the two targets.
-With street weight $\lambda=0$, 0.25, 0.5 and 1, Surrey accuracy is
-0.601, 0.602, 0.589 and 0.552, and street residual $\rho$ is 0.044,
-0.148, 0.177 and 0.198.
-
-## A frontier multimodal model as a rater
-
-Three independent instances of Claude <span style="color: red">\[exact
-model version and date\]</span> rated side-by-side composites of the
-pilot pairs (396 votes each) and cast 160 votes on panel pairs, using a
-fixed instruction
-(Appendix <a href="#app:prompt" data-reference-type="ref"
-data-reference="app:prompt">11</a>). Their votes were never used to
-train the reported heads.
-
-- *Position.* Unlike the 7B model, they do not answer by position: on 36
-  swapped repeats each, they were consistent in 100%, 100% and 86% of
-  cases, and chose the left image in 53–54% of votes.
-
-- *Agreement.* On panel pairs where at least two people and Claude
-  voted, Claude agrees with a person on 0.598 \[0.52, 0.67\] of
-  comparisons, and two people agree on 0.573 \[0.48, 0.67\]. The two are
-  indistinguishable. With the pilot rater, the instances agree on
-  0.59–0.63 of 261 pairs.
-
-- *One rater, not a panel.* The instances agree with each other on
-  0.85–0.89 of pairs, never answer “can’t choose”, and most often cite
-  the occasion as decisive (54 of 154 reasons), whereas people cite
-  overall impression (21 of 88). They behave as one rater with a
-  consistent taste.
-
-In an exploratory use as a teacher, we fine-tuned the frozen head toward
-Claude’s pilot votes. Of the two variants we tried, one reached 0.583
-\[0.51, 0.65\] on the panel and the other 0.535, so we draw no
-conclusion.
-
-# Discussion and limitations
-
-#### What the evidence supports.
-
-On Surrey, under a leakage-free protocol, a linear read-out of a frozen
-fashion encoder predicts an unseen annotator’s pairwise choice nearly as
-well as the rest of the panel does. It is not improved by nonlinear
-heads and not explained by photographic quality. The same votes contain
-a body-shape preference that a deployed critic must remove, and this can
-be done verifiably. The model does not keep its in-domain accuracy on
-runway or panel judgments, where people also agree with each other much
-less.
+Table <a href="#tab:scorecard" data-reference-type="ref"
+data-reference="tab:scorecard">4</a> summarises. A frozen fashion
+encoder already has most of a stylist’s “eye”: vocabulary, a sense of
+what generally works, and occasion. That general sense is not an
+artefact of one dataset, since it carries between a studio panel and a
+street crowd. Two things are missing, and they are the ones a human
+stylist also cannot know in advance: what suits this particular body,
+and what this particular person likes. The first is an interaction that
+an additive taste model averages away. The second must be elicited. This
+argues for a different design of a machine stylist: a frozen eye plus a
+short consultation and a body-conditioned comparison, not a single taste
+score.
 
 #### What it does not support.
 
-We have not shown that the Surrey consensus has *no* value out of
-domain: our transfer sets can detect only effects near the human
-reference. Nor can we separate two explanations: the Surrey consensus
-may be specific to its garments, studio and annotators, or the new
-judgments may share too little between people for any consensus to
-predict them. The practical implication holds under either: in-domain
-accuracy on Surrey is not evidence of general machine taste. The person-
-and occasion-conditioned results are suggestive, not established.
+It does not support a claim that any consensus taste model is useful for
+any person. On our small sets of new judgments, ready-made heads were
+worth little, and the sets cannot detect weak effects. Nor does it
+support a single shared “taste axis”: the studio and street heads
+predict each other while pointing in different directions.
 
 #### Limitations.
 
-- *Surrey is small and narrow:* ten annotators, 266 base photographs,
-  one studio, 2014 garments, and digitally altered bodies whose realism
-  we did not check. The reference ceiling is itself estimated from noisy
-  votes.
+- *Surrey* is small and old (ten annotators, 266 photographs, 2014), and
+  its bodies are digital alterations.
 
-- *Model scope.* We study one fashion encoder with linear and kernel
-  heads, plus a small set of other frozen encoders. We do not fine-tune
-  and do not test newer encoders such as SigLIP 2 or DINOv3. Statements
-  about what the encoder “knows” mean what is linearly readable from it.
+- *The person component* rests on one rater (the author) for the
+  positive result. The team panel is small (five raters, 148 decisive
+  pairs), not independent of the author (who is one of the five and
+  designed the pairs), and drawn from one family.
 
-- *Transfer sets are small.* The pilot has one rater, who is also the
-  author; the panel has five raters and 148 decisive pairs. Pairs were
-  sampled within a similarity band and, for runway, across houses.
+- *Model scope.* The audit is built around one fashion encoder. Three
+  general encoders reproduce its in-domain structure
+  (Table <a href="#tab:encoders" data-reference-type="ref"
+  data-reference="tab:encoders">5</a>), but only on Surrey. Heads are
+  linear; kernel and small MLP heads did not help, and we do not
+  fine-tune or test newer encoders such as SigLIP 2 or DINOv3. “The
+  encoder knows” means “it is readable by a small head on frozen
+  features”.
 
-- *Model raters* were queried through an agent interface with composite
-  images. Their behaviour may change with model version, prompt and
-  layout.
+- *Vote-equivalent values* come from interpolated learning curves and
+  inherit their noise. Values for the pilot have wide uncertainty.
 
-- *Analysis decisions.* The transfer analyses were shaped while votes
-  were coming in (the joint head’s $\lambda$, teacher variants, the
-  checks in this version). We report every variant we ran.
+- *Exploratory analyses.* The transfer and person analyses were shaped
+  while data were coming in; we report every variant we ran and do not
+  correct for multiple comparisons.
+
+#### Future work.
+
+The open component is C5 at scale. The design follows directly from this
+paper:
+
+- a crowdsourced panel of several dozen raters with more than 1,000
+  votes per domain (runway and street separately), at least 100
+  within-domain votes per rater, plus occasion-conditioned repeats;
+
+- vote-equivalent values for every ready-made model, measured per rater;
+
+- body-conditioned comparisons on real bodies rather than digital
+  alterations;
+
+- from recognising styling techniques to suggesting them: which
+  technique (a half-tuck, layering, a statement piece) would improve
+  *this* outfit for *this* person, evaluated by asking people to compare
+  an outfit with and without the suggested change.
+
+The collection tool already exists. A second paper will report this
+study.
 
 # Conclusion
 
-Measured without leakage and against a human reference, a frozen fashion
-encoder carries most of what a non-personal linear model can predict
-about pairwise preference on Surrey. That accuracy does not survive a
-change of images and people, and our data cannot say whether anything
-smaller does. We recommend that machine fashion taste be evaluated on
-judgments from outside the training distribution, with power stated, and
-that person and occasion be treated as part of the model rather than as
-noise around a consensus.
+Audited component by component, a frozen fashion encoder has a large
+part of a sense of style. It names what it sees, reads the occasion, and
+knows what people generally prefer, well enough that a studio panel and
+a street crowd predict each other. It does not know what suits a
+particular body without modelling the interaction, and it cannot know a
+particular person’s taste without asking. Measuring models in the
+target’s own votes makes this concrete. It tells a builder when a
+ready-made taste model is enough and when a machine stylist needs a
+consultation first.
 
 # Ethics and data
 
-The team panel consisted of volunteers who knew how their votes would be
-used. Identities are stored only as salted hashes, and no images of the
-raters were collected <span style="color: red">\[confirm consent
-wording\]</span>. Surrey is available from its authors; Fashionpedia is
-released under CC BY 4.0; Fashion144k is for non-commercial research;
+The team panel were the author and four family members who volunteered
+and agreed to the anonymised research use of their votes. Votes are
+stored under salted hashes; no images, names or other personal data of
+raters were collected. Surrey is available from its authors;
+Fashionpedia is CC BY 4.0; Fashion144k is for non-commercial research;
 RichWear is obtained under an authorisation agreement; runway images are
-used for research only and are not redistributed. Taste models can
-encode body preferences, as
-Section <a href="#sec:encoder" data-reference-type="ref"
-data-reference="sec:encoder">4</a> shows. A deployed critic should be
-body-blind and should not be presented as an objective judge of people.
+used for research only and not redistributed. Taste models trained on
+human votes can learn to rank bodies
+(Section <a href="#sec:body" data-reference-type="ref"
+data-reference="sec:body">7</a>). A deployed system should compare
+outfits for a given body and never present itself as a judge of people.
 
 # Reproducibility
 
-Every number is produced by a script in the released repository, with
-results stored as JSON:
+Every number comes from a script in the released repository
+(<https://github.com/TonniChopper/fashiongraph>), with results stored as
+JSON:
 
-- protocol, ladder, encoders, personal models and cold start:
-  `taste_v2.py`, `embed_zoo.py`, `audit_checks.py`;
+- protocol and in-domain results: `taste_v2.py`, `audit_checks.py`,
+  `review_checks.py`, `review_checks2.py`;
 
-- the checks added in this version (corrected tests, kernel heads, body
-  decodability, sampling band, leave-one-out basis, power, house-level
-  folds): `review_checks.py`;
+- vote-equivalent values and cross-population transfer: `vote_value.py`,
+  `review_checks3.py`;
 
-- VLM judge: `vlm_judge.py`;
+- encoder robustness and MLP heads: `review_checks4.py`;
 
-- naming: `name_directions.py`;
+- body interaction: `body_interaction.py`;
 
-- runway pilot: `runway_eval.py`;
+- vocabulary: `styling_eval.py`;
 
-- street data and joint head: `street_fashionability.py`,
-  `street_taste_head.py`;
+- sales: `visuelle_sales.py`;
 
-- team panel: `team_eval.py`;
+- occasion: `context_v2.py`, `runway_eval.py`;
 
-- context benchmark: `context_v2.py`; polarisation: `polarisation.py`.
+- street data: `street_fashionability.py`, `street_taste_head.py`;
 
-Except for computing embeddings, all scripts run on a CPU with NumPy in
-minutes.
+- panel: `team_eval.py`;
+
+- figures: `make_figures.py`.
+
+Except for computing embeddings, everything runs on a CPU with NumPy in
+minutes. A step-by-step guide is in `experiments/PAPER_REPRO.md`.
 
 # Acknowledgments
 
-<span style="color: red">\[Advisor(s), team members who voted, compute.
-Disclosure of AI assistance used for code and writing, as required by
-the venue.\]</span>
+We thank the family members who volunteered their judgments for the team
+panel. This work was done independently, without institutional support
+or funding, on a personal laptop.
 
-# Auxiliary result: context recognition
+#### Use of AI assistants.
 
-An earlier version of our context benchmark could be solved without the
-image (0.76 and 1.00 with a text-only prior). We rebuilt it as 4,200
-counterbalanced quadruples (two catalogue images, two context phrases)
-over seven usage and season boundaries from a public product catalogue .
-Each phrase appears equally often on both sides, so an image-blind prior
-scores exactly 0.5. Following Winoground , we report pair, text, image
-and group scores. Zero-shot FashionSigLIP reaches a pair score of 0.847,
-text 0.712, image 0.532 and group 0.465 (chance 0.5 / 0.25 / 0.25 /
-0.167). Easy boundaries (e.g. formal vs. athletic, pair 0.936) are read
-better than temperature grades (cold vs. mild, 0.728). This measures
-zero-shot recognition of catalogue tags, not human preference. We did
-not compare with general-purpose encoders here, so it says nothing about
-the value of fashion tuning.
+AI assistants (Claude, Anthropic) were used throughout this project as
+tools: to speed up writing analysis code, to brainstorm experimental
+designs, to search and summarise related literature, and to edit the
+manuscript for structure, formal style and grammar. Separately, and only
+as a studied object, the model also served as a rater
+(Section <a href="#sec:person" data-reference-type="ref"
+data-reference="sec:person">8</a>); those votes were never used as
+training labels. All experiments were run, and all reported numbers
+produced, by the released scripts; the author checked the code and the
+results and takes full responsibility for the content.
 
-# Auxiliary result: which pairs divide the panel
+# Protocol audit
 
-On the 1,400 ten-annotator pairs, with five-fold cross-fitting over base
-photographs, the consensus margin separates split pairs (majority
-$\le 6/10$) from near-unanimous ones ($\ge 8/10$) at AUROC
-$0.635\pm0.008$. The spread of personal predictions adds $+0.005$. The
-reliability of the disagreement target is low (Spearman 0.20 between
-halves of the panel), so little is predictable here. An earlier estimate
-of 0.696 used training pairs that overlapped the scored pairs; without
-the overlap it is 0.601.
+|                                | image-level split | base-photo split |
+|:-------------------------------|------------------:|-----------------:|
+| photo confounds (10 features)  |             0.575 |            0.543 |
+| frozen head, PCA-256           |             0.682 |            0.642 |
+| consensus model, per annotator |             0.676 |            0.635 |
+| own per-annotator model        |             0.754 |            0.702 |
+|                                |  gradient descent |        converged |
+| frozen head, full 768-d        |             0.603 |            0.695 |
 
-# Rating instruction for model raters
+Accuracy on held-out individual Surrey votes under image-level
+vs. base-photograph-disjoint splits, and gradient descent (500 steps)
+vs. converged Newton (full 768-d, image-level split).
 
-<span style="color: red">\[Insert the exact instruction, image layout
-and decoding settings used for the Claude raters.\]</span>
+Four consensus figures appear in the paper. They differ in setting, not
+in model:
+
+- 0.645: PCA-256, pooled votes;
+
+- 0.653: factorised 160-d features, trained on all ten annotators,
+  accuracy averaged per annotator;
+
+- 0.635: the same, but trained without the person being predicted;
+
+- 0.601–0.609: the body-blind head in a shared space.
+
+The pilot rater’s 27% ties are excluded from all accuracies.
+
+# Other encoders
+
+| Encoder                       | trained for        |  head | fused gain | own score |
+|:------------------------------|:-------------------|------:|-----------:|----------:|
+| FashionSigLIP                 | fashion image–text | 0.645 |          — |         — |
+| DINOv2 ViT-B/14               | self-supervised    | 0.630 |   $+0.002$ |         — |
+| OpenCLIP ViT-B/16             | general image–text | 0.622 |   $+0.003$ |         — |
+| SigLIP ViT-B/16               | general image–text | 0.621 |   $+0.005$ |         — |
+| NIMA                          | photo aesthetics   | 0.595 |   $-0.005$ |     0.505 |
+| MUSIQ                         | photo aesthetics   | 0.571 |   $+0.005$ |     0.520 |
+| LAION aesthetic               | photo aesthetics   | 0.556 |    $0.000$ |     0.507 |
+| TOPIQ-IAA                     | photo aesthetics   | 0.541 |   $-0.016$ |     0.515 |
+| Qwen2.5-VL-7B, rating distr.  | VLM                | 0.581 |   $+0.003$ |     0.571 |
+
+Frozen encoders as taste features on Surrey: linear head on held-out
+votes, paired gain when fused with FashionSigLIP, and the encoder’s own
+aesthetic score as a single feature.
+
+<div id="tab:encoders">
+
+|                   |       |           |           |           |           |       |
+|:------------------|------:|----------:|----------:|----------:|----------:|------:|
+|                   |    C2 |   C4 body |           |           | C5 person |       |
+| Encoder           |  head | body code | full emb. | apple $t$ |       own | share |
+| FashionSigLIP     | 0.646 |     0.831 |     0.362 |      2.12 |     0.705 |   54% |
+| DINOv2 ViT-B/14   | 0.624 |     0.863 |     0.423 |      0.50 |     0.690 |   49% |
+| OpenCLIP ViT-B/16 | 0.615 |     0.818 |     0.354 |      0.16 |     0.689 |   43% |
+| SigLIP ViT-B/16   | 0.617 |     0.770 |     0.346 |      0.09 |     0.688 |   49% |
+
+The in-domain audit repeated with other frozen encoders (Surrey, 5
+base-photograph-disjoint splits). C5 share: the part of the gap from
+consensus to own model that a rank-3 basis from the other nine
+annotators recovers.
+
+</div>
+
+# Protocol for model raters
+
+Each instance ran as a separate agent session and saw one pair at a time
+as a single composite image (left look, right look), with the occasion
+phrase when the pair had one. The answers were the same as the human
+raters’: left, right, can’t choose, or both are bad. Each instance also
+named the decisive factor from the same fixed list that human raters
+used (overall impression, combination, occasion, silhouette, colour,
+details, texture, accessories, hair). Instances did not see each other’s
+or anyone’s votes. Swapped repeats were interleaved with other pairs.
+Model votes were stored separately and never used to fit the heads
+reported here.
 
 <div class="thebibliography">
 
@@ -751,7 +813,7 @@ P. Aggarwal. Fashion product images dataset. Kaggle, 2019.
 S. Bai et al. Qwen2.5-VL technical report. arXiv:2502.13923, 2025.
 
 A. Bose et al. LoRe: Personalizing LLMs via low-rank reward modeling.
-2025. <span style="color: red">\[verify venue/arXiv id\]</span>
+2025.
 
 R. A. Bradley and M. E. Terry. Rank analysis of incomplete block
 designs: I. The method of paired comparisons. *Biometrika*,
@@ -777,6 +839,9 @@ compatibility with bidirectional LSTMs. In *ACM Multimedia*, 2017.
 
 D. Hasler and S. Süsstrunk. Measuring colourfulness in natural images.
 In *SPIE Human Vision and Electronic Imaging*, 2003.
+
+D. Hernandez, J. Kaplan, T. Henighan, and S. McCandlish. Scaling laws
+for transfer. arXiv:2102.01293, 2021.
 
 Y. Hirakawa, T. Wada, K. Morishita, R. Shimizu, T. Furusawa, S. H. Kham,
 and Y. Saito. An empirical analysis of GPT-4V’s performance on fashion
@@ -829,6 +894,10 @@ E. Simo-Serra, S. Fidler, F. Moreno-Noguer, and R. Urtasun.
 Neuroaesthetics in fashion: Modeling the perception of fashionability.
 In *CVPR*, 2015.
 
+G. Skenderi, C. Joppi, M. Denitto, B. Scarpa, and M. Cristani. The
+multi-modal universe of fast-fashion: the Visuelle 2.0 benchmark. In
+*CVPR Workshops*, pages 2240–2245, 2022.
+
 H. Talebi and P. Milanfar. NIMA: Neural image assessment. *IEEE TIP*,
 27(8), 2018.
 
@@ -836,8 +905,7 @@ T. Thrush et al. Winoground: Probing vision and language models for
 visio-linguistic compositionality. In *CVPR*, 2022.
 
 T. Assi. Vogue runway top-15 houses, 512px. Hugging Face dataset
-`tonyassi/vogue-runway-top15-512px`. <span style="color: red">\[verify
-attribution\]</span>
+`tonyassi/vogue-runway-top15-512px`.
 
 Y. Yang et al. Personalized image aesthetics assessment with rich
 attributes. In *CVPR*, 2022.

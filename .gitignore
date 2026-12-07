@@ -44,7 +44,6 @@ frontend/node_modules
 experiments/paper/PAPER.pdf
 experiments/paper/pg-*.jpg
 experiments/paper/.paper_nomermaid.md
-experiments/paper/
 # Generated results, KG databases, exports and backups (rebuilt by scripts, kept locally)
 data/kg/
 data/boards/
@@ -64,3 +63,23 @@ experiments/sparql/
 *.synctex.gz
 experiments/paper/arxiv/*.log
 experiments/paper/arxiv/*.out
+
+# Paper: keep the LaTeX source, the PDF and the figures it uses; everything else stays local
+experiments/paper/*.docx
+experiments/paper/session_log.html
+experiments/paper/title_page.*
+experiments/paper/cover_*.png
+experiments/paper/fig_ontology.*
+experiments/paper/build_docx.sh
+experiments/paper/SOURCES.md
+experiments/paper/PAPER_v*.md
+experiments/paper/figures/fig[2-7]_*
+experiments/paper/arxiv/main_v*.tex
+experiments/paper/arxiv/*.tar.gz
+experiments/paper/arxiv/REVIEW_RESPONSE.md
+
+# Scraped text, local scratch files and test images (not ours to redistribute / not needed)
+data/training/
+data/feed_test.txt
+data/url_stats.txt
+test.jpeg

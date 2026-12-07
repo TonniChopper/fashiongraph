@@ -113,13 +113,33 @@ def texts(a):
     print("wrote", EMB / "styling_text_fashionsiglip.npz")
 
 
+def visuelle(a):
+    """Visuelle 2.0 product images (data/raw/visuelle/images/<season>/<id>.png), names like 'PE17/00005.png'."""
+    from PIL import Image
+    names = sorted(str(Path(f).relative_to("data/raw/visuelle/images")) for f in glob.glob("data/raw/visuelle/images/*/*.png"))
+    vecs, kept, bad = [], [], []
+    for s in range(0, len(names), a.batch):
+        imgs, ok = [], []
+        for n in names[s:s + a.batch]:
+            try:
+                imgs.append(Image.open(Path("data/raw/visuelle/images") / n).convert("RGB")); ok.append(n)
+            except OSError:
+                bad.append(n)                                   # a few files in the archive are corrupt
+        if imgs:
+            vecs.append(encode(imgs, a.batch)); kept += ok
+        if (s // a.batch) % 10 == 0:
+            print(f"visuelle: {s + a.batch}/{len(names)}", flush=True)
+    np.savez_compressed(EMB / "visuelle_fashionsiglip.npz", names=np.array(kept), embeddings=np.concatenate(vecs))
+    print("wrote", EMB / "visuelle_fashionsiglip.npz", len(kept), "images; skipped", len(bad), bad[:5])
+
+
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("what", choices=["fashionpedia", "fashion144k", "richwear", "texts", "all"])
+    ap.add_argument("what", choices=["fashionpedia", "fashion144k", "richwear", "visuelle", "texts", "all"])
     ap.add_argument("--batch", type=int, default=64)
     a = ap.parse_args()
     for w in (["texts", "fashionpedia", "fashion144k"] if a.what == "all" else [a.what]):
-        {"fashionpedia": fashionpedia, "fashion144k": fashion144k, "richwear": richwear, "texts": texts}[w](a)
+        {"fashionpedia": fashionpedia, "fashion144k": fashion144k, "richwear": richwear, "visuelle": visuelle, "texts": texts}[w](a)
 
 
 if __name__ == "__main__":

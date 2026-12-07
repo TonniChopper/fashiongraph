@@ -135,30 +135,37 @@ flowchart LR
 
 ## Results
 
-Measured on honest, leakage-controlled splits (held-out whole collections, not random images):
+**Peer-reviewable results** — these are reported in the paper, and the scripts are listed in [`experiments/PAPER_REPRO.md`](experiments/PAPER_REPRO.md):
 
 | Evaluation | Result |
 |---|---|
-| **Cross-collection designer recognition** (zero-training, image→image) | **top-1 ≈ 0.42**, top-3 ≈ 0.59, top-5 ≈ 0.65 vs. 0.09 random (**~4.6× baseline**) |
-| **KG-grounded vs. RAG-only answers** (fact coverage) | **+38%** more verifiable, correctly-attributed facts |
-| **Blind LLM-judge preference** (KG-grounded vs. ungrounded, position-debiased) | KG-grounded preferred in **~63%** of head-to-head comparisons |
-| **Taste head** (held-out pairwise taste, unseen photos) | **0.61** on individual votes, 0.62 on same-body pairs (ceiling: 9 annotators predict the 10th at 0.68) |
-| **Fashion-LLM fine-tune** (on-domain fluency, blind A/B vs. base) | preferred for tone & specificity in **~68%** of prompts |
+| **Taste head** on held-out Surrey votes (base-photo-disjoint splits) | **0.636** against 0.673 for nine annotators predicting the tenth on the same pairs |
+| **Studio ↔ street transfer** | a head trained only on street posts predicts Surrey votes at 0.59–0.61, worth ≈45 of a new annotator's votes |
+| **Styling vocabulary** (Fashionpedia, linear probes) | AUROC 0.90 (24 techniques), 0.93 (260 details) |
+| **Occasion from the image** (counterbalanced benchmark) | pair score 0.85; an image-blind prior scores exactly 0.50 |
+| **Designer recognition** (22 houses, held-out house-years) | top-1 0.66 (chance 0.045) |
 
-*Evaluation harnesses are reproducible and report confidence intervals; the designer-recognition metric deliberately holds out entire collections so the score reflects genuine cross-season generalisation rather than memorisation.*
+**Internal system metrics.** The figures below come from earlier development harnesses. They were not re-audited for the paper, so treat them as indicative only:
+
+| Evaluation | Result |
+|---|---|
+| KG-grounded vs. RAG-only answers (fact coverage) | +38% verifiable, correctly attributed facts |
+| Blind LLM-judge preference (KG-grounded vs. ungrounded, position-debiased) | KG-grounded preferred in ~63% of comparisons |
+| Fashion-LLM fine-tune (blind A/B vs. base) | preferred in ~68% of prompts |
 
 ---
 
-## Research branch — *The Frozen Eye* (machine-taste study)
+## Research — *The Frozen Eye* (paper)
 
-A dedicated research line lives on the **`experiments/taste-confound-baseline`** branch: a confound-controlled study of machine **taste**, asking whether a frozen fashion encoder has taste *or just good lighting*. Six experiments on the Surrey pairwise dataset (1,064 looks, ~70k judgments from 10 annotators) with a **frozen** FashionSigLIP encoder show that:
+*The Frozen Eye: Auditing a Fashion Encoder's Sense of Style, Component by Component*. The source is in [`experiments/paper/arxiv/`](experiments/paper/arxiv/), and the reproduction guide is [`experiments/PAPER_REPRO.md`](experiments/PAPER_REPRO.md).
 
-- low-level photo **confounds barely beat chance** (0.573 vs. 0.537; human agreement 0.732) — preference is semantic, not production value;
-- a linear head on the frozen encoder reaches **0.684** but the signal is **low-rank and largely tacit** (an explicit VLM aesthetic rubric does *worse* than the confound floor);
-- taste is **context-conditional** — on minimal pairs that change only the occasion, a per-image scalar is **0.500 by construction** while the encoder reaches **0.88**;
-- taste is **structured disagreement** — personalisation beats consensus (**0.763 vs. 0.675**), a few latent **personas** recover much of the gain, and polarising looks are predictable.
+The paper audits a frozen Marqo-FashionSigLIP encoder against five components of a stylist's sense of style: vocabulary, shared preference, occasion, body, and person. Main findings:
 
-The branch also holds a released **context-conditional minimal-pair benchmark** and a draft write-up (*The Frozen Eye*) with figures and tables. It is kept separate from `main` so the app and the study evolve independently; several results are honest negatives.
+- It has the general part: it names details, reads the occasion, and its general preference transfers between a studio panel and a street crowd.
+- What suits a body is an interaction that additive models miss.
+- A person's own taste has to be elicited, as in a stylist's consultation.
+
+Earlier numbers on this page (0.684 / 0.732 / 0.88 / 0.763) came from a leaky first protocol and are superseded by the paper.
 
 ---
 

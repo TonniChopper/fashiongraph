@@ -71,32 +71,33 @@ flowchart TB
 
 ## The knowledge graph (the spine)
 
-A local, zero-dependency **SQLite triple store** with a deliberately small, fixed ontology — a constrained schema is what makes LLM-assisted extraction reliable (NER + entity-linking, after the Farfetch approach).
+A local, zero-dependency **SQLite triple store** with an explicit ontology. The schema is deliberately small, because a constrained schema is what keeps LLM-assisted extraction reliable (NER + entity linking, after the Farfetch approach). Full commands are in [`KG_README.md`](KG_README.md).
 
-- **2,500+ triples** across designers, houses, materials, silhouettes, eras, aesthetics, cities, and a dedicated **fabric layer** (29 fabrics × weight / drape / warmth / texture / season, +270 edges).
-- **Entity resolution** — canonical keys with alias merging (Christian Dior / Dior Homme → *dior*; YSL → *saint laurent*) and a noise filter that rejects implausible entities.
-- **Graph reasoning** — multi-hop BFS paths ("how are Céline and Dior connected?"), neighbourhood expansion, and a NetworkX view for algorithms.
-- **Link prediction** — one-shot in-context prediction of missing edges, chosen over TransE/PyKEEN for interpretability on a sparse graph.
-- **VLM-extracted edges** — a vision-language model reads runway imagery and writes *image-grounded* triples back into the graph (annotation-free MMKG construction).
+- **~22k triples, 13 classes, 25 typed relations.** The graph covers houses, designers, people, runway collections, garments, materials, silhouettes, styles, eras and places. It is grown from Wikipedia and book text, Wikidata, runway imagery and open datasets (Fashionpedia, a product catalogue, Visuelle 2.0, RichWear).
+- **Ontology enforcement.** Every triple is type-checked against the schema. Vague relations are resolved by their type pair, and off-domain entities are filtered out.
+- **Entity resolution and repair.** Canonical keys with alias merging (Christian Dior / Dior Homme → *dior*; YSL → *saint laurent*), separation of persons from houses, and curated designer tenures from Wikidata.
+- **Reasoning.** Multi-hop paths ("how are Céline and Dior connected?"), rule-based inference (successor-of, signatures, eras) and a NetworkX view.
+- **RDF / SPARQL export.** Turtle and TriG with one named graph per source, and a SPARQL runner.
+- **Evaluation.** Question answering on 34 held-out questions reaches F1 0.85. Link prediction with TransE / DistMult reaches MRR 0.18, against 0.11 for a popularity baseline.
 
 ---
 
-## Multimodal grounding (the novel contribution)
+## Multimodal grounding
 
-The graph isn't only text. Every designer/aesthetic node can carry a **visual prototype** ("mirror node") — a mean FashionSigLIP embedding of that house's runway looks — and a k-NN index of ~**2,200 labelled runway images across 11 houses** (Bottega Veneta, Céline, Gucci, Balenciaga, Prada, Marni, Jacquemus, Alexander McQueen, Rick Owens, Loewe, Acne Studios).
+The graph is not only text. Every designer or house node can carry a **visual prototype** (a "mirror node"): the mean FashionSigLIP embedding of that house's runway looks. Behind it sits a runway archive of **~90k looks from 22 houses (1991–2026)**.
 
-A user's outfit photo is matched **image-to-image against real collections**, then the graph is traversed from the matched houses for lineage — turning *"reads minimalist"* into *"nearest to Marni FW-26 and Rick Owens; lineage traces to Margiela deconstruction."* This is an instance of the **KG4MM ↔ MM4KG** duality (the KG grounds the stylist *and* runway images extend the KG) applied to fashion — an underexplored gap.
+A user's outfit photo is matched **image-to-image against real collections**, and the graph is then traversed from the matched houses for lineage. This turns *"reads minimalist"* into *"nearest to Marni and Rick Owens; lineage traces to Margiela deconstruction."* A linear designer head recognises the house of an unseen look at **top-1 0.66 over 22 houses** (held-out house-years; chance 0.045) and estimates its era to within about 2.4 years. This is the **KG4MM ↔ MM4KG** duality applied to fashion: the KG grounds the stylist, and runway images extend the KG.
 
 ---
 
 ## Vision stack
 
-- **Marqo-FashionSigLIP** embedder (shared image/text space, SOTA fashion retrieval) via OpenCLIP.
-- **VLM look review** — Qwen2.5-VL reads the actual photo (garments, textures, wall text, gender presentation) rather than hallucinating from a caption.
-- **Runway grounding index** — the image↔image bridge described above.
-- **Body-blind taste head** — a linear Bradley-Terry head over frozen embeddings, trained on human pairwise taste judgments (Surrey) with the body-shape subspace projected out, so the stylist gets a *learned* sense of "which look is stronger" that rates the garments, not the wearer's body (`python -m fg.training.train_taste_head`).
-- **Aesthetic-movement matcher** — projects looks onto art/architecture movements for interpretable lineage.
-- **Fabric-texture recognition** — mirror-node infrastructure for swatch → fabric identification (ontology in place; visual layer staged).
+- **Marqo-FashionSigLIP** embedder (shared image/text space, strong fashion retrieval) via OpenCLIP, kept **frozen**.
+- **Styling detectors** — 344 linear probes and zero-shot detectors: 24 stylist techniques, 260 garment details and 60 styling moves (Fashionpedia AUROC 0.90–0.93 for the labelled ones).
+- **Taste head** — a Bradley-Terry head over frozen embeddings, trained on Surrey pairwise judgments plus follower-matched Chictopia street pairs. The body-shape subspace is projected out so that it never ranks bodies. Its strengths and limits are measured in the paper (see *Research* below): strong in domain, transfers between studio and street, and needs a person's own votes for personal taste.
+- **VLM look review** — Qwen2.5-VL reads the actual photo (garments, textures, gender presentation) rather than hallucinating from a caption.
+- **Runway grounding index** and **designer / era head** — the image↔image bridge described above.
+- **Aesthetic-movement matcher** — projects looks onto art and architecture movements for interpretable lineage.
 
 ---
 
@@ -116,7 +117,7 @@ A user's outfit photo is matched **image-to-image against real collections**, th
 The KG and RAG are static snapshots; the agent makes the system *live*.
 
 - **Autonomous ReAct agent** — the model decides, mid-reasoning, when it needs a tool: the **knowledge graph** for established relational facts, or **live web search** (DuckDuckGo, no API key) for anything current or unknown (who holds a role *now*, latest collections, prices, trends). A bounded Thought → Action → Observation loop, backend-agnostic (works on local Ollama, MLX, or an API), with inline **source citations**.
-- **Self-feeding knowledge ("eats data").** After answering, the agent folds what it just read back into its own memory — page text is chunked, **extracted into KG triples** and **indexed into RAG** through the *exact same* pipeline used for books and Wikipedia. The stylist gets measurably smarter every time it's used.
+- **Self-feeding knowledge ("eats data").** After answering, the agent folds what it just read back into its own memory — page text is chunked, **extracted into KG triples** and **indexed into RAG** through the *exact same* pipeline used for books and Wikipedia. The knowledge base grows with use.
 - **One ingestion pipeline, many mouths.** Books, Wikipedia, styling datasets, and live web all flow through one source registry → the same `extract_triples` + RAG indexer. Adding a corpus (e.g. a shelf of fashion-history books, ~800k words) is a one-line source registration that feeds **both** the graph and retrieval.
 
 ```mermaid
@@ -229,25 +230,39 @@ docker compose up --build   #  → http://localhost:8000
 
 ## Roadmap
 
-- [x] Knowledge-graph core — extraction, entity resolution, reasoning, link prediction
+- [x] Knowledge-graph core: extraction, entity resolution, reasoning, link prediction
+- [x] Ontology enforcement, dataset-driven growth, RDF/SPARQL export, held-out QA evaluation
 - [x] Fabric ontology layer
 - [x] RAG + Fusion Context + Output Contract + Memory
-- [x] Fashion vision embedder + VLM look review
-- [x] Runway visual grounding + multimodal KG (mirror nodes, VLM-extracted edges)
-- [x] Evaluation harnesses (designer top-k, KG-vs-RAG lift, LLM-judge, taste head)
+- [x] Fashion vision embedder, VLM look review, styling detectors
+- [x] Runway visual grounding + multimodal KG (mirror nodes, VLM-extracted edges), designer and era head
 - [x] Fashion-LLM data pipeline + LoRA fine-tune
 - [x] Book/corpus ingestion into KG + RAG (one source, both stores)
 - [x] Autonomous ReAct agent + web search + self-growing knowledge
 - [x] FastAPI serving layer — one `/agent` router + `/analyze` + `/compose` (multi-image)
 - [x] Infinite-canvas front end (React) — typed cards, sketch/text/upload, connect-to-group, refine-in-place, persistence
-- [ ] Generative head — diffusion/GAN garment & look synthesis
+- [x] Taste study and paper (*The Frozen Eye*), with a Telegram vote bot for pairwise judgments
+- [ ] Larger rater study: personal taste from a short consultation, and suggesting styling techniques for a given outfit
+- [ ] Generative head — diffusion/GAN garment and look synthesis
 - [ ] Full-cycle orchestration + deployment
 
 ---
 
 ## Data & references
 
-Built on open datasets with heavy preprocessing — labelled runway imagery, fashion product catalogues, Polyvore-style compatibility, human aesthetic judgments, and a curated domain-text corpus. Grounded in the multimodal-knowledge-graph literature (KG4MM / MM4KG taxonomy, mirror-node MMKG construction, cross-modal alignment, Graph-RAG) and fashion-specific work (FashionCLIP, FashionKLIP, Farfetch NER+EL). See `docs/THESIS_RELATED_WORK.md`, `docs/NOVEL_IDEAS.md`, and `docs/REBUILD_PLAN.md`.
+The project is built on open datasets, each with heavy preprocessing:
+- Surrey fashion aesthetics;
+- Fashion144k / Chictopia;
+- Fashionpedia;
+- Vogue runway (top-15 houses);
+- RichWear;
+- Visuelle 2.0;
+- a fashion product catalogue;
+- Wikipedia and Wikidata.
+
+Datasets, embeddings, the KG database and experiment outputs are **not** in the repository. They are downloaded or rebuilt by the scripts (see [`experiments/README.md`](experiments/README.md) and [`KG_README.md`](KG_README.md)), and several of them have research-only licences.
+
+The project draws on the multimodal-knowledge-graph literature (the KG4MM / MM4KG taxonomy, mirror-node MMKG construction, Graph-RAG) and on fashion-specific work (FashionCLIP, Marqo-FashionSigLIP, FashionKLIP, Farfetch NER+EL). The paper's reference list is in [`experiments/paper/arxiv/main.tex`](experiments/paper/arxiv/main.tex).
 
 ---
 

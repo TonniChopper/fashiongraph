@@ -12,8 +12,7 @@ python -m venv venv && source venv/bin/activate
 pip install -e ".[rdf,dev]"          # rdflib for RDF/SPARQL, pytest
 ```
 
-The graph itself ships in the repo: `data/kg/fashion_kg.sqlite` (working store), `data/kg/fashion_kg.ttl`
-(RDF/Turtle with the ontology) and `data/kg/fashion_kg.trig` (same triples, one named graph per source).
+The graph files are not stored in git, because they are large and are rebuilt from data. After building, the working store is `data/kg/fashion_kg.sqlite`, with RDF exports in `data/kg/fashion_kg.ttl` (Turtle, with the ontology) and `data/kg/fashion_kg.trig` (one named graph per source). A ready-made snapshot of the RDF export is attached to the repository's GitHub Releases.
 
 ## Commands
 

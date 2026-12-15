@@ -31,7 +31,9 @@ def source_group(src: str) -> str:
     s = (src or "").lower()
     if s.startswith(("vision:", "visual:", "vlm")):
         return "photos"
-    if s.startswith(("wikidata", "dbpedia", "curated")):
+    if s.startswith("web:"):
+        return "articles"
+    if s.startswith(("wikidata", "dbpedia", "curated", "list:")):
         return "linked data"
     if s.startswith("rule:"):
         return "rules"
@@ -84,6 +86,15 @@ def layout(G: nx.Graph, keep) -> dict:
     return {n: (p - cen) / r for n, p in pos.items()}
 
 
+def _owl_report() -> dict:
+    """Counts from the last OWL 2 RL run (python -m fg.kg.owl reason), if there is one."""
+    f = Path("experiments/out/kg_owl_report.json")
+    if not f.exists():
+        return {}
+    r = json.loads(f.read_text())
+    return {k: r[k] for k in ("input_triples", "inferred", "by_property", "disjointness_violations", "seconds") if k in r}
+
+
 def write_lines(path: Path, rows: list) -> None:
     with open(path, "w") as f:
         f.write("[\n" + ",\n".join(json.dumps(r, ensure_ascii=False, separators=(",", ":")) for r in rows) + "\n]\n")
@@ -105,7 +116,7 @@ def main() -> None:
     keys = sorted(types)
     idx = {k: i for i, k in enumerate(keys)}
     rels = sorted({r[3] for r in rows})
-    groups = ["texts", "linked data", "datasets", "photos", "rules"]
+    groups = ["texts", "articles", "linked data", "datasets", "photos", "rules"]
     edges, seen = [], set()
     G = nx.Graph()
     G.add_nodes_from(range(len(keys)))
@@ -166,9 +177,14 @@ def main() -> None:
         degree_bins=bins[:-1], degree_hist=hist,
         top_nodes=[dict(l=nodes[i]["l"], t=nodes[i]["t"], d=int(dv[i])) for i in np.argsort(-dv)[:15]],
         communities_top=top_comm, tables=extra,
+        tiers=dict(Counter(o for _, _, _, r, _, o, _, _ in rows if r == "has_tier")),
+        owl=_owl_report(),
     )
     json.dump(meta, open(OUT / "meta.json", "w"), ensure_ascii=False, indent=1)
-    O.diagram(DB)
+    try:
+        O.diagram(DB)
+    except FileNotFoundError:     # Graphviz missing (macOS: brew install graphviz); the viewer data is written
+        print("ontology figure skipped: the `dot` command (Graphviz) is not installed")
     print(f"wrote {OUT}/nodes.json, edges.json, meta.json ({time.time() - t0:.0f}s)")
 
 

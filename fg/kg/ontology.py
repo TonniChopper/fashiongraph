@@ -1,4 +1,4 @@
-"""FashionGraph ontology: 13 entity types and 25 relations, each with the type pairs it may connect.
+"""FashionGraph ontology: 14 entity types and 26 relations, each with the type pairs it may connect.
 
 Everything that enters the KG is conformed here:
 
@@ -27,7 +27,7 @@ from collections import Counter, defaultdict
 from itertools import product
 from pathlib import Path
 
-#: The 13 entity types and what each holds.
+#: The 14 entity types and what each holds.
 TYPES: dict[str, str] = {
     "brand": "fashion house, label, sub-brand, line or group (Dior, McQ, LVMH)",
     "designer": "a person who designs for or directs a house (founder, creative director)",
@@ -41,12 +41,14 @@ TYPES: dict[str, str] = {
     "aesthetic": "named styles, movements and trends (minimalism, grunge, quiet luxury)",
     "era": "a decade or year (1990s)",
     "place": "city, region or country (Paris, Italy)",
-    "person": "a non-designer tied to a house: executive, owner (Domenico De Sole, Bernard Arnault)",
+    "person": "a non-designer tied to a house: executive, owner, or an artist / musician in a collaboration "
+              "(Domenico De Sole, Bernard Arnault, Pharrell Williams)",
+    "tier": "market tier of a brand from the curated brand list (luxury, premium, street, archive, niche)",
 }
 
 #: Raw extractor types -> one of the 12 (keys are normalised: lower case, "-" and " " -> "_").
 TYPE_MAP: dict[str, str] = {
-    **{t: t for t in TYPES if t != "person"},  # a raw "person" is a designer in a designer role, else dropped
+    **{t: t for t in TYPES if t not in ("person", "tier")},  # tier only comes from the brand list  # a raw "person" is a designer in a designer role, else dropped
     "sub_brand": "brand", "line": "brand", "label": "brand", "fashion_house": "brand", "company": "brand",
     "house": "brand", "diffusion_line": "brand",
     "show": "collection",
@@ -63,6 +65,8 @@ TYPE_MAP: dict[str, str] = {
     "year": "era", "date": "era", "decade": "era", "period": "era",
     "city": "place", "country": "place", "region": "place", "location": "place",
     "ceo": "person", "executive": "person", "chairman": "person", "businessman": "person",
+    "artist": "person", "musician": "person", "celebrity": "person", "rapper": "person", "singer": "person",
+    "photographer": "person", "athlete": "person",
     "businesswoman": "person",
 }
 
@@ -73,7 +77,8 @@ RELATIONS: dict[str, set[tuple[str, str]]] = {
     "founded_by": {("brand", "designer"), ("brand", "person")},
     "creative_director": {("brand", "designer")},
     "successor_of": {("designer", "designer")},
-    "collaborated_with": set(product(("brand", "designer"), ("brand", "designer"))),
+    "collaborated_with": set(product(("brand", "designer"), ("brand", "designer"))) | {("brand", "person"),
+                                                                                       ("person", "brand")},
     "influenced_by": set(product(("brand", "designer", "collection", "garment", "aesthetic"),
                                  ("brand", "designer", "aesthetic", "era"))),
     "part_of": {("collection", "brand"), ("brand", "brand"), ("collection", "collection")},
@@ -97,6 +102,7 @@ RELATIONS: dict[str, set[tuple[str, str]]] = {
     "worked_at": {("designer", "brand"), ("person", "brand")},  # any job at a house, from tenures
     "by_designer": {("collection", "designer")},   # inferred: the show date falls in the director's tenure
     "resembles": {("collection", "collection"), ("brand", "brand")},  # visual: FashionSigLIP centroids
+    "has_tier": {("brand", "tier")},               # curated brand list (data/kg/brands.yaml)
 }
 
 #: Input-only relation: accepted from extractors, resolved by types, never stored.
@@ -110,7 +116,8 @@ _LOOSE = {VAGUE, "known_for", "uses_material", "has_silhouette", "features"}
 _PERSON = {"person", "designers", "entrepreneur"}
 _DESIGNER_ROLE = {("o", "founded_by"), ("o", "creative_director"), ("o", "successor_of"), ("s", "successor_of")}
 #: Roles in which a stored or raw "person" stays a person (executive, staff): keeps `clean` idempotent.
-_PERSON_ROLE = {("o", "executive"), ("s", "worked_at"), ("o", "founded_by")}
+_PERSON_ROLE = {("o", "executive"), ("s", "worked_at"), ("o", "founded_by"), ("o", "collaborated_with"),
+                ("s", "collaborated_with")}
 
 _JUNK = re.compile(r"not (explicitly )?(specified|mentioned|stated)|^various\b|\bunknown\b|^none$|^n a$|^n/a$")
 #: Polyvore's category list mixes in home and beauty goods; they are not fashion entities.
@@ -138,8 +145,8 @@ def source_group(src: str) -> str:
     (``fg.kg.infer``); ``text_extraction`` for triples an LLM read from a document or web page."""
     if src in SOURCE_GROUPS:
         return SOURCE_GROUPS[src]
-    for prefix, group in (("curated:", "curated"), ("wikidata:", "wikidata"), ("rule:", "inference"),
-                          ("visual:", "visual")):
+    for prefix, group in (("curated:", "curated"), ("list:", "curated"), ("wikidata:", "wikidata"),
+                          ("rule:", "inference"), ("visual:", "visual"), ("web:", "web")):
         if src.startswith(prefix):
             return group
     return "text_extraction"
@@ -294,7 +301,7 @@ def diagram(db: Path | None = None, out_dir: str = "experiments/paper", min_edge
     edges = con.execute("SELECT subject_type, relation, object_type, COUNT(*) FROM triples GROUP BY 1,2,3").fetchall()
     con.close()
     groups = {"actors": ("brand", "designer", "person", "collection"), "look": ("garment", "silhouette", "technique", "aesthetic"),
-              "matter": ("material", "colour", "property"), "context": ("era", "place")}
+              "matter": ("material", "colour", "property"), "context": ("era", "place", "tier")}
     fill = {"actors": "#E8EEF7", "look": "#EEF5E9", "matter": "#FBF1E4", "context": "#F1ECF6"}
     lines = ['digraph ontology {', '  graph [rankdir=LR, fontname="Helvetica", nodesep=0.5, ranksep=1.6, splines=true];',
              '  node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=12, color="#555555"];',

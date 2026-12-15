@@ -51,6 +51,9 @@ def _person_key(name: str, brands: set[str], suffix: str = "_designer") -> str:
     return k + suffix if k in brands else k
 
 
+TRUSTED = {"wikidata", "dbpedia", "curated"}
+
+
 class Graph:
     """Rows keyed by (subject, relation, object), with one type and one display name per node."""
 
@@ -73,6 +76,11 @@ class Graph:
         if swapped:
             sk, s, ok, o = ok, o, sk, s
         if (sk, rel, ok) in self.rows:
+            # a duplicate keeps one row: the public-KG / curated source wins over text, so the trusted-founder
+            # rule still sees it on the next run (merging "Hermès International" into "hermes" lost it before)
+            old = self.rows[(sk, rel, ok)]
+            if source_group(src) in TRUSTED and source_group(old[7]) not in TRUSTED:
+                self.rows[(sk, rel, ok)] = old[:7] + (src,)
             return False
         self.rows[(sk, rel, ok)] = (sk, s, stype, rel, ok, o, otype, src)
         for k, n, t in ((sk, s, stype), (ok, o, otype)):
@@ -177,10 +185,12 @@ def deepen(db: Path = DB, out: str = "experiments/out/kg_deepen_report.json",
             trusted[sk].add(ok)
     dropped = []
     for (sk, r, ok), row in list(g.rows.items()):
-        if r == "founded_by" and trusted.get(sk) and ok not in trusted[sk] and source_group(row[7]) == "text_extraction":
+        if r == "founded_by" and trusted.get(sk) and ok not in trusted[sk] \
+                and source_group(row[7]) in ("text_extraction", "web"):
             dropped.append(f"{row[1]} founded_by {row[5]}")
             del g.rows[(sk, r, ok)]
     rep["founders_dropped"] = dropped
+
 
     # collection -> designer
     by_house = defaultdict(list)

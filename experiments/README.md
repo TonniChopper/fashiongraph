@@ -55,6 +55,7 @@ python experiments/name_directions.py embed              # concept vocabulary (t
 | §5 C2 new judgments (Fig. 3) | `runway_eval.py`, `team_eval.py`, `review_checks2.py --only strat equiv` | `runway_eval_results.json`, `team_eval_results.json` |
 | §5 C2 sales | `visuelle_sales.py` | `visuelle_sales_results.json` |
 | §6 C3 occasion | `context_v2.py build` then `context_v2.py eval`; `runway_eval.py --text` | `context_v2_results.json` |
+| Review follow-ups: pilot ties, shared studio–street component | `review_checks5.py` | `review_checks5_results.json` |
 | §7 C4 body | `taste_v2.py` (factorisation), `review_checks.py --only body`, `body_interaction.py` | `body_interaction_results.json` |
 | §8 C5 person (Table 3, Fig. 2) | `taste_v2.py` (personal, fewshot), `review_checks.py --only field`, `vote_value.py --only pilot team`, `review_checks3.py`; direction names: `name_directions.py name`, `name_directions_check.py` | `vote_value_results.json`, `name_directions_*` |
 | Figures | `make_figures.py` | `experiments/paper/figures/` |

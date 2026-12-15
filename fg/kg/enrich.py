@@ -237,35 +237,24 @@ def dbpedia_triples(brand: str, session, *, require_fashion: bool, verbose: bool
 
 
 def _wikidata_qids(brands: list[str], session, verbose: bool) -> dict[str, str]:
-    """Resolve brand names → QIDs via wbsearchentities (best match, type-agnostic)."""
-    api = "https://www.wikidata.org/w/api.php"
-    qids: dict[str, str] = {}
-    for b in brands:
-        try:
-            r = session.get(api, params={
-                "action": "wbsearchentities", "search": b, "language": "en",
-                "format": "json", "limit": 1, "type": "item",
-            }, timeout=30)
-            hits = r.json().get("search", [])
-            if hits:
-                qids[b] = hits[0]["id"]
-        except Exception as exc:  # noqa: BLE001
-            if verbose:
-                print(f"    ! {b}: wbsearch error {exc}")
+    """Brand names -> QIDs. Takes the first of 7 search hits whose description is about fashion (so "Supreme" or
+    "Palace" do not resolve to the court or the building); results are cached in data/kg/wikidata_qids.json."""
+    from fg.kg.tenures import resolve_qids
+    qids = resolve_qids(brands, session)
+    if verbose:
+        print(f"    {len(qids)} of {len(brands)} names resolved to fashion QIDs")
     return qids
 
 
-def wikidata_triples(brands: list[str], session, verbose: bool) -> list[Triple]:
-    qids = _wikidata_qids(brands, session, verbose)
-    if not qids:
-        return []
-    qid_to_brand = {q: b for b, q in qids.items()}
-    values = " ".join(f"wd:{q}" for q in qids.values())
+def _wikidata_rows(qids: list[str], session) -> list[dict]:
+    """One WDQS query for a batch of brand QIDs: founder, parent / owner (not a person), country, HQ, inception."""
+    values = " ".join(f"wd:{q}" for q in qids)
     query = f"""
-SELECT ?house ?founderLabel ?parentLabel ?hqLabel ?inception ?influencedLabel WHERE {{
+SELECT ?house ?founderLabel ?parentLabel ?ownerLabel ?hqLabel ?inception ?influencedLabel WHERE {{
   VALUES ?house {{ {values} }}
   OPTIONAL {{ ?house wdt:P112 ?founder. }}
   OPTIONAL {{ ?house wdt:P749 ?parent. }}
+  OPTIONAL {{ ?house wdt:P127 ?owner. FILTER NOT EXISTS {{ ?owner wdt:P31 wd:Q5. }} }}
   OPTIONAL {{ ?house wdt:P159 ?hq. }}
   OPTIONAL {{ ?house wdt:P571 ?inception. }}
   OPTIONAL {{ ?house wdt:P737 ?influenced. }}
@@ -276,12 +265,26 @@ SELECT ?house ?founderLabel ?parentLabel ?hqLabel ?inception ?influencedLabel WH
                         params={"query": query, "format": "json"},
                         headers={"Accept": "application/sparql-results+json"}, timeout=90)
         r.raise_for_status()
-        rows = r.json()["results"]["bindings"]
+        return r.json()["results"]["bindings"]
     except Exception as exc:  # noqa: BLE001
         print(f"WDQS batch failed: {exc}")
         return []
+
+
+def wikidata_triples(brands: list[str], session, verbose: bool) -> list[Triple]:
+    qids = _wikidata_qids(brands, session, verbose)
+    if not qids:
+        return []
+    qid_to_brand = {q: b for b, q in qids.items()}
+    rows = []
+    qlist = list(qids.values())
+    for i in range(0, len(qlist), 40):   # small batches: one big VALUES block times out with this many OPTIONALs
+        rows += _wikidata_rows(qlist[i:i + 40], session)
+        time.sleep(1)
     rel_map = {"founderLabel": ("founded_by", "designer"),
                "parentLabel": ("part_of", "brand"),
+               "ownerLabel": ("part_of", "brand"),      # owned by (a group like LVMH or Kering)
+               # no country (P17): based_in answers "which city"; a country beside the city reads as a wrong city
                "hqLabel": ("based_in", "place"),
                "influencedLabel": ("influenced_by", "brand")}
     out: list[Triple] = []
@@ -395,8 +398,16 @@ def main() -> None:
     from fg.kg.store import KnowledgeGraph
     kg = KnowledgeGraph(args.db)
     n = kg.add_triples(triples)
+    # a fact that text already had keeps one row; Wikidata confirming it makes it a Wikidata fact, so the
+    # trusted-founder rule in fg.kg.infer can see it (before, the text row hid the Wikidata one)
+    up = 0
+    for t in triples:
+        up += kg.conn.execute("UPDATE triples SET source = 'wikidata' WHERE subject_key = ? AND relation = ? AND "
+                              "object_key = ? AND source != 'wikidata' AND source NOT LIKE 'curated:%' AND "
+                              "source NOT LIKE 'wikidata:%'", (t.subject_key, t.relation, t.object_key)).rowcount
+    kg.conn.commit()
     kg.close()
-    print(f"added {n} new triples (existing ones ignored)")
+    print(f"added {n} new triples (existing ones ignored); {up} existing rows confirmed by Wikidata")
 
 
 if __name__ == "__main__":

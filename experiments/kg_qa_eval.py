@@ -14,6 +14,9 @@ pick the right names out of k chunks; precision is not defined without that read
     python experiments/kg_qa_eval.py --llm           # + LLM answers from each context (laptop: Ollama or API)
     python experiments/kg_qa_eval.py --questions experiments/kg_qa/questions_heldout.json --tag heldout
                                                      # 34 questions written later, without looking at the graph
+    python experiments/kg_qa_eval.py --questions experiments/kg_qa/questions_brands.json --tag brands --web
+                                                     # 20 questions on the brand list; --web: BM25 also over the
+                                                     # 853 harvested articles (the fair text baseline here)
 """
 from __future__ import annotations
 
@@ -102,13 +105,18 @@ def tokens(text: str) -> list[str]:
     return [t for t in _TOK.findall(normalize_entity(text)) if t not in _STOP]
 
 
-def chunks(dirs=TEXT_DIRS, size: int = 200, step: int = 150) -> list[tuple[str, str]]:
+def chunks(dirs=TEXT_DIRS, size: int = 200, step: int = 150, web: bool = False) -> list[tuple[str, str]]:
+    """Text chunks for BM25; web=True adds the fashion-media pages harvested for the brand list
+    (data/kg/web_brands/*.json), so the text baseline reads the same sources as the KG's article triples."""
+    docs = [(f.name, f.read_text(errors="ignore")) for d in dirs for f in sorted(d.glob("*.txt"))]
+    if web:
+        for f in sorted(Path("data/kg/web_brands").glob("*.json")):
+            docs += [(p["url"], p["text"]) for p in json.loads(f.read_text()).get("pages", [])]
     out = []
-    for d in dirs:
-        for f in sorted(d.glob("*.txt")):
-            words = f.read_text(errors="ignore").split()
-            for i in range(0, max(len(words) - 50, 1), step):
-                out.append((f.name, " ".join(words[i:i + size])))
+    for name, text in docs:
+        words = text.split()
+        for i in range(0, max(len(words) - 50, 1), step):
+            out.append((name, " ".join(words[i:i + size])))
     return out
 
 
@@ -179,6 +187,7 @@ def main() -> None:
     ap.add_argument("--tag", default="")
     ap.add_argument("-k", type=int, nargs="+", default=[5, 10])
     ap.add_argument("--llm", action="store_true")
+    ap.add_argument("--web", action="store_true", help="text baseline also reads the harvested brand articles")
     ap.add_argument("--questions", default=str(QFILE), help="question file (templates may point to questions.json)")
     a = ap.parse_args()
 
@@ -187,7 +196,7 @@ def main() -> None:
         spec["templates"] = json.loads(QFILE.read_text())["templates"]
     g = load(Path(a.ttl))
     types, by_label = node_index(g)
-    corpus = chunks()
+    corpus = chunks(web=a.web)
     bm = BM25([c[1] for c in corpus])
     llm = None
     if a.llm:

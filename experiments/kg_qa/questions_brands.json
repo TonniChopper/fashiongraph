@@ -1,0 +1,32 @@
+{
+ "about": "20 questions about the brand list added in December (streetwear, archive and niche labels, collaborations, tiers, owners), written on 11 Dec 2026 without looking at the graph's answers. Gold answers are public knowledge (Wikipedia, brand histories; Chrome Hearts, Stussy and Palace founders checked on Wikipedia and Highsnobiety on 11 Dec). Collaboration questions ask about one known pair each, so precision is 1 whenever the pair is found; they measure recall. Tier questions combine the curated tier with the city a house is based in. also_ok lists true answers outside the question's scope (a later partner, a former owner, a parent of the group), which are not penalised.",
+ "templates": {
+  "founded_by": "SELECT DISTINCT ?ans WHERE { VALUES ?e { {A} } ?e fg:founded_by ?x . ?x rdfs:label ?ans }",
+  "based_in": "SELECT DISTINCT ?ans WHERE { VALUES ?e { {A} } ?e fg:based_in ?x . ?x rdfs:label ?ans }",
+  "collaborated_pair": "SELECT DISTINCT ?ans WHERE { VALUES ?a { {A} } VALUES ?b { {B} } { ?a fg:collaborated_with ?b } UNION { ?b fg:collaborated_with ?a } ?b rdfs:label ?ans }",
+  "tier_city": "SELECT DISTINCT ?ans WHERE { VALUES ?t { {A} } VALUES ?c { {B} } ?h fg:has_tier ?t ; fg:based_in ?c . ?h rdfs:label ?ans }",
+  "owner": "SELECT DISTINCT ?ans WHERE { VALUES ?e { {A} } ?e fg:part_of ?x . ?x rdfs:label ?ans }"
+ },
+ "questions": [
+  {"id": "B01", "kind": "single-hop", "q": "Who founded Supreme?", "template": "founded_by", "A": ["Supreme|brand"], "gold": [["James Jebbia"]]},
+  {"id": "B02", "kind": "single-hop", "q": "Who founded Stussy?", "template": "founded_by", "A": ["Stussy|brand"], "gold": [["Shawn Stussy"]], "also_ok": ["Frank Sinatra Jr", "Frank Sinatra Jr."], "note": "Frank Sinatra Jr. (an accountant, not the singer's son) became Shawn Stussy's partner in 1984"},
+  {"id": "B03", "kind": "single-hop", "q": "Who founded A Bathing Ape?", "template": "founded_by", "A": ["A Bathing Ape|brand"], "gold": [["Nigo", "Tomoaki Nagao"]]},
+  {"id": "B04", "kind": "single-hop", "q": "Who founded Palace Skateboards?", "template": "founded_by", "A": ["Palace|brand"], "gold": [["Lev Tanju", "Levent Tanju"], ["Gareth Skewis"]], "also_ok": ["Marshall Taylor"]},
+  {"id": "B05", "kind": "single-hop", "q": "Who founded Corteiz?", "template": "founded_by", "A": ["Corteiz|brand"], "gold": [["Clint Ogbenna", "Clint419"]]},
+  {"id": "B06", "kind": "single-hop", "q": "Who founded Fear of God?", "template": "founded_by", "A": ["Fear of God|brand"], "gold": [["Jerry Lorenzo"]]},
+  {"id": "B07", "kind": "single-hop", "q": "Who founded Enfants Riches Deprimes?", "template": "founded_by", "A": ["Enfants Riches Deprimes|brand"], "gold": [["Henri Alexander Levy", "Henri Levy"]]},
+  {"id": "B08", "kind": "single-hop", "q": "Who founded Chrome Hearts?", "template": "founded_by", "A": ["Chrome Hearts|brand"], "gold": [["Richard Stark"], ["Leonard Kamhout"], ["John Bowman"]], "also_ok": ["Laurie Lynn Stark"]},
+  {"id": "B09", "kind": "single-hop", "q": "Who founded Aime Leon Dore?", "template": "founded_by", "A": ["Aime Leon Dore|brand"], "gold": [["Teddy Santis"]]},
+  {"id": "B10", "kind": "single-hop", "q": "In which city is Patta based?", "template": "based_in", "A": ["Patta|brand"], "gold": [["Amsterdam"]], "also_ok": ["Netherlands"]},
+  {"id": "B11", "kind": "single-hop", "q": "In which city is Our Legacy based?", "template": "based_in", "A": ["Our Legacy|brand"], "gold": [["Stockholm"]], "also_ok": ["Sweden"]},
+  {"id": "B12", "kind": "single-hop", "q": "In which city is Represent based?", "template": "based_in", "A": ["Represent|brand"], "gold": [["Manchester"]], "also_ok": ["United Kingdom", "England"]},
+  {"id": "B13", "kind": "pair", "q": "Has Supreme collaborated with Louis Vuitton?", "template": "collaborated_pair", "A": ["Supreme|brand"], "B": ["Louis Vuitton|brand"], "gold": [["Louis Vuitton"]]},
+  {"id": "B14", "kind": "pair", "q": "Has Sacai collaborated with Nike?", "template": "collaborated_pair", "A": ["Sacai|brand"], "B": ["Nike|brand"], "gold": [["Nike"]]},
+  {"id": "B15", "kind": "pair", "q": "Has Cactus Plant Flea Market collaborated with McDonald's?", "template": "collaborated_pair", "A": ["Cactus Plant Flea Market|brand"], "B": ["McDonald's|brand"], "gold": [["McDonald's", "McDonalds"]]},
+  {"id": "B16", "kind": "pair", "q": "Has Palace collaborated with Ralph Lauren?", "template": "collaborated_pair", "A": ["Palace|brand"], "B": ["Polo Ralph Lauren|brand", "Ralph Lauren|brand"], "gold": [["Polo Ralph Lauren", "Ralph Lauren"]]},
+  {"id": "B17", "kind": "tier", "q": "Which street-tier brands are based in London?", "template": "tier_city", "A": ["street tier|tier"], "B": ["London|place"], "gold": [["Corteiz"], ["Trapstar"], ["Palace", "Palace Skateboards"]]},
+  {"id": "B18", "kind": "tier", "q": "Which archive-tier brands are based in Tokyo?", "template": "tier_city", "A": ["archive tier|tier"], "B": ["Tokyo|place"], "gold": [["Yohji Yamamoto"], ["Comme des Garcons"], ["Issey Miyake"], ["Undercover"], ["Number (N)ine", "Number Nine"], ["Hysteric Glamour"], ["Visvim"], ["Needles"], ["Comoli"], ["Auralee"], ["Junya Watanabe"]]},
+  {"id": "B19", "kind": "single-hop", "q": "Which group owns Loewe?", "template": "owner", "A": ["Loewe|brand"], "gold": [["LVMH", "LVMH Moet Hennessy Louis Vuitton", "Moet Hennessy Louis Vuitton"]]},
+  {"id": "B20", "kind": "single-hop", "q": "Which group owns Maison Margiela?", "template": "owner", "A": ["Maison Margiela|brand"], "gold": [["OTB", "OTB Group", "Only The Brave"]], "also_ok": ["Renzo Rosso"]}
+ ]
+}

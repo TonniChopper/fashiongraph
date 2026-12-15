@@ -27,9 +27,9 @@ Independent researcher\\
 \begin{abstract}
 A stylist's sense of style combines several abilities: knowing the vocabulary, knowing what generally works, reading the occasion, seeing what suits a body, and learning a client's own taste. We audit how much of each a frozen fashion encoder already has, using linear read-outs and existing data only.
 We first repair the protocol of Surrey, the public dataset of per-annotator pairwise fashion votes, whose image-level splits leak body-shape copies of the same photograph. We then report transfer in one unit for all targets: how many of the target's own votes a ready-made model is worth.
-The encoder knows the vocabulary and reads the occasion from the image. On the same held-out pairs, a consensus head reaches 0.636 against a human ceiling of 0.673. Photo-aesthetics models are at chance. This general preference transfers between a studio panel and a street crowd in both directions, not through photographic features: a head trained only on street posts is worth about 45 [31, 63] of a Surrey annotator's votes. It does not predict which new products sell.
-The particular parts are missing. What suits a body is an interaction that additive models miss. A client's taste must be asked for: on runway pairs from one rater (the author), ready-made heads are worth fewer than five of the rater's votes, while 80 of them reach 0.70; on a five-person family panel, about 50 mixed votes per person did not beat chance.
-A machine stylist therefore needs a consultation, as a human one does.
+The encoder knows the vocabulary and reads the occasion from the image. On the same held-out pairs, a consensus head reaches 0.636 against a human ceiling of 0.673. Photo-aesthetics models are at chance. This general preference transfers between the Surrey studio panel and the Chictopia street crowd in both directions, not through photographic features: a head trained only on street posts is worth about 45 [31, 63] of a Surrey annotator's votes. It did not transfer to our two small sets of new raters, and it does not predict which new products sell.
+The particular parts are missing. What suits a body is not additive: one of four digitally altered body shapes ranks the same outfits differently, beyond measurement noise, which an additive model averages away. A client's taste must be asked for. On runway pairs from one rater, the author, ready-made heads are worth fewer than five of the rater's votes, while 80 of them reach 0.70. On a five-person family panel, about 50 mixed votes per person did not beat chance, so this remains pilot evidence.
+This argues for a machine stylist that starts with a consultation, as a human one does.
 \end{abstract}
 
 \section{Introduction}
@@ -46,7 +46,7 @@ We take the opposite route and \emph{audit} a single frozen fashion encoder agai
 \item[C5 Person.] Can it learn an individual's taste, and from how much data?
 \end{description}
 
-All models are linear read-outs of frozen features, fitted in minutes on a CPU, and all data are public or were collected by the author with four family volunteers. The audit rests on three ingredients:
+We audit Marqo-FashionSigLIP because a fashion encoder is what a stylist system would deploy, and we repeat the in-domain parts with three general encoders: most findings hold for strong frozen backbones in general, so they are not an artefact of one model. All models are linear read-outs of frozen features, fitted in minutes on a CPU, and all data are public or were collected by the author with four family volunteers. The audit rests on three ingredients:
 \begin{itemize}
 \item a leakage-free protocol for Surrey~\cite{gaur14}, the public dataset of per-annotator pairwise fashion votes (Section~\ref{sec:protocol});
 \item a unit that makes models for different targets comparable: how many of a target's own votes a ready-made model is worth;
@@ -61,8 +61,8 @@ Our single message is that a frozen fashion encoder already has the \emph{genera
 \item \textbf{Transfer in the target's own votes.} Following the effective-data-transferred view of Hernandez et al.~\cite{hernandez21}, we report how many of a new user's or population's votes a ready-made model is worth. This is a reporting unit that makes very different targets comparable, not a new estimator.
 \item \textbf{A component-wise audit} of a frozen fashion encoder, with three findings that go beyond in-domain accuracy:
   \begin{itemize}
-  \item shared preference transfers between a studio panel and a street crowd;
-  \item what suits a body is an interaction that additive taste models miss;
+  \item shared preference transfers between a studio panel and a street crowd, through a shared ``dressed-up vs.\ casual'' component, but not to our small sets of new raters;
+  \item what suits a body is an interaction that additive taste models miss: one body shape ranks outfits differently, beyond measurement noise;
   \item a client's own taste must be elicited, which is pilot evidence for a ``consultation-first'' machine stylist.
   \end{itemize}
 \end{enumerate}
@@ -112,7 +112,9 @@ Visuelle 2.0~\cite{skenderi22} & first-12-week sales of 5{,}354 new fashion prod
 \begin{equation}
 \mathrm{VEV}_t(s)=\min\{k : a_t(k)\ge a_t(s)\},
 \end{equation}
-interpolated on a log scale between measured $k$. This is the effective-data-transferred idea of Hernandez et al.~\cite{hernandez21} expressed in a user's judgments. It answers a practical question: how many judgments would we have to ask this user for to do as well as the model we already have? A model at or below chance is worth zero votes. VEV depends on the from-scratch learner and on interpolation between measured $k$, so we report it with bootstrap intervals where the number of targets allows, and read it as an order of magnitude.
+interpolated on a log scale between measured $k$. This is the effective-data-transferred idea of Hernandez et al.~\cite{hernandez21} expressed in a user's judgments. It answers a practical question: how many judgments would we have to ask this user for to do as well as the model we already have? A model at or below chance is worth zero votes. VEV is defined relative to a from-scratch learner, so we fix one reference learner for every target: an L2-regularised Bradley--Terry head with prior mean zero and penalty $\lambda=0.3$, fitted by Newton's method on the same features as the ready-made models, with 20 random draws of the $k$ votes. A stronger small-data learner, for example one with a prior estimated from other people, would lower every VEV; such a prior is itself a ready-made model, and in that case we report it as one (Section~\ref{sec:person}). VEVs are therefore comparable within this paper and, across papers, only under the same reference learner, which we release. We report them with bootstrap intervals where the number of targets allows, and read them as an order of magnitude.
+
+\paragraph{Protocol results and exploratory results.} Some analyses follow designs fixed before we saw their outcomes: the vocabulary probes (C1), the in-domain ladder against the ceiling (C2), the counterbalanced occasion benchmark (C3), and the body main effect and its projection (C4). The transfer analyses (C2), the occasion effects in a person's choices (C3), the body interaction (C4), the person analyses (C5) and the vote-equivalent values were shaped while data were coming in, and we label them exploratory. For the ten exploratory tests of a positive effect, we apply a Holm correction to $p$-values derived from the reported intervals and corrected $t$-statistics. Eight survive at $\alpha=0.05$: transfer in both directions between studio and street, the street head's gain over the photo floor, the Fashionpedia test of proportional transfer, the two occasion effects, and the two person effects. The two tests of whether interaction terms improve vote prediction do not ($p\approx0.07$ and $0.10$); the ranking difference behind them (Section~\ref{sec:body}) is a property of the votes and needs no such test. Surviving the correction does not make a result general: the pilot results still rest on one rater.
 
 \section{C1 Vocabulary}\label{sec:vocab}
 
@@ -126,7 +128,7 @@ A stylist needs words for what they see. On Fashionpedia (80/20 split) we traine
 \item the same plus the scores of four photo-aesthetics models: 0.580;
 \item the dataset's own garment and body labels: 0.599.
 \end{itemize}
-On the same ten-annotator test pairs, the head scores 0.636 against the ceiling of 0.673 (difference $-0.036$, 95\% CI [$-0.083$, $+0.011$]). Trained without the annotator being predicted, it scores 0.622, significantly below the ceiling ($-0.051$ [$-0.094$, $-0.008$]). Non-linear read-outs did not help. Random-Fourier-feature kernel heads (1{,}024 features, three bandwidths, two penalties) and two-layer MLP heads (32 or 128 hidden units, Adam, early stopping on held-out training photographs) were 0.01--0.03 below the linear head. With about 850 distinct training images per split, they overfit.
+On the same ten-annotator test pairs, the head scores 0.636 against the ceiling of 0.673 (difference $-0.036$, 95\% CI [$-0.083$, $+0.011$]). Trained without the annotator being predicted, it scores 0.622, significantly below the ceiling ($-0.051$ [$-0.094$, $-0.008$]). Non-linear read-outs did not help. Random-Fourier-feature kernel heads (1{,}024 features, three bandwidths, two penalties) and two-layer MLP heads (32 or 128 hidden units, Adam, early stopping on held-out training photographs) were 0.01--0.03 below the linear head. With about 850 distinct training images per split, they overfit, so these results are a lower bound on what the encoder holds, not evidence that no non-linear structure exists.
 
 \paragraph{Is it the fashion encoder, or any strong backbone?} We repeated the in-domain parts of the audit with three general encoders (Appendix~\ref{app:zoo}, Table~\ref{tab:encoders}). Most in-domain findings are properties of strong frozen backbones in general, not of fashion tuning:
 \begin{itemize}
@@ -134,7 +136,7 @@ On the same ten-annotator test pairs, the head scores 0.636 against the ceiling 
 \item body shape is decodable from the body code (0.77--0.86) but not from the full embedding (0.35--0.42);
 \item a basis from nine annotators recovers 43--54\% of a new annotator's personal gain.
 \end{itemize}
-Fashion tuning adds 2--3 points of shared preference (0.646 vs.\ 0.615--0.624). It is also the only encoder for which the body $\times$ outfit term is significant (corrected $t=2.1$; 0.1--0.5 for the others). The zero-shot parts of C1 and C3 need a text tower, which DINOv2 lacks; we did not test the general image--text encoders on them.
+Fashion tuning adds 2--3 points of shared preference (0.646 vs.\ 0.615--0.624). It also has the largest body $\times$ outfit term (corrected $t=2.1$ over five splits; 0.1--0.5 for the others). The zero-shot parts of C1 and C3 need a text tower, which DINOv2 lacks; we did not test the general image--text encoders on them.
 
 \begin{table}[t]
 \centering\small
@@ -167,7 +169,7 @@ Asked which of two looks is more fashionable, a 7B VLM (Qwen2.5-VL~\cite{bai25})
 
 \paragraph{It travels between populations.} The Chictopia crowd judges street photographs, and its votes are dominated by follower counts~\cite{simoserra15}. We remove that confound by comparing posts with similar follower counts and a clear gap in the follower-corrected score. A head trained only on such street pairs has never seen Surrey, yet it predicts the votes of individual Surrey annotators at 0.59--0.61 across three seeds (95\% bootstrap intervals over base photographs about $\pm0.02$; 0.56 in a body-projected shared space). It is not driven by body shape (0.592 on pairs that share a body). It is also not driven by photographic features. Those features explain only 12--15\% of the street head's utility, and with them partialled out it still scores 0.58--0.59. Added as one extra feature to the photo floor fitted on Surrey, it raises that floor from 0.551 to 0.60--0.61 (corrected $t=3.3$--$4.2$). For comparison, photo features plus four aesthetics scores, all fitted on Surrey votes, reach 0.580. In votes, the street head is worth about 45 [31, 63] of a new Surrey annotator's judgments, and the consensus of the other nine about 90 [59, 163] (bootstrap over annotators; Figure~\ref{fig:vev}, left).
 
-In the other direction, the Surrey head predicts the street crowd on follower-matched pairs at 0.535--0.541 (about 15{,}000 test judgments). A street head trained from scratch needs more than 320 street pairs to match that. The two heads are not the same direction (cosine 0.12; rank correlation of their utilities 0.14--0.22), so we do not claim a single ``taste axis''. What we claim is that each population's preference contains information that predicts the other's.
+In the other direction, the Surrey head predicts the street crowd on follower-matched pairs at 0.535--0.541 (about 15{,}000 test judgments). A street head trained from scratch needs more than 320 street pairs to match that. The two heads are not the same direction in the full embedding (cosine $-0.01$), yet on Surrey's images their utilities agree (Spearman 0.47; 0.13 on held-out street posts). What they share can be named. We correlated each utility with 1{,}295 concept activations from the text tower (Section~\ref{sec:person}) on both image sets. The two heads' concept profiles agree ($r=0.73$ on Surrey images, 0.54 on street posts). Both reward a dressed-up, evening register (\emph{glamorous}, \emph{high heels}, \emph{clutches}, \emph{cocktail dresses}, \emph{feminine}) and penalise a casual, utilitarian one (\emph{normcore}, \emph{relaxed fit}, \emph{athleisure}, \emph{rugged}). Beyond that they part: the street head also rewards couture and limited-release sneakers, the Surrey head professional dress. Because Chictopia includes men and Surrey does not, part of the shared component may be gender presentation. So we do not claim a single ``taste axis''. What transfers is a shared dressed-up vs.\ casual component, and it transfers between these two populations; the next paragraph shows that it did not reach our new raters.
 
 \paragraph{Its limits on new judgments.} On two small sets of new judgments, the Surrey head does not keep its in-domain accuracy. On the runway pilot it scores 0.474 [0.41, 0.53]. On the team panel (five volunteers: the author and four family members) it scores 0.461 [0.39, 0.53]; the panel's own person-to-person agreement is 0.572. The panel is small: with 271 votes only accuracies above about 0.60 are distinguishable from chance. We therefore test a sharper prediction on the subset where people agree. On Fashionpedia pairs (agreement 0.75), proportional transfer predicts 0.71 for the Surrey head, and the observed 0.455 is significantly below it (difference [$-0.43$, $-0.07$], bootstrap over pairs, propagating the uncertainty of the agreement). A head trained jointly on Surrey and street pairs is not distinguishable from chance or from proportional transfer anywhere (panel 0.557 [0.49, 0.63]). Figure~\ref{fig:transfer} summarises.
 
@@ -187,7 +189,7 @@ Surrey shows the same outfit on four bodies, which allows a counterfactual analy
 
 \paragraph{Interaction: what suits which body.} A stylist's question is different: is outfit A better than outfit B \emph{on this body}? We estimated the ranking of the 30 top--bottom combinations separately for each body shape and correlated the rankings across bodies, correcting for their split-half reliability (0.95--0.97). Column, hourglass and pear rank outfits almost identically (disattenuated $r=0.94$--$0.98$). Apple ranks them differently ($r=0.71$--$0.74$); a combination moves by 6.5 of 30 places across bodies at the median. Adding body $\times$ garment terms to the label model raises accuracy on apple same-body pairs from 0.516 to 0.564 ($p\approx0.07$, corrected). On the embedding, an apple-specific outfit term raises it from 0.612 to 0.631. The body code already carries part of this interaction, because it encodes how a particular garment sits on the altered figure. Two-layer MLP heads on the embedding, with or without the body label, do not recover more of it: on apple same-body pairs they score 0.58--0.61, against 0.60--0.62 for the linear head on the same inputs. With about 850 training images, we cannot tell whether the encoder holds more of the interaction in a form that a larger non-linear model could read.
 
-So a stylist model should be \emph{body-aware but not body-judging}: compare outfits for a given body, never bodies with each other. The interaction is concentrated in one of four digitally altered female silhouettes, and we do not know how it generalises to real bodies.
+Two things should be kept apart. That apple ranks outfits differently is a property of the votes, measured well above their split-half noise. Whether a model gains from encoding it is not yet settled: the gains above are not significant after a Holm correction (Section~\ref{sec:protocol}). The interaction is concentrated in one of four digitally altered female silhouettes, and we do not know how it generalises to real bodies. A stylist model should be \emph{body-aware but not body-judging}: compare outfits for a given body, never bodies with each other.
 
 \section{C5 Person}\label{sec:person}
 
@@ -214,7 +216,7 @@ own model (160 weights) & 0.711 & 100\% & 0.711 & 100\%\\
 \item \emph{In domain} (a new Surrey annotator), the consensus of the other nine is worth about 90 [59, 163] of the person's votes, and the street-crowd head about 45 [31, 63].
 \item \emph{On new material} (the runway pilot, within-show pairs, house held out), the Surrey head is worth nothing (0.488). The joint head is worth about 5 votes (0.569), and a head trained on a frontier model's votes about 3 (0.537). From scratch, the rater's own votes reach 0.59 after 10, 0.66 after 40, and 0.70 after 80 (0.715 [0.63, 0.79] with all votes, leaving out one house at a time).
 \end{itemize}
-This is what a human stylist's consultation does: on familiar ground general knowledge carries far, and on new ground the client has to be asked. It is shown on one rater, the author. On the team panel, a person's own head does not beat chance (0.53). Each person cast about 54 decisive votes, mixed across runway, catalogue and street sources, of which about 43 were used for training in each fold. The minimum consultation therefore depends on the domain, and possibly on the person.
+This is what a human stylist's consultation does: on familiar ground general knowledge carries far, and on new ground the client has to be asked. It is shown on one rater, the author, who also set up the pilot. The pairs themselves were drawn at random by a script, within one show at a time, and the head is scored on houses it never saw. Choices that are constant within a show (venue, light, casting) therefore cannot be learned as preferences. The design was the author's, but the pairs were not hand-picked. Counting the rater's ties (32\% of these pairs) as half a hit scales every pilot accuracy toward 0.5 (0.715 becomes 0.647) and leaves the vote-equivalent values unchanged. Using ties as soft labels in training gives 0.70 at 80 votes and 0.732 with all votes. On the team panel, a person's own head does not beat chance (0.53). Each person cast about 54 decisive votes, mixed across runway, catalogue and street sources, of which about 43 were used for training in each fold. The minimum consultation therefore depends on the domain, and possibly on the person.
 
 \begin{figure}[t]
 \centering
@@ -241,17 +243,17 @@ This is what a human stylist's consultation does: on familiar ground general kno
 Component & Finding & Evidence\\
 \midrule
 C1 Vocabulary & Recognises garment details and techniques (AUROC 0.90--0.93); fit is weak zero-shot, strong with a probe & strong (46k labelled images)\\
-C2 Shared preference & Near the human ceiling in domain; not photographic quality; transfers between studio panel and street crowd, not via photo features (VEV $\approx$45 votes; $>$320 street pairs); does not predict sales & strong in domain and across these two populations; weak on new raters\\
+C2 Shared preference & Near the human ceiling in domain; not photographic quality; transfers between Surrey and Chictopia through a shared dressed-up vs.\ casual component, not via photo features (VEV $\approx$45 votes; $>$320 street pairs); does not predict sales & strong in domain and between these two populations; weak on new raters (low power)\\
 C3 Occasion & Read from the image (0.85); changes a person's choice in about half of the pairs & strong for recognition; one rater for preference\\
-C4 Body & Votes rank bodies (removable); what suits a body is an interaction, concentrated in one shape & moderate (one dataset, digital bodies)\\
-C5 Person & People differ along few directions, but a new person must be asked; 80 own votes reach 0.70 & pilot (one rater; not replicated on 5 raters with $\approx$54 mixed votes each)\\
+C4 Body & Votes rank bodies (removable); what suits a body is an interaction, concentrated in one shape & moderate (one dataset, digital bodies; model gain not yet significant)\\
+C5 Person & People differ along few directions, but a new person must be asked; 80 own votes reach 0.70 & strong on Surrey; pilot on new material (one rater, the author; not replicated on 5 raters with $\approx$54 mixed votes each)\\
 \bottomrule
 \end{tabular}
 \end{table}
 
 \paragraph{What the audit supports.} Table~\ref{tab:scorecard} summarises. A frozen fashion encoder already has most of a stylist's ``eye'': vocabulary, a sense of what generally works, and occasion. That general sense is not an artefact of one dataset, since it carries between a studio panel and a street crowd. Two things are missing, and they are the ones a human stylist also cannot know in advance: what suits this particular body, and what this particular person likes. The first is an interaction that an additive taste model averages away. The second must be elicited. This argues for a different design of a machine stylist: a frozen eye plus a short consultation and a body-conditioned comparison, not a single taste score.
 
-\paragraph{What it does not support.} It does not support a claim that any consensus taste model is useful for any person. On our small sets of new judgments, ready-made heads were worth little, and the sets cannot detect weak effects. Nor does it support a single shared ``taste axis'': the studio and street heads predict each other while pointing in different directions.
+\paragraph{What it does not support.} It does not support a claim that any consensus taste model is useful for any person. On our small sets of new judgments, ready-made heads were worth little, and the sets cannot detect weak effects. Nor does it support a single shared ``taste axis'': the studio and street heads share a dressed-up vs.\ casual component and differ beyond it. Transfer of shared preference is shown between Surrey and Chictopia only.
 
 \paragraph{Limitations.}
 \begin{itemize}
@@ -259,12 +261,12 @@ C5 Person & People differ along few directions, but a new person must be asked; 
 \item \emph{The person component} rests on one rater (the author) for the positive result. The team panel is small (five raters, 148 decisive pairs), not independent of the author (who is one of the five and designed the pairs), and drawn from one family.
 \item \emph{Model scope.} The audit is built around one fashion encoder. Three general encoders reproduce its in-domain structure (Table~\ref{tab:encoders}), but only on Surrey. Heads are linear; kernel and small MLP heads did not help, and we do not fine-tune or test newer encoders such as SigLIP~2 or DINOv3. ``The encoder knows'' means ``it is readable by a small head on frozen features''.
 \item \emph{Vote-equivalent values} come from interpolated learning curves and inherit their noise. Values for the pilot have wide uncertainty.
-\item \emph{Exploratory analyses.} The transfer and person analyses were shaped while data were coming in; we report every variant we ran and do not correct for multiple comparisons.
+\item \emph{Exploratory analyses.} The transfer, interaction and person analyses were shaped while data were coming in. We report every variant we ran and give a Holm correction for the main exploratory tests (Section~\ref{sec:protocol}).
 \end{itemize}
 
 \paragraph{Future work.} The open component is C5 at scale. The design follows directly from this paper:
 \begin{itemize}
-\item a crowdsourced panel of several dozen raters with more than 1{,}000 votes per domain (runway and street separately), at least 100 within-domain votes per rater, plus occasion-conditioned repeats;
+\item a crowdsourced panel of several dozen raters with more than 1{,}000 votes per domain (runway and street separately), at least 100 within-domain votes per rater, plus occasion-conditioned repeats spaced days apart, so that a changed choice cannot be a remembered one;
 \item vote-equivalent values for every ready-made model, measured per rater;
 \item body-conditioned comparisons on real bodies rather than digital alterations;
 \item from recognising styling techniques to suggesting them: which technique (a half-tuck, layering, a statement piece) would improve \emph{this} outfit for \emph{this} person, evaluated by asking people to compare an outfit with and without the suggested change.
@@ -286,6 +288,7 @@ Every number comes from a script in the released repository (\url{https://github
 \item protocol and in-domain results: \texttt{taste\_v2.py}, \texttt{audit\_checks.py}, \texttt{review\_checks.py}, \texttt{review\_checks2.py};
 \item vote-equivalent values and cross-population transfer: \texttt{vote\_value.py}, \texttt{review\_checks3.py};
 \item encoder robustness and MLP heads: \texttt{review\_checks4.py};
+\item ties in the pilot and the shared studio--street component: \texttt{review\_checks5.py};
 \item body interaction: \texttt{body\_interaction.py};
 \item vocabulary: \texttt{styling\_eval.py};
 \item sales: \texttt{visuelle\_sales.py};
@@ -330,7 +333,7 @@ Four consensus figures appear in the paper. They differ in setting, not in model
 \item 0.635: the same, but trained without the person being predicted;
 \item 0.601--0.609: the body-blind head in a shared space.
 \end{itemize}
-The pilot rater's 27\% ties are excluded from all accuracies.
+The pilot rater's ties (27\% of all votes, 32\% of the within-show pairs) are excluded from all accuracies; Section~\ref{sec:person} reports the effect of including them.
 
 \section{Other encoders}\label{app:zoo}
 

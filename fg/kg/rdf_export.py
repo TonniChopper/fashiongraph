@@ -70,7 +70,8 @@ def ontology_graph(g: Graph) -> Graph:
             g.add((p, FG.allowedPair, b))
             g.add((b, FG.subjectClass, class_iri(s)))
             g.add((b, FG.objectClass, class_iri(o)))
-    return g
+    from fg.kg.owl import add_axioms   # symmetric, inverse, transitive, sub-properties, chains, disjoint classes
+    return add_axioms(g)
 
 
 def export(db: Path = DB, ttl: Path = TTL, trig: Path = TRIG) -> dict:
@@ -201,11 +202,15 @@ def main() -> None:
     ap.add_argument("cmd", choices=["export", "query", "validate"])
     ap.add_argument("file", nargs="?", help=".rq file for `query`")
     ap.add_argument("--ttl", default=str(TTL))
+    ap.add_argument("--owl", action="store_true", help="query: also load the reasoner's facts (fg.kg.owl reason)")
     a = ap.parse_args()
     if a.cmd == "export":
         export(ttl=Path(a.ttl))
         return
     g = load(Path(a.ttl))
+    if a.owl:
+        from fg.kg.owl import OUT
+        g.parse(OUT, format="turtle")
     t = time.time()
     rows = validate(g) if a.cmd == "validate" else run(g, Path(a.file).read_text())
     _print(rows)

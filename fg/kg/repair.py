@@ -126,7 +126,9 @@ def repair(db: Path = DB, raw: Path = RAW, out: str = "experiments/out/kg_repair
     backup = db.with_name(db.stem + ".before_repair.sqlite")
     if not backup.exists():
         shutil.copy(db, backup)
-    cur = _rows(backup)
+    # the current graph, not the backup: the backup is from the first run and lacks every later source
+    # (brand list, web articles, Wikidata); reading it silently reverted those (11 Dec)
+    cur = _rows(db)
     types = {**_node_types(cur), **HOUSE_TYPE_FIXES}
     brands = {k for k, t in types.items() if t == "brand"}
 

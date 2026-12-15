@@ -30,8 +30,8 @@ def build_extraction_prompt(text: str, source: str = "") -> list[Message]:
     Returns:
         Chat messages instructing strict JSON-triple extraction.
     """
-    relations = ", ".join(sorted(RELATION_TYPES))
-    types = ", ".join(sorted(ENTITY_TYPES))
+    relations = ", ".join(sorted(RELATION_TYPES - {"has_tier"}))   # tiers come from the brand list only
+    types = ", ".join(sorted(ENTITY_TYPES - {"tier"}))
     system = (
         "You extract a fashion knowledge graph from text. Output ONLY a JSON "
         "array of triples. Each triple has keys: subject, subject_type, "

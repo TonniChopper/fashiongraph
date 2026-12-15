@@ -32,6 +32,7 @@ rag = [
 # RDF export + SPARQL over the KG (fg.kg.rdf_export)
 rdf = [
     "rdflib>=7.0.0",
+    "owlrl>=6.0",
 ]
 # Vision + embeddings (inference on MPS/CPU)
 vision = [

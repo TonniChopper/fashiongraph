@@ -11,6 +11,7 @@ from __future__ import annotations
 import re
 import unicodedata
 from dataclasses import dataclass
+from pathlib import Path
 
 _PUNCT_RE = re.compile(r"[^a-z0-9 ]+")
 
@@ -93,6 +94,27 @@ _ENTITY_ALIASES: dict[str, str] = {
     "the row": "the row",  # protect from "the" handling
 }
 
+#: The curated brand list; its aliases are added to the alias map below.
+BRANDS_FILE = Path(__file__).resolve().parents[2] / "data" / "kg" / "brands.yaml"
+#: Aliases that are ordinary words or other things ("Essentials", "BBC") are not merged.
+AMBIGUOUS_ALIASES: frozenset[str] = frozenset({"essentials", "bbc", "awake", "ami", "ys", "y s", "kitsune"})
+
+
+def brand_aliases(path: Path = BRANDS_FILE) -> dict[str, str]:
+    """alias key -> brand key from ``brands.yaml`` (empty if the file is missing)."""
+    if not path.exists():
+        return {}
+    import yaml
+    out: dict[str, str] = {}
+    for b in yaml.safe_load(path.read_text(encoding="utf-8")).get("brands", []):
+        target = _strip_suffixes(normalize_entity(b["name"]))
+        for a in b.get("aliases") or []:
+            k = normalize_entity(a)
+            if len(k) >= 3 and k not in AMBIGUOUS_ALIASES and k != target:
+                out.setdefault(k, target)
+    return out
+
+
 _YEAR_TOKEN_RE = re.compile(r"^(1[89]\d0s?|20\d0s?|\d{4})$")
 
 
@@ -165,7 +187,7 @@ def canonical_entity(name: str) -> str:
     return _ENTITY_ALIASES.get(key, key)
 
 
-def is_plausible_entity(name: str) -> bool:
+def is_plausible_entity(name: str, etype: str = "") -> bool:
     """Rejects extraction-noise entities (phrase fragments, years, stubs).
 
     Filters the junk we observed (``ne``, ``john galliano from givenchy dior
@@ -181,6 +203,8 @@ def is_plausible_entity(name: str) -> bool:
     if len(key) < 3:                          # stubs like "ne" (sliced "Céli|ne")
         return False
     words = key.split()
+    if etype == "collection":                 # a dated show: "Loewe Fall 2026 Ready-to-Wear"
+        return len(words) <= 8
     if len(words) > 6:                       # phrase, not an entity
         return False
     # A bare decade ("1990s") and a season ("Fall 2026") are valid; reject a year
@@ -220,8 +244,8 @@ class Triple:
             and self.object.strip()
             and (self.relation in RELATION_TYPES or self.relation == VAGUE)
             and self.subject_key != self.object_key
-            and is_plausible_entity(self.subject)
-            and is_plausible_entity(self.object)
+            and is_plausible_entity(self.subject, self.subject_type)
+            and is_plausible_entity(self.object, self.object_type)
         )
 
     @property
@@ -233,3 +257,8 @@ class Triple:
     def object_key(self) -> str:
         """Canonical (resolved) object key."""
         return canonical_entity(self.object)
+
+
+# Brand-list aliases (YSL, CDG, BAPE, ...) join the curated map; the hand-written entries win.
+for _k, _v in brand_aliases().items():
+    _ENTITY_ALIASES.setdefault(_k, _v)

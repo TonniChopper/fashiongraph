@@ -1,11 +1,11 @@
-"""The KG ontology: 13 types, typed relations, vague relations resolved, junk dropped."""
+"""The KG ontology: 14 types, typed relations, vague relations resolved, junk dropped."""
 from fg.kg import ontology as O
 from fg.kg.schema import ENTITY_TYPES, Triple
 from fg.kg.store import KnowledgeGraph
 
 
-def test_twelve_types_and_every_relation_is_typed():
-    assert len(O.TYPES) == 13 and ENTITY_TYPES == frozenset(O.TYPES)
+def test_types_and_every_relation_is_typed():
+    assert len(O.TYPES) == 14 and ENTITY_TYPES == frozenset(O.TYPES)
     for rel, pairs in O.RELATIONS.items():
         assert pairs and all(s in O.TYPES and o in O.TYPES for s, o in pairs), rel
     assert O.VAGUE not in O.RELATIONS

@@ -1,17 +1,15 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { CardView, CARD_WIDTH } from "./cards.jsx";
+import { CardView, CARD_WIDTH, nodeHeight } from "./cards.jsx";
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const VIEW = "fg_view_v2";
 const loadView = () => { try { return JSON.parse(localStorage.getItem(VIEW)) || null; } catch { return null; } };
 
-const NH = { style: 340, brand_dna: 320, trend: 280, lineage: 240, look: 260, answer: 150, source: 96, text: 150, sketch: 400, starter: 150, compatibility: 260, forecast: 240 };
-const nodeH = (n) => n.h || NH[n.type] || NH[n.kind] || 180;
-const centerOf = (n) => [n.x + (n.w || CARD_WIDTH[n.type] || 320) / 2, n.y + nodeH(n) / 2];
+const centerOf = (n) => [n.x + (n.w || CARD_WIDTH[n.type] || 320) / 2, n.y + nodeHeight(n) / 2];
 
 export default function Canvas({
   nodes, edges = [], focus, sending, agentAt, agentStep, tool, setTool, selectedId, onSelect, onDeselect,
-  onStarter, onPlace, onDropImage, onUpload, onUpdateNode, onAction, onRefine, onAddEdge, onDeleteEdge, onClear,
+  onStarter, onPlace, onDropImage, onUpload, onUpdateNode, onAction, onRefine, onShop, onAddEdge, onDeleteEdge, onClear,
 }) {
   const ref = useRef(null);
   const fileRef = useRef(null);
@@ -27,9 +25,13 @@ export default function Canvas({
   useEffect(() => {
     if (!focus?.nonce || !focus.box || !ref.current) return;
     const rect = ref.current.getBoundingClientRect();
-    setT((p) => ({ scale: p.scale,
-      x: rect.width / 2 - (focus.box.x + focus.box.w / 2) * p.scale,
-      y: rect.height * 0.32 - focus.box.y * p.scale }));
+    setT((p) => {
+      // tall cards start under the top bar, small ones sit a third of the way down
+      const top = clamp((rect.height - (focus.box.h || 0) * p.scale) / 2, 84, rect.height * 0.32);
+      return { scale: p.scale,
+        x: rect.width / 2 - (focus.box.x + focus.box.w / 2) * p.scale,
+        y: top - focus.box.y * p.scale };
+    });
   }, [focus?.nonce]);
 
   useEffect(() => { if (tool !== "link") setLinkStart(null); }, [tool]);
@@ -145,13 +147,14 @@ export default function Canvas({
         <div className="grid" />
         {nodes.map((n) => (
           <div
-            key={n.id}
+            key={n.id} id={`node-${n.id}`}
             className={"node " + (n.kind || "card") + (n.enter ? " enter" : "")}
             data-selected={n.id === selectedId}
             style={{ left: n.x, top: n.y, width: n.w || CARD_WIDTH[n.type] || 320 }}
             data-linkstart={n.id === linkStart}
             onPointerDown={(e) => {
               e.stopPropagation();
+              if (e.target.closest("button, a, input")) return;   // controls inside a card get their click
               drag.current = { id: n.id, sx: e.clientX, sy: e.clientY, ox: n.x, oy: n.y, moved: 0 };
               e.currentTarget.setPointerCapture?.(e.pointerId);
             }}
@@ -169,7 +172,7 @@ export default function Canvas({
               else onSelect(n.id);
             }}
           >
-            <NodeBody node={n} onUpdateNode={onUpdateNode} scaleRef={ref} />
+            <NodeBody node={n} onUpdateNode={onUpdateNode} onShop={onShop} />
           </div>
         ))}
       </div>
@@ -178,7 +181,7 @@ export default function Canvas({
         <div className="actionbar" style={{ left: barPos.left, top: barPos.top }}>
           {refineFor === sel.id ? (
             <form className="refine-in" onSubmit={submitRefine}>
-              <input autoFocus placeholder="make it less formal, add colour…" value={refineText}
+              <input autoFocus placeholder={sel.card?.request ? "under 200, in brown, for men…" : "make it less formal, add colour…"} value={refineText}
                 onChange={(e) => setRefineText(e.target.value)} onPointerDown={(e) => e.stopPropagation()} />
               <button type="submit">Apply</button>
             </form>
@@ -249,12 +252,15 @@ function AgentSprite({ pos, step }) {
   );
 }
 
-function NodeBody({ node, onUpdateNode }) {
+function NodeBody({ node, onUpdateNode, onShop }) {
   if (node.kind === "starter") return <StarterCard node={node} />;
   if (node.kind === "image") return <ImageNode node={node} />;
   if (node.kind === "text") return <TextNode node={node} onUpdateNode={onUpdateNode} />;
   if (node.kind === "sketch") return <SketchNode node={node} onUpdateNode={onUpdateNode} />;
-  return <CardView card={node.card} />;
+  return (
+    <CardView card={node.card} on={(action, data) => onShop(node.id, action, data)}
+      patch={(fields) => onUpdateNode(node.id, { card: { ...node.card, ...fields }, enter: false })} />
+  );
 }
 
 function ActionButtons({ node, grouped, onAction, openRefine }) {
@@ -262,12 +268,15 @@ function ActionButtons({ node, grouped, onAction, openRefine }) {
     <button className={danger ? "danger" : ""} onClick={() => onAction(node.id, action)}>{label}</button>
   );
   const kind = node.kind || "card";
+  const shop = node.type === "shop" || node.type === "outfit";
   return (
     <>
       {grouped && A("Analyze group", "group")}
-      {kind === "card" && <button onClick={openRefine}>Refine</button>}
+      {kind === "card" && (!shop || node.card.request) && <button onClick={openRefine}>Refine</button>}
       {kind === "card" && A("Explore", "explore")}
+      {kind === "image" && A("Shop this look", "shop")}
       {kind === "image" && A("Review look", "review")}
+      {kind === "text" && A("Shop this", "shop")}
       {kind === "text" && A("Style around", "style")}
       {kind === "text" && A("Explore", "explore")}
       {kind === "sketch" && A("Analyze", "analyze")}

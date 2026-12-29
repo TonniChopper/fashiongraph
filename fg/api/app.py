@@ -8,6 +8,8 @@ tldraw canvas) and any client share one backend:
                        with citations and (optionally) grows the KG/RAG from what
                        it read.
 * ``POST /analyze``  — Personal-Stylist look review from an uploaded photo.
+* ``/shop/*``        — real garments from FashionDealRadar's live database: search, shop a
+                       photo within a budget, a house's spirit, build around one piece.
 
 Heavy components (LLM, KG, RAG, vision stack) are lazily initialised on first use
 and cached, so importing/booting the app is cheap and a missing component degrades
@@ -22,8 +24,10 @@ Run::
 # NOTE: no ``from __future__ import annotations`` here — it breaks FastAPI's
 # multipart (File/Form) schema generation for /analyze on pydantic v2.
 
+import io
 import logging
 import tempfile
+import threading
 from pathlib import Path
 from typing import Any
 
@@ -57,6 +61,33 @@ class CompatIn(BaseModel):
     have: list[str] = Field(default_factory=list)
     outfit: list[str] = Field(default_factory=list)
     top_k: int = 5
+
+
+class ShopAsk(BaseModel):
+    """Free-text shopping request ("black wool coat under 300, women")."""
+    text: str
+    max_price: float | None = None
+    gender: str | None = None
+
+
+class ShopPieces(BaseModel):
+    """The pieces of a styling card, to be found in stock."""
+    pieces: list[dict]
+    budget: float | None = None
+    gender: str | None = None
+    title: str = "Shop these pieces"
+
+
+class ShopItem(BaseModel):
+    """An action on one product, a house, or an earlier request ("another look": ``variant`` + 1)."""
+    item_id: int | None = None
+    house: str | None = None
+    query: str | None = None
+    budget: float | None = None
+    gender: str | None = None
+    variant: int = 0
+    cheaper: bool = False
+    value: int = 0
 
 
 class ForecastIn(BaseModel):
@@ -141,7 +172,8 @@ def _reviewer() -> Any:
         except Exception as exc:  # noqa: BLE001
             logger.warning("Vision LLM unavailable (%s) — text fallback.", exc)
             llm = _llm()
-        stack = build_perception_stack(on_note=lambda m: logger.info("perception: %s", m))
+        stack = build_perception_stack(_embedder(), on_note=lambda m: logger.info("perception: %s", m))
+        _state["segmenter"] = stack.segmenter
         ctx = ContextBuilder(_retriever(), kg=stack.kg or _kg())
         _state["reviewer"] = LookReview(
             llm, embedder=stack.embedder, segmenter=stack.segmenter,
@@ -170,6 +202,53 @@ def _forecaster() -> Any:
     return _state["forecaster"]
 
 
+def _embedder() -> Any:
+    """The one FashionSigLIP instance, shared by look review and the shop (``None`` without torch)."""
+    if "embedder" not in _state:
+        try:
+            from fg.vision.embedder import FashionEmbedder
+            _state["embedder"] = FashionEmbedder()
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Fashion embedder unavailable (%s).", exc)
+            _state["embedder"] = None
+    return _state["embedder"]
+
+
+def _segmenter() -> Any:
+    if "segmenter" not in _state:
+        try:
+            from fg.vision.segmentation import GarmentSegmenter
+            _state["segmenter"] = GarmentSegmenter()
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Garment segmenter unavailable (%s).", exc)
+            _state["segmenter"] = None
+    return _state["segmenter"]
+
+
+_shop_lock = threading.Lock()
+
+
+def _shopper() -> Any:
+    """The shop over FashionDealRadar's database (a few seconds on first use)."""
+    with _shop_lock:
+        if "shopper" not in _state:
+            try:
+                from fg.shop.stylist import build_shopper
+                _state["shopper"] = build_shopper(kg=_kg(), embedder=_embedder)
+            except Exception as exc:  # noqa: BLE001
+                logger.warning("Shop unavailable (%s).", exc)
+                _state["shopper"] = None
+        return _state["shopper"]
+
+
+def _make_agent(body: "ChatIn", **hooks: Any) -> Any:
+    """The agent with every tool attached; ``hooks`` are the streaming callbacks."""
+    from fg.brain.agent import ReActAgent
+    return ReActAgent(
+        _llm(), kg=_kg(), indexer=_indexer() if body.learn else None, context_builder=_context(),
+        compat=_compat(), forecaster=_forecaster(), shopper=_shopper(), max_steps=body.max_steps, **hooks)
+
+
 def create_app() -> Any:
     """Builds and returns the FastAPI application."""
     from fastapi import FastAPI, File, Form, HTTPException, UploadFile
@@ -191,16 +270,7 @@ def create_app() -> Any:
 
     def _run_agent(body: "ChatIn") -> dict:
         """Shared agent run for /agent and /chat."""
-        from fg.brain.agent import ReActAgent
-
-        agent = ReActAgent(
-            _llm(), kg=_kg(),
-            indexer=_indexer() if body.learn else None,
-            context_builder=_context(),
-            compat=_compat(),
-            forecaster=_forecaster(),
-            max_steps=body.max_steps,
-        )
+        agent = _make_agent(body)
         try:
             res = agent.run(body.message, context=_render_selection(body.selection))
         except Exception as exc:  # noqa: BLE001
@@ -235,19 +305,14 @@ def create_app() -> Any:
         import queue
         import threading
         from fastapi.responses import StreamingResponse
-        from fg.brain.agent import ReActAgent
 
         q: "queue.Queue" = queue.Queue()
         emit = lambda kind, **d: q.put({"type": kind, **d})
 
         def work() -> None:
-            agent = ReActAgent(
-                _llm(), kg=_kg(), indexer=_indexer() if body.learn else None,
-                context_builder=_context(), max_steps=body.max_steps,
-                on_step=lambda m: emit("step", text=m),
-                on_card=lambda c: emit("card", card=c),
-            )
             try:
+                agent = _make_agent(body, on_step=lambda m: emit("step", text=m),
+                                    on_card=lambda c: emit("card", card=c))
                 res = agent.run(body.message, context=_render_selection(body.selection))
                 learned = agent.ingest_collected() if body.learn else {}
                 emit("final", answer=res.answer,
@@ -396,6 +461,98 @@ def create_app() -> Any:
         from fg.brain.cards import build_forecast_card
         card = build_forecast_card(attrs, result.data) if result.data.get("trajectory") else None
         return {"text": result.text, "data": result.data, "sources": result.sources, "card": card}
+
+    # ---- shop: real garments from FashionDealRadar's live database ----
+    def _shop(run) -> dict:
+        shop = _shopper()
+        if shop is None or not shop.ready:
+            raise HTTPException(503, "No product catalogue: FashionDealRadar's database was not found (FG_RADAR_DB).")
+        try:
+            shop.catalog.refresh()
+            return run(shop)
+        except KeyError as exc:
+            raise HTTPException(404, str(exc.args[0] if exc.args else exc)) from exc
+
+    @app.get("/shop/status")
+    def shop_status() -> dict:
+        """What the catalogue holds. The first call starts loading it and returns at once."""
+        if "shopper" not in _state:
+            threading.Thread(target=_shopper, daemon=True).start()
+            return {"ready": False, "loading": True}
+        shop = _state["shopper"]
+        return shop.catalog.status() if shop is not None else {"ready": False}
+
+    @app.post("/shop/ask")
+    def shop_ask(body: ShopAsk) -> dict:
+        """Free text → a card with products or a whole outfit."""
+        return _shop(lambda s: s.ask(body.text, max_price=body.max_price, gender=body.gender))
+
+    @app.post("/shop/pieces")
+    def shop_pieces(body: ShopPieces) -> dict:
+        """Finds the pieces of a styling card in stock."""
+        return _shop(lambda s: s.pieces(body.pieces, budget=body.budget, gender=body.gender, title=body.title))
+
+    @app.post("/shop/look")
+    async def shop_look(file: UploadFile = File(...), budget: float = Form(0), gender: str = Form("")) -> dict:
+        """A photo of an outfit → the closest garments in stock, within the budget."""
+        from fastapi.concurrency import run_in_threadpool
+        raw = await file.read()
+
+        def work(shop: Any) -> dict:
+            from PIL import Image
+
+            from fg.shop.crops import crop_weight, garment_crops
+            emb = _embedder()
+            if emb is None:
+                raise HTTPException(503, "The vision model is not installed, so photos cannot be read.")
+            try:
+                image = Image.open(io.BytesIO(raw)).convert("RGB")
+            except Exception as exc:  # noqa: BLE001
+                raise HTTPException(400, "That file is not an image.") from exc
+            look = emb.encode_images([image])[0]
+            crops = (garment_crops(image, look, shop.catalog.heads, _segmenter(), emb)
+                     if crop_weight() and shop.catalog.heads else None)
+            return shop.shop_look(look, budget=budget or None, gender=gender or None, crops=crops)
+        return await run_in_threadpool(_shop, work)
+
+    @app.post("/shop/around")
+    def shop_around(body: ShopItem) -> dict:
+        """An outfit around one product, after a runway look that wears something like it."""
+        return _shop(lambda s: s.around(body.item_id, house=body.house, budget=body.budget, gender=body.gender,
+                                        variant=body.variant))
+
+    @app.post("/shop/again")
+    def shop_again(body: ShopItem) -> dict:
+        """The same request with the next reference look."""
+        def run(s: Any) -> dict:
+            if body.item_id is not None:
+                return s.around(body.item_id, house=body.house, budget=body.budget, gender=body.gender,
+                                variant=body.variant)
+            if body.house:
+                return s.spirit(body.house, budget=body.budget, gender=body.gender, variant=body.variant)
+            return s.outfit(s.parse(body.query or "", max_price=body.budget, gender=body.gender), body.variant)
+        return _shop(run)
+
+    @app.post("/shop/similar")
+    def shop_similar(body: ShopItem) -> dict:
+        """Products that look like this one, optionally for less."""
+        return _shop(lambda s: s.similar(body.item_id, cheaper=body.cheaper))
+
+    @app.post("/shop/vote")
+    def shop_vote(body: ShopItem) -> dict:
+        """Remembers a like (+1), a dislike (−1) or takes the vote back (0)."""
+        return _shop(lambda s: s.vote(body.item_id, body.value))
+
+    @app.get("/shop/runway/{look}.jpg")
+    def shop_runway(look: int):
+        """A reference look from the local runway dataset."""
+        from fastapi.responses import Response
+
+        from fg.shop.looks import LookArchive
+        img = LookArchive.image(look)
+        if img is None:
+            raise HTTPException(404, "No such look.")
+        return Response(img, media_type="image/jpeg", headers={"Cache-Control": "max-age=86400"})
 
     # Serve the built front end (if present) so the whole app is one process on one
     # port — no separate dev server, no CORS. Registered LAST so API routes win.

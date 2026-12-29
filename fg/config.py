@@ -41,6 +41,8 @@ class Settings(BaseSettings):
     chroma_dir: Path = REPO_ROOT / "data" / "chroma"
     embeddings_dir: Path = REPO_ROOT / "data" / "embeddings"
     checkpoints_dir: Path = REPO_ROOT / "data" / "checkpoints"
+    #: FashionDealRadar's database (opened read-only): the live product catalogue behind ``fg.shop``.
+    radar_db: Path = REPO_ROOT.parent / "FashionDealRadar" / "data" / "deal_radar.db"
 
     # ---- LLM ----------------------------------------------------------
     #: Which backend the LLM factory builds by default.

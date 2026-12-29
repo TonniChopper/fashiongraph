@@ -1,8 +1,9 @@
 import React, { useEffect, useRef, useState } from "react";
 import { mdToHtml } from "./format.js";
 
-export default function ChatRail({ messages, sending, liveSteps = [], onSend }) {
+export default function ChatRail({ messages, sending, liveSteps = [], onSend, onShop, catalogue }) {
   const [text, setText] = useState("");
+  const [shop, setShop] = useState(false);     // send to the shop directly instead of the agent
   const threadRef = useRef(null);
   const taRef = useRef(null);
 
@@ -14,7 +15,7 @@ export default function ChatRail({ messages, sending, liveSteps = [], onSend }) 
     e.preventDefault();
     const t = text.trim();
     if (!t || sending) return;
-    onSend(t);
+    (shop ? onShop : onSend)(t);
     setText("");
     if (taRef.current) taRef.current.style.height = "auto";
   };
@@ -64,10 +65,18 @@ export default function ChatRail({ messages, sending, liveSteps = [], onSend }) 
       </div>
 
       <div className="composer">
+        {catalogue?.ready && (
+          <div className="aim" role="radiogroup" aria-label="Who answers">
+            <button role="radio" aria-checked={!shop} data-on={!shop} onClick={() => setShop(false)}>Ask</button>
+            <button role="radio" aria-checked={shop} data-on={shop} onClick={() => setShop(true)}>Shop</button>
+            <span>{shop ? `${catalogue.items.toLocaleString("en")} pieces · ${catalogue.shops} shops` : "the whole atelier"}</span>
+          </div>
+        )}
         <form onSubmit={submit}>
           <textarea
             ref={taRef} rows={1} value={text} onChange={grow} onKeyDown={onKey}
-            placeholder="Style me for a gallery opening…  ·  Is quiet luxury still trending?"
+            placeholder={shop ? "An outfit like Prada for 600…"
+              : "Style me for a gallery opening…"}
           />
           <button className="send" type="submit" disabled={sending || !text.trim()} aria-label="Send">
             <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M7 11l5-5 5 5M12 6v13" /></svg>

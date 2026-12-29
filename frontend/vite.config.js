@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react";
 
 // Dev server proxies the API routes → the FastAPI backend (same paths the
 // production single-origin build uses), so the frontend code is identical in both.
-const API = "^/(agent|analyze|compose|boards|health)";
+const API = "^/(agent|analyze|compose|shop|boards|health)";
 export default defineConfig({
   plugins: [react()],
   server: {

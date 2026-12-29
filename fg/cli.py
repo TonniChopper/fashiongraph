@@ -507,6 +507,37 @@ def _cmd_kg_eval(n, backend, judge) -> None:
               f"ties: {summary['judge_ties']}")
 
 
+def _cmd_shop(query, budget, backup) -> None:
+    """Real garments for a request, from FashionDealRadar's database."""
+    if backup:
+        from fg.shop.catalog import backup as copy_db
+        path, n = copy_db()
+        print(f"{n} products → {path}")
+        return
+    from fg.kg.store import KnowledgeGraph
+    from fg.shop.stylist import build_shopper
+
+    def embedder():
+        from fg.vision.embedder import FashionEmbedder
+        return FashionEmbedder()
+
+    shop = build_shopper(kg=KnowledgeGraph(), embedder=embedder)
+    if not shop.ready:
+        print("No product catalogue (set FG_RADAR_DB to FashionDealRadar's deal_radar.db).")
+        return
+    card = shop.ask(query or "", max_price=budget)
+    print(f"\n{card['title']}" + (f"  · after {card['reference']['title']}" if card.get("reference") else ""))
+    rows = [(s["label"], s["options"][0]) for s in card.get("slots", [])] or [("", i) for i in card.get("items", [])]
+    for label, i in rows:
+        was = f" (was {i['old']} €)" if i["old"] else ""
+        print(f"  {label:10s} {i['brand']} — {i['title'][:60]}\n  {'':10s} {i['price']} €{was} · {i['shop']} · {i['url']}")
+    if card.get("total"):
+        print(f"  Total {card['total']} €")
+    if card.get("note"):
+        print(f"  {card['note']}")
+    print(f"  Prices seen {card['as_of']}.")
+
+
 def _cmd_route(query, backend) -> None:
     """Demonstrates the router: classify + dispatch across capabilities."""
     router = _build_router(backend)
@@ -628,6 +659,11 @@ def main() -> None:
                        help="Don't grow the KG/RAG from what it reads")
     ask_p.add_argument("--backend", default=None, help="LLM backend: ollama|openai")
 
+    shop_p = sub.add_parser("shop", help='Real garments in stock, e.g. "outfit like Prada for 600"')
+    shop_p.add_argument("query", nargs="?", help="What to buy, in words (English or Russian)")
+    shop_p.add_argument("--budget", type=float, default=None, help="Limit in EUR")
+    shop_p.add_argument("--backup", action="store_true", help="Copy FashionDealRadar's database to data/shop")
+
     args = parser.parse_args()
 
     if args.command == "bootstrap":
@@ -668,6 +704,8 @@ def main() -> None:
             _cmd_kg_predict(args.entity, args.k, args.add, args.backend)
         else:
             parser.parse_args(["kg", "--help"])
+    elif args.command == "shop":
+        _cmd_shop(args.query, args.budget, args.backup)
     elif args.command == "route":
         _cmd_route(args.query, args.backend)
     elif args.command == "search":

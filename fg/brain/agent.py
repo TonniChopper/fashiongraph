@@ -21,7 +21,7 @@ from fg.llm.base import LLM, Message
 
 logger: logging.Logger = logging.getLogger(__name__)
 
-_KNOWN_TOOLS = {"search", "kg", "style", "brand", "trend", "goes_with", "forecast"}
+_KNOWN_TOOLS = {"search", "kg", "style", "brand", "trend", "goes_with", "forecast", "shop"}
 _ACTION_RE = re.compile(r"Action:\s*(\w+)\s*\[(.+?)\]", re.IGNORECASE | re.DOTALL)
 _FINAL_RE = re.compile(r"Final(?:\s*Answer)?:\s*(.+)", re.IGNORECASE | re.DOTALL)
 
@@ -40,10 +40,16 @@ Action: brand[<brief>]      # define a brand's DNA (aesthetic, values, materials
 Action: trend[<topic>]      # analyse a trend, or rate how plausible/emerging one is
 Action: goes_with[<pieces the user has>]  # what completes a look / rate an outfit (learned from real outfits)
 Action: forecast[<product attributes>]    # predict/rate a new product's sales trajectory (B2B, from real sales data)
+Action: shop[<what to buy, in English>]   # REAL garments in stock with price and link: one piece ("black wool coat women \
+under 300"), a whole outfit ("minimal gallery-opening outfit men under 600"), or a house's look for less ("outfit like \
+Prada for 500"). Always state budget and gender if the user gave them.
 
 Or finish with:
 
 Final: <your complete answer for the user>
+
+Use shop whenever the user wants to buy, find, price or shop something. The card already lists the items: in the \
+Final answer name two or three of them with their price and say why they fit; never invent products, prices or shops.
 
 Work one step at a time (Thought → Action → Observation → …). Chain tools when \
 useful (e.g. search for current signals, then trend to analyse them). Cite web \
@@ -83,6 +89,7 @@ class ReActAgent:
         context_builder: Any | None = None,
         compat: Any | None = None,
         forecaster: Any | None = None,
+        shopper: Any | None = None,
         max_steps: int = 4,
         k: int = 4,
         on_step: Callable[[str], None] | None = None,
@@ -96,6 +103,8 @@ class ReActAgent:
             indexer: Optional RAG indexer (enables passage ingestion).
             context_builder: Optional ``ContextBuilder`` — grounds the style/brand/
                 trend capability tools in KG + RAG.
+            shopper: Optional ``fg.shop`` ``Shopper`` — enables the ``shop`` tool and
+                adds what the shops say about a house to its lineage card.
             max_steps: Max tool iterations before forcing a final answer.
             k: Web-search results per ``search`` call.
             on_step: Optional callback for live step logging.
@@ -106,6 +115,7 @@ class ReActAgent:
         self.context_builder = context_builder
         self.compat = compat
         self.forecaster = forecaster
+        self.shopper = shopper
         self.max_steps = max_steps
         self.k = k
         self.on_step = on_step
@@ -178,6 +188,8 @@ class ReActAgent:
             return self._tool_goes_with(arg)
         if tool == "forecast":
             return self._tool_forecast(arg)
+        if tool == "shop":
+            return self._tool_shop(arg)
         if tool in self._CARD_BUILDERS:
             return self._capability(tool, arg)
         return f"Unknown tool {tool!r}."
@@ -221,6 +233,17 @@ class ReActAgent:
             if self.on_card:
                 self.on_card(card)
         return result.text
+
+    def _tool_shop(self, arg: str) -> str:
+        """Real products from the live catalogue; emits a shop or outfit card."""
+        if self.shopper is None or not self.shopper.ready:
+            return "The product catalogue is not available; do not name products or prices."
+        card = self.shopper.ask(arg)
+        if card.get("items") or card.get("slots"):
+            self._cards.append(card)
+            if self.on_card:
+                self.on_card(card)
+        return card["text"]
 
     def _capability(self, tool: str, arg: str) -> str:
         """Runs a capability tool → a typed card (style/brand/trend), grounded in
@@ -279,9 +302,16 @@ class ReActAgent:
         from fg.brain import cards
 
         card = cards.build_lineage_card(self.kg, entity)
+        market = self.shopper.market(entity) if self.shopper is not None and self.shopper.ready else None
+        if card is not None and market:
+            card["market"] = market
         if card is not None:
             self._cards.append(card)          # deterministic lineage card for the canvas
             if self.on_card:
                 self.on_card(card)
         facts = self.kg.facts_as_text(entity, limit=20)
-        return "\n".join(f"- {f}" for f in facts) if facts else f"No KG facts for {entity!r}."
+        out = "\n".join(f"- {f}" for f in facts) if facts else f"No KG facts for {entity!r}."
+        if market:
+            out += (f"\n- in the shops now: {market['items']} items, median {market['median']} €, "
+                    f"mostly {', '.join(market['kinds'][:3])} (prices seen {market['as_of']})")
+        return out

@@ -80,6 +80,24 @@ export async function agentStream(body, h) {
   }
 }
 
+// Shop — real garments from FashionDealRadar's live database. Every call returns a card.
+export const shopStatus = () => fetch(`${BASE}/shop/status`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+export const shopAsk = (text) => post("/shop/ask", { text });
+export const shopPieces = (body) => post("/shop/pieces", body);
+export const shopAround = (body) => post("/shop/around", body);
+export const shopAgain = (body) => post("/shop/again", body);
+export const shopSimilar = (itemId, cheaper = false) => post("/shop/similar", { item_id: itemId, cheaper });
+export const shopVote = (itemId, value) => post("/shop/vote", { item_id: itemId, value });
+export async function shopLook(dataUrl, budget) {
+  const form = new FormData();
+  form.append("file", dataUrlToBlob(dataUrl), "look.jpg");
+  if (budget) form.append("budget", String(budget));
+  const res = await fetch(`${BASE}/shop/look`, { method: "POST", body: form });
+  if (!res.ok) throw new Error(`/shop/look → ${res.status}`);
+  return res.json();
+}
+export const assetUrl = (path) => `${BASE}${path}`;
+
 // Boards — server-side save/load.
 export const listBoards = () => fetch(`${BASE}/boards`).then((r) => (r.ok ? r.json() : []));
 export const getBoard = (id) => fetch(`${BASE}/boards/${id}`).then((r) => r.json());

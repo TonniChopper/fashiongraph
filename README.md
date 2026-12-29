@@ -170,6 +170,19 @@ Earlier numbers on this page (0.684 / 0.732 / 0.88 / 0.763) came from a leaky fi
 
 ---
 
+## The shop — from a runway look to garments you can buy
+
+FashionGraph reads the live database of [FashionDealRadar](docs/SHOP.md) (63,579 garments from 34 shops) and dresses you from it:
+
+- **Shop a photo or a house** — "an outfit like Prada for 600" takes a real Prada look, reads it slot by slot and finds the closest pieces from other labels within the budget.
+- **Build around one piece** — finds a runway look that wears something like it and completes the outfit after it.
+- **Search in English or Russian** — brand, garment, colour, gender, budget and discount are understood; the rest goes to the vision–language encoder.
+- **Live, never ingested** — prices expire, so products stay out of the graph; a house's lineage card shows its current price range instead.
+
+Per-slot reading finds the right colour in 55% of the first ten products, against 39% for plain nearest-neighbour search. Method, numbers and what did not work: [docs/SHOP.md](docs/SHOP.md).
+
+---
+
 ## The interface — *Atelier*, an infinite creative canvas
 
 FashionGraph is not a chat box. The front end (React + Vite) is a bespoke **infinite canvas** the model works *on*, with an ink-black conversational rail alongside — an editorial-couture aesthetic (Bodoni Moda display, a bone-paper grain, a single scarlet accent).
@@ -193,7 +206,7 @@ Grounded in a multi-perspective UX study (the interaction verdict: *selection is
 **Core** — Python 3.10+, PyTorch, Hugging Face, OpenCLIP, SQLite, ChromaDB, NetworkX
 **Vision** — Marqo-FashionSigLIP, Qwen2.5-VL, learned aesthetic/movement heads
 **LLM** — Ollama / MLX (local) or API; MLX-LM LoRA for fine-tuning
-**Serving** — FastAPI (`/agent`, `/analyze`, `/compose`)
+**Serving** — FastAPI (`/agent`, `/analyze`, `/compose`, `/shop/*`)
 **Front end** — React + Vite, a bespoke infinite canvas (no framework lock-in), editorial type (Bodoni Moda · Archivo)
 **Compute** — Apple Silicon (MLX) for local training/inference, free Colab GPUs for heavier jobs
 
@@ -242,6 +255,7 @@ docker compose up --build   #  → http://localhost:8000
 - [x] FastAPI serving layer — one `/agent` router + `/analyze` + `/compose` (multi-image)
 - [x] Infinite-canvas front end (React) — typed cards, sketch/text/upload, connect-to-group, refine-in-place, persistence
 - [x] Taste study and paper (*The Frozen Eye*), with a Telegram vote bot for pairwise judgments
+- [x] Shop layer over FashionDealRadar: search, outfits within a budget, a house's spirit from other labels
 - [ ] Larger rater study: personal taste from a short consultation, and suggesting styling techniques for a given outfit
 - [ ] Generative head — diffusion/GAN garment and look synthesis
 - [ ] Full-cycle orchestration + deployment

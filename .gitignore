@@ -23,6 +23,7 @@ data/processed/
 data/embeddings/
 data/checkpoints/
 data/chroma/
+data/shop/
 chroma_db/
 *.pt
 *.bin

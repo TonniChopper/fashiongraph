@@ -310,6 +310,12 @@ class ReActAgent:
             if self.on_card:
                 self.on_card(card)
         facts = self.kg.facts_as_text(entity, limit=20)
+        if hasattr(self.kg, "conn"):
+            from fg.kg.house import house_page, page_text, split_facts
+            page = house_page(self.kg, entity)
+            shown, _ = split_facts(self.kg.outgoing(entity))
+            facts = ([page_text(page)] if page else []) + [
+                f"{entity} {f['relation'].replace('_', ' ')} {f['object']}" for f in shown[:20]] or facts
         out = "\n".join(f"- {f}" for f in facts) if facts else f"No KG facts for {entity!r}."
         if market:
             out += (f"\n- in the shops now: {market['items']} items, median {market['median']} €, "

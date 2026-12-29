@@ -16,7 +16,7 @@ deal_radar.db ──(read-only, re-read when it changes)──► fg/shop/catalo
 ## Use
 
 ```bash
-./scripts/run.sh                                   # the canvas; switch the composer from Ask to Shop
+./scripts/run.sh                                   # the wall: say what you want to wear, or pin looks to a moodboard
 fgraph shop "outfit like Prada for 600 women"      # the same in a terminal; Russian works too
 fgraph shop --backup                               # copy the radar's database to data/shop
 python -m fg.shop.heads train                      # refit after the catalogue has changed a lot (needs the raw data)
@@ -38,6 +38,10 @@ After a long pause, run `fgraph shop --backup` first. A copy never replaces one 
 3. **Fit the budget.** Dynamic programming picks one product per slot with the best total match under the
    limit. If it cannot fit, hat, bag and outerwear are left out in that order, and the card says so.
 4. **Offer swaps.** Each slot has up to eight options, and any single swap stays within the budget.
+
+Several pictures at once (a moodboard) are searched halfway between all of them, slot by slot. Garments on the
+board are worn as they are, notes lean the result towards their words. Every outfit keeps its *recipe* (looks,
+items, words, budget, colours, what to leave out), so any change is one more `POST /shop/outfit`.
 
 ## What was measured
 
@@ -72,7 +76,7 @@ The map costs some of a house's handwriting: its own products are found 8.6× mo
 
 They would add about 318,000 triples to a graph of 28,391, most of them prices and stock that expire within
 days, and 24% of the brands have a single item. So the graph keeps what lasts and the shop is asked live: a house's
-lineage card shows how many pieces are in the shops, the price range and the share on sale.
+page shows how many pieces are in the shops, the price range and the share on sale.
 
 The catalogue does show which labels the graph is missing. These have 60 or more items in stock and no entry:
 Dsquared2, Drôle de Monsieur, MISBHV, P.A.R.O.S.H., Autry, Gallery Dept., Rag & Bone, Saucony, Frame, Zimmermann,

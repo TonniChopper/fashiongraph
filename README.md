@@ -185,19 +185,16 @@ Per-slot reading finds the right colour in 55% of the first ten products, agains
 
 ## The interface — *Atelier*, an infinite creative canvas
 
-FashionGraph is not a chat box. The front end (React + Vite) is a bespoke **infinite canvas** the model works *on*, with an ink-black conversational rail alongside — an editorial-couture aesthetic (Bodoni Moda display, a bone-paper grain, a single scarlet accent).
+FashionGraph is not a chat box. The front end (React + Vite) is an infinite pin wall where **a connection does something**: whatever a red thread runs from feeds what it runs to.
 
-![The Atelier canvas](docs/atelier.png)
+- **Moodboards** — pull in runway looks, garments, your own photos and notes. A thread from the moodboard to an outfit means *dress me from this*, and the outfit is fitted again whenever the board changes.
+- **The runway library** — 87,547 dated looks, searchable by house, decade or mood ("Prada 1990s", "black velvet"), pulled straight onto the wall.
+- **Outfits** — real garments with a live budget slider, a swap for every piece, and limits you can read and remove ("all black", "no hat").
+- **One line for everything** — "an outfit like Prada for 600", "cheaper", "who founded Prada?" and open questions are told apart by rules, in English and Russian. Only open questions wait for the language model.
+- **House pages** — founders, designers over time, and each decade with its looks and measured style words. Only checked facts: what a model read out of articles is left out.
+- **Stylist cards, sketches, look reviews** land on the wall too. Boards can be saved, and every step undone.
 
-Grounded in a multi-perspective UX study (the interaction verdict: *selection is the input, chat is the escape hatch, never a blank canvas*), the canvas is built and working:
-
-- 🎬 **Never-blank start** — mode-tuned provocation cards (Stylist / Designer / Buyer) seed the board; click one to begin.
-- 🧩 **Typed cards as objects** — every answer lands as a structured, selectable tearsheet: **styling** with real colour swatches, **trend** with a scored gauge + evidence, **lineage** drawn from the KG's own relations, **brand DNA**, **look review**.
-- ✂️ **Create on the canvas** — a toolbar to drop **text notes**, **sketch a silhouette** freehand (the model analyses your drawing), and **upload / drop** photos (which render *and* auto-review).
-- 🔗 **Connect & group** — wire objects together with scarlet connection lines; select a group of garments + a note and **compose them into one outfit in a single vision call**.
-- 🔁 **Refine in place** — select a card, say *"make it less formal,"* and it regenerates as the same card type (the correction loop).
-- 💾 **Persistent** — the whole board (cards, images, sketches, links, chat) survives reloads; drag anything anywhere; auto-focus brings new answers into view.
-- 🎨 **Generative head (planned)** — a diffusion/GAN module (SDXL + ControlNet + IP-Adapter direction) to *generate* new garments and looks from a brief or a board.
+Why it looks and works this way: [docs/DESIGN.md](docs/DESIGN.md).
 
 ---
 

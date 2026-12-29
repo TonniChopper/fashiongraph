@@ -131,9 +131,11 @@ def build_lineage_card(kg: Any, entity: str) -> dict | None:
         return None
     if not outgoing:
         return None
+    from fg.kg.house import split_facts
+    shown, hearsay = split_facts(outgoing)
     conns = [
         {"relation": f["relation"].replace("_", " "), "target": f["object"]}
-        for f in outgoing
+        for f in shown
     ]
     # Group by relation for a tidy card.
     by_rel: dict[str, list[str]] = {}
@@ -145,6 +147,7 @@ def build_lineage_card(kg: Any, entity: str) -> dict | None:
         "entity": entity,
         "connections": conns[:16],
         "by_relation": {r: t[:6] for r, t in by_rel.items()},
+        "unchecked": len(hearsay),
         "text": f"{entity} — {summary}",
     }
 

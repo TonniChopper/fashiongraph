@@ -249,7 +249,7 @@ def test_budget_is_respected_and_optional_slots_go_first(shop):
 
 def test_spirit_leaves_the_house_itself_out(shop):
     card = shop.ask("an outfit like Prada")
-    assert card["reference"]["title"].startswith("Prada") and card["again"]["variant"] == 1
+    assert card["reference"]["title"].startswith("Prada") and card["recipe"]["variant"] == 0
     assert all(o["brand"] != "Prada" for s in card["slots"] for o in s["options"])
     assert "shop request" in card["text"]
 
@@ -301,7 +301,7 @@ def test_market_and_price_history(tmp_path, rows):
     assert m["items"] == 14 and m["median"] == 400 and s.market("Nobody") is None
     assert s.catalog.history([1])[1] == [("2026-11-10", 90.0), ("2026-11-28", 50.0)]
     assert _deal([("2026-11-10", 90.0), ("2026-11-28", 50.0)], 50, 0) == "down from 90 €, seen 2026-11-10"
-    assert _deal([("2026-11-28", 50.0)], 50, 0.4) == "was-price as the shop states it"
+    assert _deal([("2026-11-28", 50.0)], 50, 0.4) == "the old price is the shop's own figure"
 
 
 def test_frontier_keeps_cheaper_candidates():
@@ -360,9 +360,9 @@ def test_api(shop, monkeypatch):
     assert c.get("/shop/status").json()["items"] == 42
     card = c.post("/shop/ask", json={"text": "like Prada", "max_price": 300}).json()
     assert card["type"] == "outfit" and card["total"] <= 300
-    assert c.post("/shop/again", json=card["again"]).json()["again"]["variant"] == 2
+    assert c.post("/shop/outfit", json=card["recipe"] | {"variant": 1}).json()["reference"] != card["reference"]
     item = card["slots"][0]["options"][0]["id"]
-    assert c.post("/shop/around", json={"item_id": item}).json()["slots"]
+    assert c.post("/shop/outfit", json={"item_id": item}).json()["slots"]
     assert c.post("/shop/vote", json={"item_id": item, "value": 1}).json()["ok"]
     assert c.post("/shop/similar", json={"item_id": 12345}).status_code == 404
     monkeypatch.setitem(api._state, "shopper", None)
@@ -396,3 +396,81 @@ def test_shared_words_never_contradict_the_product_colour():
     k.shape, k.look_mu, k.look_sd = np.zeros(2, bool), 0, 1
     k.stats = {"top": (0, 1)}
     assert k.shared(np.array([9.0, 9.0]), 0, "photo") == ["leather"]
+
+
+# ---- recipes: changing the outfit on screen ----------------------------------
+
+def test_recipe_keeps_pins_and_applies_changes(shop):
+    card = shop.make({"look": 2, "budget": 900})
+    assert card["recipe"]["look"] == 2 and card["reference"]["house_key"] == "prada"
+    other = card["slots"][1]["options"][1]
+    again = shop.make({"look": 2, "budget": 500, "pins": [other["id"]]})
+    slot = next(s for s in again["slots"] if s["slot"] == other["slot"])
+    assert slot["options"][0]["id"] == other["id"] and not slot["kept"] and again["total"] <= 500
+    assert "shoes" not in _first(shop.make({"look": 2, "without": ["shoes"]}))
+    reds = _first(shop.make({"look": 2, "colours": {"all": "red"}}))
+    assert {i["colour"] for i in reds.values()} == {"red"}
+    assert "no green top" in shop.make({"look": 2, "colours": {"top": "green"}})["note"].lower()
+    with pytest.raises(KeyError):
+        shop.make({"look": 999})
+
+
+def test_wall_has_one_look_per_house(shop):
+    assert [w["house"] for w in shop.wall()] == ["Prada"]
+
+
+@pytest.mark.parametrize("text, current, to", [
+    ("Prada", False, "house"), ("who founded Prada?", False, "house"), ("кто основал Prada", True, "house"),
+    ("an outfit like Prada for 600", True, "shop"), ("Prada bags", False, "shop"), ("black boots", True, "shop"),
+    ("is quiet luxury still trending?", False, "ask"), ("how are Prada and Dior connected?", False, "ask"),
+    ("hello", False, "ask"), ("cheaper", False, "ask"), ("cheaper", True, "refine")])
+def test_route(text, current, to):
+    from fg.shop.route import route
+    q = parse(text, ["prada", "dior"], ["prada", "dior"])
+    assert route(text, q, current=current, houses={"prada", "dior"})["to"] == to
+
+
+@pytest.mark.parametrize("text, change", [
+    ("дешевле", {"factor": 0.75}), ("under 400", {"budget": 400}), ("for men", {"gender": "men"}),
+    ("all black", {"colours": {"all": "black"}}), ("make the shoes red", {"colours": {"shoes": "red"}}),
+    ("без сумки", {"without": ["bag"]}), ("swap the shoes", {"swap": "shoes"}), ("another look", {"another": True}),
+    ("no leather", {"avoid": "leather"}), ("warmer", {"mood": "warmer"})])
+def test_refinements(text, change):
+    from fg.shop.route import refinement
+    assert refinement(text, parse(text)) == change
+
+
+def test_house_page_shows_only_checked_facts():
+    from fg.brain.cards import build_lineage_card
+    from fg.kg.house import house_keys, house_page, page_text
+    from fg.kg.schema import Triple
+    from fg.kg.store import KnowledgeGraph
+    kg = KnowledgeGraph(":memory:")
+    kg.add_triples([Triple("Prada", "founded_by", "Mario Prada", "brand", "person", "wikidata"),
+                    Triple("Prada", "based_in", "Milan", "brand", "city", "wikidata"),
+                    Triple("Prada", "founded_by", "Pierpaolo Piccioli", "brand", "designer", "web:https://x"),
+                    Triple("Prada", "part_of", "LVMH group", "brand", "brand", "some article"),
+                    Triple("Prada", "known_for", "nylon", "brand", "material", "some article")])
+    page = house_page(kg, "prada")
+    assert page["founders"] == ["Mario Prada"] and page["group"] == "" and page["unchecked"] == 3
+    assert "LVMH" not in page_text(page) and house_keys(kg) == {"prada"} and house_page(kg, "Nobody") is None
+    card = build_lineage_card(kg, "Prada")
+    assert "part of" not in card["by_relation"] and card["by_relation"]["founded by"] == ["Mario Prada"]
+    assert card["by_relation"]["known for"] == ["nylon"] and card["unchecked"] == 2
+
+
+def test_blend_wears_pinned_garments_and_mixes_looks(shop):
+    boots = next(i for i in shop.catalog.items if i.kind == "shoes" and i.colour == "red")
+    card = shop.make({"looks": [0, 2], "items": [boots.id], "budget": 700})
+    got = _first(card)
+    assert got["shoes"]["id"] == boots.id and {"top", "bottom"} <= set(got) and card["total"] <= 700
+    assert shop.make({"looks": [0]})["title"] == "In the spirit of Prada"
+    alone = shop.make({"items": [boots.id]})                    # no picture: a look that wears it is found
+    assert alone["reference"]["look"] == 1 and _first(alone)["shoes"]["id"] == boots.id
+    assert shop.make({"items": [12345]})["type"] == "shop"
+
+
+def test_library_finds_looks_by_house_and_time(shop):
+    assert len(shop.library()) == 1 and len(shop.library("Prada")) == 3
+    assert [x["look"] for x in shop.library("Prada 2021")] == [1]
+    assert len(shop.library("prada 2020s")) == 3 and shop.library("Prada 1990s") == []

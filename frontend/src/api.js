@@ -54,9 +54,9 @@ export async function compose(dataUrls = [], note = "") {
 }
 
 // Streamed agent run (SSE over POST): live step/card events, then final.
-export async function agentStream(body, h) {
+export async function agentStream(body, h, signal) {
   const res = await fetch(`${BASE}/agent/stream`, {
-    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body), signal,
   });
   if (!res.ok || !res.body) throw new Error(`/agent/stream → ${res.status}`);
   const reader = res.body.getReader();
@@ -83,15 +83,19 @@ export async function agentStream(body, h) {
 // Shop — real garments from FashionDealRadar's live database. Every call returns a card.
 export const shopStatus = () => fetch(`${BASE}/shop/status`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
 export const shopAsk = (text) => post("/shop/ask", { text });
-export const shopPieces = (body) => post("/shop/pieces", body);
-export const shopAround = (body) => post("/shop/around", body);
-export const shopAgain = (body) => post("/shop/again", body);
+export const shopOutfit = (recipe) => post("/shop/outfit", recipe);
 export const shopSimilar = (itemId, cheaper = false) => post("/shop/similar", { item_id: itemId, cheaper });
 export const shopVote = (itemId, value) => post("/shop/vote", { item_id: itemId, value });
-export async function shopLook(dataUrl, budget) {
+export const looks = (q = "", gender = "") => fetch(`${BASE}/shop/looks?${new URLSearchParams({ q, gender })}`)
+  .then((r) => { if (!r.ok) throw new Error(`/shop/looks → ${r.status}`); return r.json(); });
+export const route = (text, current) => post("/route", { text, current });
+export const house = (name) => fetch(`${BASE}/house/${encodeURIComponent(name)}`)
+  .then((r) => { if (!r.ok) throw new Error(`/house → ${r.status}`); return r.json(); });
+// The same as shopOutfit, for a moodboard that holds the person's own photos (data URLs).
+export async function shopPhotos(dataUrls, recipe) {
   const form = new FormData();
-  form.append("file", dataUrlToBlob(dataUrl), "look.jpg");
-  if (budget) form.append("budget", String(budget));
+  dataUrls.forEach((u, i) => form.append("files", dataUrlToBlob(u), `photo${i}.jpg`));
+  form.append("recipe", JSON.stringify(recipe));
   const res = await fetch(`${BASE}/shop/look`, { method: "POST", body: form });
   if (!res.ok) throw new Error(`/shop/look → ${res.status}`);
   return res.json();

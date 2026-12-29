@@ -182,11 +182,11 @@ class KnowledgeGraph:
             entity: Entity surface form (matched on canonical key).
 
         Returns:
-            Fact dicts with relation/object.
+            Fact dicts with relation/object/source.
         """
         key = canonical_entity(entity)
         cur = self.conn.execute(
-            "SELECT relation, object, object_type FROM triples WHERE subject_key = ?",
+            "SELECT relation, object, object_type, source FROM triples WHERE subject_key = ?",
             (key,),
         )
         return [dict(r) for r in cur.fetchall()]

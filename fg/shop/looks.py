@@ -114,6 +114,16 @@ class LookArchive:
             recent &= self.gender == gender
         return self.centred @ unit(self.centred[recent].mean(0)), since
 
+    def by_decade(self, house: str, n: int = 4) -> dict[str, list[int]]:
+        """Typical looks of a house for every decade it shows in: ``{"1990s": [look, …]}``."""
+        out = {}
+        own = (self.key == house) & self.single
+        for start in sorted({int(y) // 10 * 10 for y in self.year[own]}):
+            then = own & (self.year // 10 * 10 == start)
+            score = np.where(then, self.centred @ unit(self.centred[then].mean(0)), -9.0)
+            out[f"{start}s"] = [i for i in self.pick(score, house=house, since=start, n=n) if then[i]]
+        return out
+
     # ---- thumbnails ---------------------------------------------------
     @staticmethod
     def image(i: int) -> bytes | None:

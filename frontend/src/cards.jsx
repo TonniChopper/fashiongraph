@@ -1,25 +1,22 @@
 // Typed-card renderers — each backend card type becomes an editorial tearsheet.
 import React from "react";
 import { mdToHtml } from "./format.js";
-import { MarketBlock, OutfitCard, ShopCard } from "./shop.jsx";
 
 const Prose = ({ text }) => <div className="prose" dangerouslySetInnerHTML={{ __html: mdToHtml(text || "") }} />;
 
 const KIND = {
-  style: "Styling",
+  style: "Styling advice",
   brand_dna: "Brand DNA",
-  trend: "Trend Report",
-  lineage: "Lineage",
-  look: "Look Review",
-  answer: "Note",
+  trend: "Trend",
+  lineage: "From the knowledge graph",
+  look: "Look review",
+  answer: "Answer",
   source: "Source",
-  compatibility: "Goes With",
-  forecast: "Sales Forecast",
-  shop: "In the shops",
-  outfit: "Shop the look",
+  compatibility: "Goes with",
+  forecast: "Sales forecast",
 };
 
-export function Head({ kind, right }) {
+function Head({ kind, right }) {
   return (
     <div className="head">
       <span className="kicker">
@@ -118,7 +115,7 @@ function TrendCard({ card }) {
   );
 }
 
-function LineageCard({ card, on }) {
+function LineageCard({ card }) {
   const groups = card.by_relation || {};
   return (
     <div className="card">
@@ -127,7 +124,6 @@ function LineageCard({ card, on }) {
         <div className="chips" style={{ marginBottom: 12 }}>
           <span className="chip node-self">{card.entity}</span>
         </div>
-        <MarketBlock market={card.market} entity={card.entity} on={on} />
         {Object.entries(groups).map(([rel, targets]) => (
           <div className="lineage-group" key={rel}>
             <span className="label lineage-rel">{rel}</span>
@@ -136,6 +132,7 @@ function LineageCard({ card, on }) {
             </div>
           </div>
         ))}
+        {card.unchecked > 0 && <p className="fine">{card.unchecked} statements read in articles are left out: nobody checked them.</p>}
         {!Object.keys(groups).length && card.text && <p>{card.text}</p>}
       </div>
     </div>
@@ -298,35 +295,15 @@ function ForecastCard({ card }) {
 }
 
 export const CARD_WIDTH = {
-  style: 340, brand_dna: 360, trend: 360, lineage: 320,
-  look: 340, answer: 320, source: 260, compatibility: 340, forecast: 340,
-  shop: 640, outfit: 744,
+  style: 420, brand_dna: 420, trend: 420, lineage: 380, look: 420, answer: 420, source: 280, compatibility: 380, forecast: 380,
 };
 
-const CARD_HEIGHT = {
-  style: 340, brand_dna: 320, trend: 280, lineage: 240, look: 260, answer: 150, source: 96,
-  image: 300, text: 150, sketch: 400, starter: 150, compatibility: 260, forecast: 240,
-};
-/** Expected height of a card, used to lay cards out before they are measured. */
-export function cardHeight(type, card) {
-  if (type === "shop") return 150 + 262 * Math.max(1, Math.ceil((card?.items?.length || 0) / 4));
-  if (type === "outfit") return 210 + 296 * Math.max(1, Math.ceil((card?.slots?.length || 0) / (card?.reference ? 3 : 4)));
-  if (type === "lineage" && card?.market) return 370;
-  return CARD_HEIGHT[type] || 180;
-}
-
-/** Height of a canvas node: measured once it is on screen, expected before that. */
-export const nodeHeight = (n) =>
-  document.getElementById(`node-${n.id}`)?.offsetHeight || n.h || cardHeight(n.type || n.kind, n.card);
-
-/** ``on(action, data)`` runs a shopping action, ``patch(fields)`` changes the card in place. */
-export function CardView({ card, on, patch }) {
+/** ``on(action, data)`` asks the canvas for something (only "pieces" for now). */
+export function CardView({ card, on }) {
   switch (card.type) {
     case "style": return <StyleCard card={card} on={on} />;
     case "trend": return <TrendCard card={card} />;
-    case "lineage": return <LineageCard card={card} on={on} />;
-    case "shop": return <ShopCard card={card} on={on} patch={patch} />;
-    case "outfit": return <OutfitCard card={card} on={on} patch={patch} />;
+    case "lineage": return <LineageCard card={card} />;
     case "brand_dna": return <BrandCard card={card} />;
     case "look": return <LookCard card={card} />;
     case "source": return <SourceCard card={card} />;

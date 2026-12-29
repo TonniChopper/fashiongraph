@@ -68,6 +68,8 @@ class Shopper:
         filters (``gender=…``, ``max_price=…``)."""
         self.catalog.refresh()
         q = self.parse(text, **over)
+        if q.outfit and self.archive is not None and q.brand in self.archive.houses:
+            q.house = q.brand                      # "a Prada outfit" and "an outfit like Prada" ask for the same
         if q.house and not q.kind:
             card = self.spirit(q.house, budget=q.max_price, gender=q.gender)
         elif q.outfit and self.archive is not None:
@@ -178,9 +180,11 @@ class Shopper:
     # ------------------------------------------------------------------
     # Whole looks
     # ------------------------------------------------------------------
-    def shop_look(self, look: np.ndarray, *, domain: str = "photo", budget: float | None = None,
+    def shop_look(self, look: np.ndarray, *, domain: str = "photo", more: Sequence[tuple[np.ndarray, str]] = (), budget: float | None = None,
                   gender: str | None = None, slots: Sequence[str] | None = None,
                   crops: dict[str, np.ndarray] | None = None, keep: int | None = None,
+                  pins: Sequence[int] = (), without: Sequence[str] = (), colours: dict[str, str] | None = None,
+                  mood: str = "", avoid: str = "",
                   avoid_brand: str | None = None, title: str = "Shop the look",
                   reference: dict | None = None) -> dict:
         """Dresses someone in the products closest to a look.
@@ -188,46 +192,67 @@ class Shopper:
         Args:
             look: Embedding of the whole photo.
             domain: ``"photo"`` for people's photos, ``"runway"`` for archive looks.
+            more: Further ``(look, domain)`` pairs; each slot is then searched halfway between all of them.
             budget: Total in EUR; ``None`` = no limit.
             gender: ``men`` / ``women``; read from the look if not given.
             slots: What to buy; read from the look if not given.
             crops: Optional embeddings of the segmented garments, by slot.
-            keep: Row of a product that is already chosen (fills its slot).
+            keep: Row of the product the outfit is built around (fills its slot).
+            pins: Rows the person chose along the way; they stay when the rest is fitted again.
+            without: Slots to leave out.
+            colours: Wanted colour by slot; ``"all"`` is for every slot.
+            mood: Words to lean towards ("warmer", "minimalist"); ``avoid`` leans away from its words.
             avoid_brand: Canonical brand key to leave out.
         """
         c, h = self.catalog, self.catalog.heads
         if h is None:
             return self._grid(title, [], note="Train the shop heads first: python -m fg.shop.heads train")
+        looks = [(look, domain), *more]
         gender = gender or h.look_gender(look)[0]
         if slots is None:
-            slots = self._slots_in(look, domain)
-        fixed = {c.items[keep].slot: keep} if keep is not None else {}
-        if keep is not None:
-            slots = [s for s in slots if s not in fixed and not (
-                c.items[keep].slot == "dress" and s in ("top", "bottom"))
-                and not (c.items[keep].slot in ("top", "bottom") and s == "dress")]
-            if c.items[keep].slot in ("top", "bottom"):
-                other = "bottom" if c.items[keep].slot == "top" else "top"
-                slots = list(dict.fromkeys([*slots, other]))
+            seen = [self._slots_in(v, d) for v, d in looks]
+            slots = [s for s in SLOTS if sum(s in x for x in seen) * 2 >= len(seen)]
+            if "dress" in slots and "bottom" in slots:         # a tie between a dress and separates
+                slots = [s for s in slots if s not in ("top", "bottom")]
+        fixed = {c.items[i].slot: i for i in (*pins, *((keep,) if keep is not None else ())) if c.items[i].slot}
+        if "dress" in fixed:
+            slots = [s for s in slots if s not in ("top", "bottom")]
+        elif fixed.keys() & {"top", "bottom"}:
+            slots = [*(s for s in slots if s != "dress"), "top", "bottom"]
+        slots = [s for s in dict.fromkeys(slots) if s not in without]
+        fixed = {s: i for s, i in fixed.items() if s not in without}
         money = budget - sum(float(c.price[i]) for i in fixed.values()) if budget else None
 
         allowed = self._allowed(gender)
         if avoid_brand:
             allowed &= ~np.char.startswith(c.brand_key, avoid_brand)
+        lean = [(sign * 0.8, v) for sign, words in ((1, mood), (-1, avoid)) if words
+                and (v := self._words_vector(words)) is not None]
+        missing = []
         pools: dict[str, tuple[np.ndarray, np.ndarray]] = {}
         for s in slots:
             idx = np.where(allowed & (c.slot == s))[0]
+            want = (colours or {}).get(s) or (colours or {}).get("all")
+            if want and len(idx):
+                hit = idx[c.colour[idx] == want]
+                if len(hit):
+                    idx = hit
+                else:
+                    missing.append(f"no {want} {SLOT_WORD[s].lower()} in stock")
             if not len(idx):
                 continue
-            q = h.translate(look, s, domain)
+            q = unit(sum(h.translate(v, s, d) for v, d in looks))
             if crops and s in crops:
                 q = unit(q + crop_weight() * h.centre(crops[s], domain))
             score = _z(h.in_slot(c.vectors[idx], s) @ q)
             if self.taste is not None:
                 score = score + self.taste.scores(c.vectors[idx])
+            for weight, v in lean:
+                score = score + weight * _z(c.vectors[idx] @ v)
             order = np.argsort(-score)
             pools[s] = (idx[order], score[order])
-        chosen, dropped = self._afford(pools, money) if money is None or money > 0 else ({}, list(pools))
+        open_slots = {s: p for s, p in pools.items() if s not in fixed}
+        chosen, dropped = self._afford(open_slots, money) if money is None or money > 0 else ({}, list(open_slots))
         chosen = {**fixed, **chosen}
 
         out = []
@@ -235,8 +260,8 @@ class Shopper:
         for s in sorted(chosen, key=SLOTS.index):
             i = chosen[s]
             room = None if budget is None else budget - spent + float(c.price[i])
-            opts = [i] if s in fixed else self._options(pools[s], i, room)
-            out.append(dict(slot=s, label=SLOT_WORD[s], kept=s in fixed, options=self._cards(opts, look, domain)))
+            opts = [i] if i == keep or s not in pools else self._options(pools[s], i, room)
+            out.append(dict(slot=s, label=SLOT_WORD[s], kept=i == keep, options=self._cards(opts, look, domain)))
         total = sum(o["options"][0]["price"] for o in out)
         was = sum(o["options"][0]["old"] or o["options"][0]["price"] for o in out)
         note = ""
@@ -244,29 +269,132 @@ class Shopper:
             note = "Nothing in stock fits this budget." if budget else "Nothing in stock fits this look."
         elif dropped:
             note = "Left out to stay within budget: " + ", ".join(SLOT_WORD[s].lower() for s in dropped) + "."
+        if missing:
+            note = f"{note} {'; '.join(missing).capitalize()}.".strip()
         line = "; ".join(f"{o['label']}: {o['options'][0]['brand']} {o['options'][0]['title']} "
                          f"({o['options'][0]['price']} €)" for o in out)
         return dict(type="outfit", title=title, reference=reference, slots=out, budget=budget, total=total, was=was,
                     gender=gender, note=note, as_of=c.as_of,
                     text=f"{title}. {line}. Total {total} €." if out else f"{title}. {note}")
 
-    def spirit(self, house: str, *, budget: float | None = None, gender: str | None = None,
-               variant: int = 0) -> dict:
+    def make(self, recipe: dict) -> dict:
+        """Fits an outfit from its recipe. Every outfit card carries the recipe it was made from, so a new
+        budget, a colour or "another look" is the same call with one value changed.
+
+        The start is one of ``look`` (a runway look), ``item_id`` (a garment to build around), ``pieces``
+        (a styling card), ``house`` or ``query``, or a moodboard's ``looks, items, words`` (:meth:`blend`); ``variant`` moves on to the next look. The rest is passed
+        to :meth:`shop_look`: ``budget, gender, pins, without, colours, mood, avoid``."""
+        r = {k: v for k, v in recipe.items() if v not in (None, "", [], {}, 0)}
+        fit = {k: r[k] for k in ("budget", "gender", "without", "colours", "mood", "avoid") if k in r}
+        fit["pins"] = [self.catalog.by_id[i] for i in r.get("pins", []) if i in self.catalog.by_id]
+        variant = int(r.get("variant", 0))
+        if "looks" in r or "items" in r or "words" in r:
+            card = self.blend(r.get("looks", []), r.get("items", []), words=r.get("words", ""), **fit)
+        elif "pieces" in r:
+            card = self.pieces(r["pieces"], budget=r.get("budget"), gender=r.get("gender"),
+                               title=r.get("title") or "Shop these pieces")
+        elif "item_id" in r:
+            card = self.around(r["item_id"], variant=variant, **fit)
+        elif recipe.get("look") is not None and self.archive is not None:
+            card = self.wear(int(recipe["look"]), **fit)
+        elif "house" in r:
+            card = self.spirit(r["house"], variant=variant, **fit)
+        else:
+            card = self.outfit(self.parse(r.get("query", "")), variant, **fit)
+        return dict(card, recipe=dict(r, variant=variant)) if card["type"] == "outfit" else card
+
+    def wear(self, look: int, *, title: str = "", **fit: Any) -> dict:
+        """One runway look, bought from other labels."""
+        if self.archive is None or not 0 <= look < len(self.archive.V):
+            raise KeyError("No such look.")
+        house = str(self.archive.key[look])
+        fit["gender"] = fit.get("gender") or str(self.archive.gender[look])
+        fit.setdefault("avoid_brand", house)
+        return dict(self.shop_look(self.archive.V[look], domain="runway", reference=self.reference(look),
+                                   title=title or f"In the spirit of {house_label(house)}", **fit),
+                    recipe=dict(look=look, budget=fit.get("budget"), gender=fit["gender"]))
+
+    def blend(self, looks: Sequence[int] = (), items: Sequence[int] = (), photos: Sequence[np.ndarray] = (),
+              words: str = "", **fit: Any) -> dict:
+        """An outfit from everything pinned together: runway looks, photos, garments and words.
+
+        The garments are worn as they are (one per slot), the pictures set the direction for the rest, and
+        words lean it. Without a picture, a runway look that wears the first garment, or fits the words, is used."""
+        c, a = self.catalog, self.archive
+        rows = [c.by_id[i] for i in items if i in c.by_id]
+        refs = [i for i in looks if a is not None and 0 <= i < len(a.V)]
+        source = [(a.V[i], "runway") for i in refs] + [(v, "photo") for v in photos]
+        reference = None
+        if not source and a is not None:
+            row = next((r for r in rows if c.items[r].slot and c.heads.has_slot(c.items[r].slot)), None)
+            vec = self._words_vector(f"an outfit, {english(ShopQuery(text=words)) or words}") if words else None
+            if row is not None:
+                slot = c.items[row].slot
+                score = a.wearing(c.heads.in_slot(c.vectors[row], slot), slot)
+                found = a.pick(score, gender=fit.get("gender"), slot=slot, since=2012, n=1)
+            else:
+                found = a.pick(a.centred @ vec, gender=fit.get("gender"), since=2012, n=1) if vec is not None else []
+            if found:
+                source, reference = [(a.V[found[0]], "runway")], self.reference(found[0])
+        if not source:
+            return self._grid("Your moodboard", [], note="Pin a look, a photo or a garment to start from.")
+        pins = list(fit.pop("pins", []))
+        chosen = {c.items[r].slot for r in pins}
+        pins += [r for r in reversed(rows) if c.items[r].slot not in chosen]       # the first garment of a slot wins
+        mood = " ".join(w for w in (english(ShopQuery(text=words)) if words else "", fit.pop("mood", "")) if w)
+        houses = {str(a.key[i]) for i in refs}
+        if not fit.get("gender") and refs:
+            men = sum(str(a.gender[i]) == "men" for i in refs)
+            fit["gender"] = "men" if men * 2 > len(refs) else "women"
+        own = houses.pop() if len(houses) == 1 and not rows and not photos else None
+        names = list(dict.fromkeys(a.title(i).split(" — ")[0] for i in refs))
+        title = (f"In the spirit of {names[0]}" if own else " × ".join(names) if 1 < len(names) <= 3 and not photos
+                 else f"Around the {c.items[rows[0]].brand} piece" if len(rows) == 1 and not refs and not photos
+                 else "From your photo" if len(source) == 1 and photos else "From your moodboard")
+        return self.shop_look(source[0][0], domain=source[0][1], more=source[1:], pins=pins, mood=mood,
+                              avoid_brand=own, title=title, reference=reference, **fit)
+
+    def library(self, text: str = "", gender: str | None = None, n: int = 40) -> list[dict]:
+        """Runway looks for a mood: a house ("Prada 1990s"), a year, or words ("black velvet")."""
+        a = self.archive
+        if a is None:
+            return []
+        if not text.strip():
+            return self.wall(gender)
+        q = parse(text, (), a.houses)
+        house = q.brand or q.house
+        when = re.search(r"\b(19[89]\d|20[0-2]\d)(s|-е)?\b|\b([089]0|[12]0)(?:'?s|-е)\b", text.lower())
+        ok = a.single.copy()
+        if house:
+            ok &= a.key == house
+        if when:
+            y = int(when[1]) if when[1] else int(when[3]) + (1900 if when[3] in ("80", "90") else 2000)
+            ok &= (a.year // 10 == y // 10) if when[2] or when[3] else a.year == y
+        if gender in ("men", "women"):
+            ok &= a.gender == gender
+        if not ok.any():
+            return []
+        left = q.text.replace(when[0], " ") if when else q.text
+        words = english(ShopQuery(text=left, word=q.word, colour=q.colour)).strip()
+        vec = self._words_vector(words) if words else None
+        if vec is None and not house and not when:
+            return []
+        score = a.centred @ vec if vec is not None else a.centred @ unit(a.centred[ok].mean(0))
+        return [dict(self.reference(i), house=a.title(i).split(" — ")[0])
+                for i in a.pick(np.where(ok, score, -9.0), house=house, gender=gender, n=n) if ok[i]]
+
+    def spirit(self, house: str, *, variant: int = 0, **fit: Any) -> dict:
         """A house's recent handwriting, bought from other brands."""
         house = canonical_entity(house)
         if self.archive is None:
             return self._grid(house_label(house), [], note="The runway archive is not on this machine.")
-        i = self._typical(house, gender, variant)
+        i = self._typical(house, fit.get("gender"), variant)
         if i is None:
             return self._grid(house_label(house), [], note=f"No {house_label(house)} looks in the archive.")
-        ref = self._reference(i)
-        return dict(self.shop_look(self.archive.V[i], domain="runway", budget=budget,
-                                   gender=gender or str(self.archive.gender[i]), avoid_brand=house,
-                                   title=f"In the spirit of {house_label(house)}", reference=ref),
-                    again=dict(house=house, budget=budget, gender=gender, variant=variant + 1))
+        return dict(self.wear(i, **fit), recipe=dict(house=house, variant=variant, budget=fit.get("budget"),
+                                                     gender=fit.get("gender")))
 
-    def around(self, item_id: int, *, house: str | None = None, budget: float | None = None,
-               gender: str | None = None, variant: int = 0) -> dict:
+    def around(self, item_id: int, *, variant: int = 0, **fit: Any) -> dict:
         """An outfit around one garment, taken from a runway look that wears something like it."""
         c = self.catalog
         row = self._row(item_id)
@@ -274,34 +402,47 @@ class Shopper:
         slot = it.slot
         if self.archive is None or not slot or not c.heads.has_slot(slot):
             return self._grid(f"{it.brand} {it.title}", [], note="No runway reference for this kind of piece.")
-        gender = gender or (it.gender if it.gender in ("men", "women") else None)
+        gender = fit.get("gender") or (it.gender if it.gender in ("men", "women") else None)
         score = self.archive.wearing(c.heads.in_slot(c.vectors[row], slot), slot)
-        picks = self.archive.pick(score, house=house, gender=gender, slot=slot, since=2005 if house else 2012, n=8)
+        picks = self.archive.pick(score, gender=gender, slot=slot, since=2012, n=8)
         if not picks:
             return self._grid(f"{it.brand} {it.title}", [], note="No runway look wears something close enough.")
-        i = picks[variant % len(picks)]
-        who = f", the {house_label(house)} way" if house else ""
-        return dict(self.shop_look(self.archive.V[i], domain="runway", budget=budget,
-                                   gender=gender or str(self.archive.gender[i]), keep=row,
-                                   title=f"Around the {it.brand} piece{who}", reference=self._reference(i)),
-                    again=dict(item_id=item_id, house=house, budget=budget, gender=gender, variant=variant + 1))
+        fit.update(gender=gender, keep=row, avoid_brand=None)
+        return dict(self.wear(picks[variant % len(picks)], title=f"Around the {it.brand} piece", **fit),
+                    recipe=dict(item_id=item_id, variant=variant, budget=fit.get("budget"), gender=gender))
 
-    def outfit(self, q: ShopQuery, variant: int = 0) -> dict:
+    def outfit(self, q: ShopQuery, variant: int = 0, **fit: Any) -> dict:
         """An outfit from words: the runway look that fits them best, shopped within the budget."""
-        emb = self._embedder()
-        if self.archive is None or emb is None:
-            return self.search(q)
         text = english(q) or "a well-composed outfit"
-        vec = emb.encode_texts([f"an outfit, {text}"])[0]
+        vec = self._words_vector(f"an outfit, {text}") if self.archive is not None else None
+        if vec is None:
+            return self.search(q)
+        fit = dict(budget=q.max_price, gender=q.gender) | {k: v for k, v in fit.items() if v}
         house = q.brand if q.brand in self.archive.houses else None
-        picks = self.archive.pick(self.archive.centred @ vec, gender=q.gender, house=house, since=2012, n=8)
+        picks = self.archive.pick(self.archive.centred @ vec, gender=fit["gender"], house=house, since=2012, n=8)
         if not picks:
             return self.search(q)
-        i = picks[variant % len(picks)]
-        return dict(self.shop_look(self.archive.V[i], domain="runway", budget=q.max_price,
-                                   gender=q.gender or str(self.archive.gender[i]),
-                                   title=(q.text or "An outfit").strip().capitalize(), reference=self._reference(i)),
-                    again=dict(query=q.raw, budget=q.max_price, gender=q.gender, variant=variant + 1))
+        return dict(self.wear(picks[variant % len(picks)], avoid_brand=None,
+                              title=(q.text or "An outfit").strip().capitalize(), **fit),
+                    recipe=dict(query=q.raw, variant=variant, budget=fit["budget"], gender=fit["gender"]))
+
+    def wall(self, gender: str | None = None) -> list[dict]:
+        """One typical recent look per house: something to start from."""
+        if self.archive is None:
+            return []
+        out: dict[str, int] = {}
+        for h in self.archive.houses:
+            i = self._typical(h, gender)
+            if i is None or gender not in (None, str(self.archive.gender[i])):
+                continue
+            name = self.archive.title(i).split(" — ")[0]           # two keys of one house: keep the newer
+            if name not in out or self.archive.year[i] > self.archive.year[out[name]]:
+                out[name] = i
+        return [dict(self.reference(i), house=name) for name, i in out.items()]
+
+    def _words_vector(self, text: str) -> np.ndarray | None:
+        emb = self._embedder()
+        return emb.encode_texts([text])[0] if emb is not None else _known_words(text)
 
     def pieces(self, wanted: Sequence[dict], *, budget: float | None = None, gender: str | None = None,
                title: str = "Shop these pieces") -> dict:
@@ -320,7 +461,7 @@ class Shopper:
         was = sum(o["options"][0]["old"] or o["options"][0]["price"] for o in out)
         missed = len(parsed) - len(out)
         return dict(type="outfit", title=title, reference=None, slots=out, budget=budget, total=total, was=was,
-                    gender=gender, as_of=c.as_of,
+                    gender=gender, as_of=c.as_of, recipe=dict(pieces=list(wanted), title=title, budget=budget, gender=gender),
                     note=f"{missed} piece{'s' if missed > 1 else ''} not found in stock." if missed else "",
                     text=f"{title}: " + "; ".join(f"{o['options'][0]['brand']} {o['options'][0]['title']}" for o in out))
 
@@ -373,8 +514,9 @@ class Shopper:
                  or self.archive.pick(score, house=house, since=since, n=12))
         return picks[variant % len(picks)] if picks else None
 
-    def _reference(self, i: int) -> dict:
-        return dict(look=i, title=self.archive.title(i), image=f"/shop/runway/{i}.jpg")
+    def reference(self, i: int) -> dict:
+        return dict(look=int(i), title=self.archive.title(i), house_key=str(self.archive.key[i]),
+                    image=f"/shop/runway/{i}.jpg")
 
     def _afford(self, pools: dict[str, tuple[np.ndarray, np.ndarray]],
                 money: float | None) -> tuple[dict[str, int], list[str]]:
@@ -606,7 +748,7 @@ def _deal(points: list[tuple[str, float]], price: float, discount: float) -> str
         return f"down from {_eur(max(before))}, seen {points[0][0]}"
     if before and price > 1.03 * min(before):
         return f"was {_eur(min(before))} earlier"
-    return "was-price as the shop states it" if discount else ""
+    return "the old price is the shop's own figure" if discount else ""
 
 
 _ABOUT = ("SELECT object, source FROM triples WHERE subject_key = ? AND relation = ? "

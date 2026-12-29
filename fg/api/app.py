@@ -28,6 +28,7 @@ import io
 import logging
 import tempfile
 import threading
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
@@ -70,24 +71,38 @@ class ShopAsk(BaseModel):
     gender: str | None = None
 
 
-class ShopPieces(BaseModel):
-    """The pieces of a styling card, to be found in stock."""
-    pieces: list[dict]
-    budget: float | None = None
-    gender: str | None = None
-    title: str = "Shop these pieces"
-
-
 class ShopItem(BaseModel):
-    """An action on one product, a house, or an earlier request ("another look": ``variant`` + 1)."""
-    item_id: int | None = None
-    house: str | None = None
-    query: str | None = None
-    budget: float | None = None
-    gender: str | None = None
-    variant: int = 0
+    """An action on one product."""
+    item_id: int
     cheaper: bool = False
     value: int = 0
+
+
+class Recipe(BaseModel):
+    """What an outfit is made from; see ``Shopper.make``."""
+    looks: list[int] = []
+    items: list[int] = []
+    words: str = ""
+    look: int | None = None
+    house: str | None = None
+    item_id: int | None = None
+    query: str | None = None
+    pieces: list[dict] = []
+    title: str | None = None
+    variant: int = 0
+    budget: float | None = None
+    gender: str | None = None
+    pins: list[int] = []
+    without: list[str] = []
+    colours: dict[str, str] = {}
+    mood: str = ""
+    avoid: str = ""
+
+
+class RouteIn(BaseModel):
+    """One line of text; ``current``: there is an outfit on screen it may refer to."""
+    text: str
+    current: bool = False
 
 
 class ForecastIn(BaseModel):
@@ -223,6 +238,21 @@ def _segmenter() -> Any:
             logger.warning("Garment segmenter unavailable (%s).", exc)
             _state["segmenter"] = None
     return _state["segmenter"]
+
+
+def _open_image(raw: bytes) -> Any:
+    from fastapi import HTTPException
+    from PIL import Image
+    try:
+        return Image.open(io.BytesIO(raw)).convert("RGB")
+    except Exception as exc:  # noqa: BLE001
+        raise HTTPException(400, "That file is not an image.") from exc
+
+
+@lru_cache(maxsize=128)
+def _photo_vector(raw: bytes) -> Any:
+    """A photo's embedding; remembered, because a moodboard is fitted again after every change."""
+    return _embedder().encode_images([_open_image(raw)])[0]
 
 
 _shop_lock = threading.Lock()
@@ -487,51 +517,66 @@ def create_app() -> Any:
         """Free text → a card with products or a whole outfit."""
         return _shop(lambda s: s.ask(body.text, max_price=body.max_price, gender=body.gender))
 
-    @app.post("/shop/pieces")
-    def shop_pieces(body: ShopPieces) -> dict:
-        """Finds the pieces of a styling card in stock."""
-        return _shop(lambda s: s.pieces(body.pieces, budget=body.budget, gender=body.gender, title=body.title))
-
     @app.post("/shop/look")
-    async def shop_look(file: UploadFile = File(...), budget: float = Form(0), gender: str = Form("")) -> dict:
-        """A photo of an outfit → the closest garments in stock, within the budget."""
+    async def shop_look(files: list[UploadFile] = File(...), recipe: str = Form("{}")) -> dict:
+        """Like ``/shop/outfit`` for a moodboard that holds photos of the person's own."""
         from fastapi.concurrency import run_in_threadpool
-        raw = await file.read()
+        raw = [await f.read() for f in files]
+        r = Recipe.model_validate_json(recipe)
 
         def work(shop: Any) -> dict:
-            from PIL import Image
-
             from fg.shop.crops import crop_weight, garment_crops
             emb = _embedder()
             if emb is None:
                 raise HTTPException(503, "The vision model is not installed, so photos cannot be read.")
-            try:
-                image = Image.open(io.BytesIO(raw)).convert("RGB")
-            except Exception as exc:  # noqa: BLE001
-                raise HTTPException(400, "That file is not an image.") from exc
-            look = emb.encode_images([image])[0]
-            crops = (garment_crops(image, look, shop.catalog.heads, _segmenter(), emb)
-                     if crop_weight() and shop.catalog.heads else None)
-            return shop.shop_look(look, budget=budget or None, gender=gender or None, crops=crops)
+            photos = [_photo_vector(b) for b in raw]
+            crops = None
+            if len(raw) == 1 and not r.looks and crop_weight() and shop.catalog.heads:
+                crops = garment_crops(_open_image(raw[0]), photos[0], shop.catalog.heads, _segmenter(), emb)
+            fit = {k: getattr(r, k) for k in ("budget", "gender", "without", "colours", "mood", "avoid")}
+            pins = [shop.catalog.by_id[i] for i in r.pins if i in shop.catalog.by_id]
+            return shop.blend(r.looks, r.items, photos, words=r.words, pins=pins, crops=crops, **fit)
         return await run_in_threadpool(_shop, work)
 
-    @app.post("/shop/around")
-    def shop_around(body: ShopItem) -> dict:
-        """An outfit around one product, after a runway look that wears something like it."""
-        return _shop(lambda s: s.around(body.item_id, house=body.house, budget=body.budget, gender=body.gender,
-                                        variant=body.variant))
+    @app.post("/shop/outfit")
+    def shop_outfit(body: Recipe) -> dict:
+        """Fits an outfit from a recipe: a new one, or one on screen with something changed."""
+        return _shop(lambda s: s.make(body.model_dump()))
 
-    @app.post("/shop/again")
-    def shop_again(body: ShopItem) -> dict:
-        """The same request with the next reference look."""
-        def run(s: Any) -> dict:
-            if body.item_id is not None:
-                return s.around(body.item_id, house=body.house, budget=body.budget, gender=body.gender,
-                                variant=body.variant)
-            if body.house:
-                return s.spirit(body.house, budget=body.budget, gender=body.gender, variant=body.variant)
-            return s.outfit(s.parse(body.query or "", max_price=body.budget, gender=body.gender), body.variant)
-        return _shop(run)
+    @app.get("/shop/looks")
+    def shop_looks(q: str = "", gender: str = "") -> list[dict]:
+        """Runway looks to pin: one per house, or those a search finds ("Prada 1990s", "black velvet")."""
+        return _shop(lambda s: s.library(q, gender or None))
+
+    @app.post("/route")
+    def route_text(body: RouteIn) -> dict:
+        """What a line of text wants: refine the outfit on screen, a house page, the shop or the agent."""
+        from fg.kg.house import house_keys, signed_houses
+        from fg.shop.query import parse
+        from fg.shop.route import route
+        kg, shop = _kg(), _shopper()
+        ready = shop is not None and shop.ready
+        houses = house_keys(kg) if kg is not None else set()
+        q = shop.parse(body.text) if ready else parse(body.text, houses, houses)
+        got = route(body.text, q, current=body.current, houses=houses,
+                    signed=signed_houses(kg) if kg is not None else ())
+        return got if ready or got["to"] == "house" else {"to": "ask"}
+
+    @app.get("/house/{name}")
+    def house(name: str) -> dict:
+        """A house: checked facts, its designers, its runway by decade and what the shops have."""
+        from fg.kg.house import house_page, page_text
+        page = house_page(_kg(), name) if _kg() is not None else None
+        if page is None:
+            raise HTTPException(404, f"No checked facts about {name}.")
+        shop = _shopper()
+        if shop is not None and shop.ready:
+            page["market"] = shop.market(page["name"])
+            looks = shop.archive.by_decade(page["key"]) if shop.archive is not None else {}
+            words = {d["period"]: d["words"] for d in page["decades"]}
+            page["decades"] = [dict(period=p, words=words.get(p, []), looks=[shop.reference(i) for i in ids])
+                               for p, ids in looks.items() if ids]
+        return dict(page, text=page_text(page))
 
     @app.post("/shop/similar")
     def shop_similar(body: ShopItem) -> dict:

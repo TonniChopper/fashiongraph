@@ -3,6 +3,8 @@
     "an outfit like Prada for 600"   -> shop      real garments
     "Prada", "who founded Prada?"    -> house     the house page, no language model needed
     "cheaper", "all black", "no hat" -> refine    the outfit on screen, with its recipe changed
+    "moodboard: rainy Berlin"        -> moodboard a board filled with pictures and colours
+    "pictures of wet asphalt"        -> pictures  the picture search
     "is quiet luxury over?"          -> ask       the agent (slow)
 
 The front end shows what was decided and offers the other way, so a wrong guess costs one click.
@@ -82,14 +84,25 @@ def refinement(text: str, q: ShopQuery) -> dict | None:
     return out or None
 
 
+_BOARD = re.compile(r"^\W*(?:(?:make|build|create|start|собери|сделай|создай)(?: me| мне)? )?(?:a |new |нов\w+ )*"
+                    r"(?:mood ?board|мудборд)\w*(?: (?:about|of|for|on|with|like|про|о|об|на тему|в стиле|для|из))?\b[\s:,—-]*(.*)$", re.I)
+_PICTURES = re.compile(r"^\W*(?:(?:find|show|search|get|look for|i want|найди|покажи|поищи|хочу)(?: me| мне)? )?(?:some |any |more )*"
+                       r"(?:pictures?|photos?|images?|pics|inspiration|references?|vibes?|картин\w+|фото\w*|референс\w*|"
+                       r"вдохновени\w+|вайб\w*)(?: (?:of|about|for|with|like|про|о|с|для))?\b[\s:,—-]+(.+)$", re.I)
+
+
 def route(text: str, q: ShopQuery, *, current: bool = False, houses: Iterable[str] = (),
           signed: Iterable[str] | None = None) -> dict:
-    """``{"to": "refine" | "house" | "shop" | "ask", …}`` for *text* parsed as *q*.
+    """``{"to": "refine" | "house" | "shop" | "moodboard" | "pictures" | "ask", …}`` for *text* parsed as *q*.
 
     Args:
         current: An outfit is on screen, so "cheaper" has something to act on.
         houses: Canonical keys the knowledge graph has a page for.
         signed: Those with a measured signature (default: all); only they answer "what is it known for?"."""
+    if m := _BOARD.match(text):
+        return dict(to="moodboard", q=m[1].strip(" .!"))
+    if m := _PICTURES.match(text):
+        return dict(to="pictures", q=m[1].strip(" .!?"))
     if current and (change := refinement(text, q)):
         return dict(to="refine", change=change)
     name = q.brand or q.house

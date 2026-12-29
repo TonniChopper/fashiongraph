@@ -43,6 +43,9 @@ export function analyzeDataUrl(dataUrl, occasion = "") {
   return analyze(blob, occasion);
 }
 
+/** Reviews any picture on the board: data URL, or one served by the backend. */
+export const analyzeAny = async (src, occasion = "") => analyze(new File([await bytes(src)], "picture.jpg"), occasion);
+
 // Compose/review several images (+ optional note) together in one vision call.
 export async function compose(dataUrls = [], note = "") {
   const form = new FormData();
@@ -91,14 +94,30 @@ export const looks = (q = "", gender = "") => fetch(`${BASE}/shop/looks?${new UR
 export const route = (text, current) => post("/route", { text, current });
 export const house = (name) => fetch(`${BASE}/house/${encodeURIComponent(name)}`)
   .then((r) => { if (!r.ok) throw new Error(`/house → ${r.status}`); return r.json(); });
-// The same as shopOutfit, for a moodboard that holds the person's own photos (data URLs).
-export async function shopPhotos(dataUrls, recipe) {
+const bytes = (src) => fetch(src.startsWith("/") ? `${BASE}${src}` : src).then((r) => { if (!r.ok) throw new Error("no picture"); return r.blob(); });
+// The same as shopOutfit, for a moodboard with pictures from outside: [{src, role}].
+export async function shopPhotos(pictures, recipe) {
+  const got = (await Promise.all(pictures.map((p) => bytes(p.src).then((b) => [b, p.role]).catch(() => null)))).filter(Boolean);
+  if (!got.length) return shopOutfit(recipe);
   const form = new FormData();
-  dataUrls.forEach((u, i) => form.append("files", dataUrlToBlob(u), `photo${i}.jpg`));
-  form.append("recipe", JSON.stringify(recipe));
+  got.forEach(([b], i) => form.append("files", b, `photo${i}.jpg`));
+  form.append("recipe", JSON.stringify({ ...recipe, roles: got.map((g) => g[1]) }));
   const res = await fetch(`${BASE}/shop/look`, { method: "POST", body: form });
   if (!res.ok) throw new Error(`/shop/look → ${res.status}`);
   return res.json();
+}
+// Pictures of anything: {pictures: [node fields], missing: [sources that did not answer]}
+export const inspire = (q = "", source = "all", gender = "", signal) => fetch(`${BASE}/inspire?${new URLSearchParams({ q, source, gender })}`, { signal })
+  .then((r) => { if (!r.ok) throw new Error(`/inspire → ${r.status}`); return r.json(); });
+// Transparent PNG (data URL) of the subject, or null if there is no clear one.
+export async function cutOut(src, what = "figure") {
+  const form = new FormData();
+  form.append("file", await bytes(src), "picture.jpg"); form.append("what", what);
+  const res = await fetch(`${BASE}/cutout`, { method: "POST", body: form });
+  if (res.status === 422) return null;
+  if (!res.ok) throw new Error(`/cutout → ${res.status}`);
+  const blob = await res.blob();
+  return new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(blob); });
 }
 export const assetUrl = (path) => `${BASE}${path}`;
 

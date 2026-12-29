@@ -7,6 +7,7 @@ the piece you picked). Every answer is a plain dict the canvas draws as a card.
 """
 from __future__ import annotations
 
+import io
 import logging
 import re
 from collections.abc import Callable, Sequence
@@ -22,8 +23,9 @@ from fg.shop.crops import crop_weight
 from fg.shop.heads import unit
 from fg.shop.looks import LookArchive, house_label
 from fg.shop.query import ShopQuery, english, parse
+from fg.shop.street import StreetPhotos
 from fg.shop.taste import Taste
-from fg.shop.vocab import KIND_WORDS, SLOT_OF, SLOTS, colour_of, first_kind
+from fg.shop.vocab import KIND_WORDS, SLOT_OF, SLOTS, colour_name, colour_of, first_kind
 
 logger: logging.Logger = logging.getLogger(__name__)
 
@@ -51,9 +53,11 @@ class Shopper:
     """
 
     def __init__(self, catalog: Catalog, archive: LookArchive | None = None, kg: Any | None = None,
-                 embedder: Callable[[], Any] | None = None, taste: Taste | None = None) -> None:
+                 embedder: Callable[[], Any] | None = None, taste: Taste | None = None,
+                 segmenter: Callable[[], Any] | None = None) -> None:
         self.catalog, self.archive, self.kg, self.taste = catalog, archive, kg, taste
         self._embedder = embedder or (lambda: None)
+        self.segmenter = segmenter
         self._concepts = _Concepts(catalog, archive)
 
     @property
@@ -184,7 +188,7 @@ class Shopper:
                   gender: str | None = None, slots: Sequence[str] | None = None,
                   crops: dict[str, np.ndarray] | None = None, keep: int | None = None,
                   pins: Sequence[int] = (), without: Sequence[str] = (), colours: dict[str, str] | None = None,
-                  mood: str = "", avoid: str = "",
+                  mood: str = "", avoid: str = "", air: Sequence[np.ndarray] = (), palette: dict[str, float] | None = None,
                   avoid_brand: str | None = None, title: str = "Shop the look",
                   reference: dict | None = None) -> dict:
         """Dresses someone in the products closest to a look.
@@ -202,6 +206,8 @@ class Shopper:
             without: Slots to leave out.
             colours: Wanted colour by slot; ``"all"`` is for every slot.
             mood: Words to lean towards ("warmer", "minimalist"); ``avoid`` leans away from its words.
+            air: Pictures that are not outfits (a street, a painting): only their feeling counts.
+            palette: Basic colours to prefer, with a weight from 0 to 1. A preference, unlike ``colours``.
             avoid_brand: Canonical brand key to leave out.
         """
         c, h = self.catalog, self.catalog.heads
@@ -228,6 +234,9 @@ class Shopper:
             allowed &= ~np.char.startswith(c.brand_key, avoid_brand)
         lean = [(sign * 0.8, v) for sign, words in ((1, mood), (-1, avoid)) if words
                 and (v := self._words_vector(words)) is not None]
+        if air:
+            lean.append((0.6, unit(sum(unit(v - h.a["photo_mean"]) for v in air))))
+        plan = self._colour_plan(looks, slots, palette)
         missing = []
         pools: dict[str, tuple[np.ndarray, np.ndarray]] = {}
         for s in slots:
@@ -249,11 +258,13 @@ class Shopper:
                 score = score + self.taste.scores(c.vectors[idx])
             for weight, v in lean:
                 score = score + weight * _z(c.vectors[idx] @ v)
+            if s in plan:
+                score = score + np.array([plan[s].get(x, plan[s][""]) for x in c.colour[idx]], np.float32)
             order = np.argsort(-score)
             pools[s] = (idx[order], score[order])
         open_slots = {s: p for s, p in pools.items() if s not in fixed}
         chosen, dropped = self._afford(open_slots, money) if money is None or money > 0 else ({}, list(open_slots))
-        chosen = {**fixed, **chosen}
+        chosen = self._one_shade({**fixed, **chosen}, open_slots, budget)
 
         out = []
         spent = sum(float(c.price[i]) for i in chosen.values())
@@ -282,14 +293,15 @@ class Shopper:
         budget, a colour or "another look" is the same call with one value changed.
 
         The start is one of ``look`` (a runway look), ``item_id`` (a garment to build around), ``pieces``
-        (a styling card), ``house`` or ``query``, or a moodboard's ``looks, items, words`` (:meth:`blend`); ``variant`` moves on to the next look. The rest is passed
-        to :meth:`shop_look`: ``budget, gender, pins, without, colours, mood, avoid``."""
+        (a styling card), ``house`` or ``query``, or what is on a moodboard: ``looks, items, words, street,
+        palette, tones`` (:meth:`blend`); ``variant`` moves on to the next look. The rest is passed to :meth:`shop_look`: ``budget, gender, pins, without, colours, mood, avoid``."""
         r = {k: v for k, v in recipe.items() if v not in (None, "", [], {}, 0)}
         fit = {k: r[k] for k in ("budget", "gender", "without", "colours", "mood", "avoid") if k in r}
         fit["pins"] = [self.catalog.by_id[i] for i in r.get("pins", []) if i in self.catalog.by_id]
         variant = int(r.get("variant", 0))
-        if "looks" in r or "items" in r or "words" in r:
-            card = self.blend(r.get("looks", []), r.get("items", []), words=r.get("words", ""), **fit)
+        board = {k: r[k] for k in ("looks", "items", "words", "street", "palette", "tones") if k in r}
+        if board:
+            card = self.blend(**board, **fit)
         elif "pieces" in r:
             card = self.pieces(r["pieces"], budget=r.get("budget"), gender=r.get("gender"),
                                title=r.get("title") or "Shop these pieces")
@@ -315,15 +327,27 @@ class Shopper:
                     recipe=dict(look=look, budget=fit.get("budget"), gender=fit["gender"]))
 
     def blend(self, looks: Sequence[int] = (), items: Sequence[int] = (), photos: Sequence[np.ndarray] = (),
-              words: str = "", **fit: Any) -> dict:
-        """An outfit from everything pinned together: runway looks, photos, garments and words.
+              words: str = "", street: Sequence[int] = (), moods: Sequence[np.ndarray] = (),
+              palette: Sequence[str] = (), tones: Sequence[str] = (), **fit: Any) -> dict:
+        """An outfit from everything pinned together: runway looks, photos, garments, colours and words.
+
+        ``photos`` show outfits; ``moods`` show anything else. ``palette`` are colours somebody chose,
+        ``tones`` those found in the mood pictures (hex); they are preferred, not demanded.
 
         The garments are worn as they are (one per slot), the pictures set the direction for the rest, and
         words lean it. Without a picture, a runway look that wears the first garment, or fits the words, is used."""
         c, a = self.catalog, self.archive
         rows = [c.by_id[i] for i in items if i in c.by_id]
         refs = [i for i in looks if a is not None and 0 <= i < len(a.V)]
+        worn = [self.street.V[i] for i in street if self.street is not None and 0 <= i < len(self.street.V)]
+        photos = [*photos, *worn]
         source = [(a.V[i], "runway") for i in refs] + [(v, "photo") for v in photos]
+        colours: dict[str, float] = {}
+        for weight, chips in ((1.0, palette), (0.45, tones)):
+            for chip in chips:
+                name = colour_name(chip)
+                quiet = 0.5 if name in ("black", "white", "grey", "beige") else 1.0      # these are everywhere anyway
+                colours[name] = max(colours.get(name, 0.0), weight * quiet)
         reference = None
         if not source and a is not None:
             row = next((r for r in rows if c.items[r].slot and c.heads.has_slot(c.items[r].slot)), None)
@@ -333,11 +357,14 @@ class Shopper:
                 score = a.wearing(c.heads.in_slot(c.vectors[row], slot), slot)
                 found = a.pick(score, gender=fit.get("gender"), slot=slot, since=2012, n=1)
             else:
-                found = a.pick(a.centred @ vec, gender=fit.get("gender"), since=2012, n=1) if vec is not None else []
+                parts = [_z(a.centred @ v) for v in (vec, *(unit(m - c.heads.a["photo_mean"]) for m in moods)) if v is not None]
+                if colours:
+                    parts.append(self._in_colours(colours))
+                found = a.pick(sum(parts), gender=fit.get("gender") or "women", since=2012, n=1) if parts else []
             if found:
                 source, reference = [(a.V[found[0]], "runway")], self.reference(found[0])
         if not source:
-            return self._grid("Your moodboard", [], note="Pin a look, a photo or a garment to start from.")
+            return self._grid("Your moodboard", [], note="Pin a picture, a colour, a word or a garment to start from.")
         pins = list(fit.pop("pins", []))
         chosen = {c.items[r].slot for r in pins}
         pins += [r for r in reversed(rows) if c.items[r].slot not in chosen]       # the first garment of a slot wins
@@ -352,7 +379,36 @@ class Shopper:
                  else f"Around the {c.items[rows[0]].brand} piece" if len(rows) == 1 and not refs and not photos
                  else "From your photo" if len(source) == 1 and photos else "From your moodboard")
         return self.shop_look(source[0][0], domain=source[0][1], more=source[1:], pins=pins, mood=mood,
-                              avoid_brand=own, title=title, reference=reference, **fit)
+                              air=moods, palette=colours, avoid_brand=own, title=title, reference=reference, **fit)
+
+    def _in_colours(self, colours: dict[str, float]) -> np.ndarray:
+        """How well every archive look wears the given colours: each where it is worn best."""
+        c, a = self.catalog, self.archive
+        total = np.zeros(len(a.V), np.float32)
+        for name, weight in colours.items():
+            worn = []
+            for s in ("outer", "top", "bottom", "dress"):
+                idx = np.where((c.slot == s) & (c.colour == name))[0][:400]
+                if len(idx) >= 5 and c.heads.has_slot(s):
+                    worn.append(_z(a.wearing(unit(c.heads.in_slot(c.vectors[idx], s).mean(0)), s)))
+            if worn:
+                total += weight * np.max(worn, axis=0)
+        return total
+
+    @property
+    def street(self) -> StreetPhotos | None:
+        if "_street" not in self.__dict__:
+            self._street = StreetPhotos.load()
+        return self._street
+
+    def on_street(self, text: str = "", n: int = 24) -> list[dict]:
+        """Street photos for a mood or a garment ("red dress", "grunge")."""
+        if self.street is None:
+            return []
+        words = english(ShopQuery(text=text)) if text.strip() else ""
+        q = parse(text)
+        words = " ".join(dict.fromkeys(f"{words} {q.colour or ''} {q.word or ''}".split()))
+        return self.street.search(words, self._words_vector(words) if words else None, n)
 
     def library(self, text: str = "", gender: str | None = None, n: int = 40) -> list[dict]:
         """Runway looks for a mood: a house ("Prada 1990s"), a year, or words ("black velvet")."""
@@ -501,10 +557,73 @@ class Shopper:
                     ok[c.by_id[item_id]] = False
         return ok
 
+    def _worn(self, look: np.ndarray, slot: str, domain: str) -> np.ndarray | None:
+        """Probability of every basic colour in *slot*. Street photos: the trained head. Runway looks: mostly the
+        pixels, because catwalk light and clothes are nothing like the photos the head has learnt from."""
+        h = self.catalog.heads
+        p = h.worn_colours(look, slot, domain)
+        if p is None or domain != "runway" or self.archive is None:
+            return p
+        i = int(np.argmax(self.archive.V @ look))
+        seen = _pixels(i, self.segmenter).get(slot)
+        if not seen:
+            return p
+        q = np.array([seen.get(c, 0.0) for c in h.colours]) + 0.05
+        p = p ** (0.6 if slot == "shoes" else 0.25) * q
+        return p / p.sum()
+
+    def _colour_plan(self, looks: list[tuple[np.ndarray, str]], slots: Sequence[str],
+                     palette: dict[str, float] | None) -> dict[str, dict[str, float]]:
+        """``{slot: {colour: log-probability}}``, for the outfit as a whole: what the looks wear in each slot,
+        bent towards the palette. A bright colour that no other slot has must be certain to be used."""
+        h = self.catalog.heads
+        p = {}
+        for s in slots:
+            seen = [x for v, d in looks if (x := self._worn(v, s, d)) is not None]
+            if seen:
+                p[s] = np.mean(seen, axis=0)
+        if not p:
+            return {}
+        if palette:
+            want = np.array([palette.get(c, 0.0) for c in h.colours]) + 1e-3
+            share = 0.55 * min(1.0, max(palette.values()))
+            for s in sorted(p, key=lambda s: -float((p[s] * want).max())):      # the surest slot chooses first
+                p[s] = (1 - share) * p[s] + share * want / want.sum()
+                want[int(p[s].argmax())] *= 0.4                                  # ...and leaves the others the rest
+        calm = np.array([c in ("black", "white", "grey", "beige") for c in h.colours])
+        for s in list(p):
+            others = [x for o, x in p.items() if o != s]
+            company = np.max(others, axis=0) if others else np.ones(len(calm))
+            stray = ~calm & (company < 0.3)
+            p[s] = np.where(stray, p[s] ** 2, p[s])
+            p[s] = p[s] / p[s].sum()
+        return {s: dict(zip(h.colours, np.log(x + 1e-3).tolist())) | {"": float(np.log(x.mean() / 2))} for s, x in p.items()}
+
+    def _one_shade(self, chosen: dict[str, int], pools: dict[str, tuple[np.ndarray, np.ndarray]],
+                   budget: float | None) -> dict[str, int]:
+        """Pieces of the same bright colour are matched in shade: lime goes with lime, not with grass green."""
+        c, h = self.catalog, self.catalog.heads
+        lead = next((s for s in ("outer", "dress", "top", "bottom") if s in chosen
+                     and c.colour[chosen[s]] not in ("", "black", "white", "grey")), None)
+        if lead is None:
+            return chosen
+        out = dict(chosen)
+        tone = lambda rows: unit((c.vectors[rows] - h.a["product_mean"]) @ h.a["colour_W"] + h.a["colour_b"])  # noqa: E731
+        anchor = tone([chosen[lead]])[0]
+        for s in out:
+            if s == lead or s not in pools or c.colour[out[s]] != c.colour[chosen[lead]]:
+                continue
+            idx, score = pools[s][0][:120], pools[s][1][:120]
+            room = np.inf if budget is None else budget - sum(float(c.price[i]) for o, i in out.items() if o != s)
+            ok = (c.colour[idx] == c.colour[chosen[lead]]) & (c.price[idx] <= room)
+            if ok.sum() > 1:
+                out[s] = int(idx[ok][np.argmax(score[ok] + 6.0 * (tone(idx[ok]) @ anchor))])
+        return out
+
     def _slots_in(self, look: np.ndarray, domain: str) -> list[str]:
         p = self.catalog.heads.presence(look, domain)
         body = ["dress"] if p["dress"] > max(p["bottom"], 0.5) else ["top", "bottom"]
-        return [*(["outer"] if p["outer"] > 0.5 else []), *body, "shoes", *(s for s in ("bag", "hat") if p[s] > 0.5)]
+        return [*(["outer"] if p["outer"] > 0.35 else []), *body, "shoes", *(s for s in ("bag", "hat") if p[s] > 0.5)]
 
     def _typical(self, house: str, gender: str | None, variant: int = 0) -> int | None:
         if self.archive is None or house not in self.archive.houses:
@@ -721,6 +840,22 @@ def _known_words(text: str) -> np.ndarray | None:
     return unit(np.mean(got, axis=0)) if got else None
 
 
+@lru_cache(maxsize=2048)
+def _pixels(look: int, segmenter: Callable[[], Any] | None) -> dict[str, dict[str, float]]:
+    """Colours worn in a runway look (:func:`fg.vision.garment_colours.worn`); empty without its photo."""
+    raw = LookArchive.image(look)
+    if raw is None:
+        return {}
+    try:
+        from PIL import Image
+
+        from fg.vision.garment_colours import worn
+        return worn(Image.open(io.BytesIO(raw)), segmenter() if segmenter else None)
+    except Exception as exc:  # noqa: BLE001 — a refinement; the trained head remains
+        logger.warning("colours of look %d could not be read (%s)", look, exc)
+        return {}
+
+
 def _z(x: np.ndarray) -> np.ndarray:
     return (x - x.mean()) / max(float(x.std()), 1e-6)
 
@@ -777,7 +912,9 @@ def _brand_line(kg: Any, brand: str) -> str:
     return " · ".join(p for p in parts if p)
 
 
-def build_shopper(kg: Any | None = None, embedder: Callable[[], Any] | None = None) -> Shopper:
+def build_shopper(kg: Any | None = None, embedder: Callable[[], Any] | None = None,
+                  segmenter: Callable[[], Any] | None = None) -> Shopper:
     """The default shopper over the live radar database and the local runway archive."""
     catalog = Catalog()
-    return Shopper(catalog, LookArchive.load(catalog.heads), kg=kg, embedder=embedder, taste=Taste())
+    return Shopper(catalog, LookArchive.load(catalog.heads), kg=kg, embedder=embedder, taste=Taste(),
+                   segmenter=segmenter)

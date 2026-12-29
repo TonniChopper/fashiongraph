@@ -107,6 +107,15 @@ class ShopHeads:
         z = np.asarray(x @ self.a["presence_W"] + self.a["presence_b"], np.float64).reshape(-1)
         return {s: float(1 / (1 + np.exp(-v))) for s, v in zip(self.presence_slots, z)}
 
+    def worn_colours(self, look: np.ndarray, slot: str, domain: str) -> np.ndarray | None:
+        """Probability of every basic colour (order of ``colours``) for the garment a look shows in *slot*;
+        ``None`` for heads trained before this one existed."""
+        if f"{slot}_worn_W" not in self.a:
+            return None
+        z = self.a["worn_heat"] * (self.centre(look, domain) @ self.a[f"{slot}_worn_W"] + self.a[f"{slot}_worn_b"])
+        p = np.exp(z - z.max())
+        return p / p.sum()
+
     def look_gender(self, look: np.ndarray) -> tuple[str, float]:
         """``("men" | "women", confidence 0.5–1)`` — menswear or womenswear styling, not the person."""
         x = np.asarray(look, np.float32) - self.a["runway_mean"]
@@ -282,6 +291,22 @@ def train(catalog: Any, seed: int = 0) -> tuple[ShopHeads, dict]:
                                    colour_at_10=dict(chance=chance[0], nearest=raw[0], translated=new[0]),
                                    kind_at_10=dict(chance=chance[1], nearest=raw[1], translated=new[1]))
         logger.info("%s: %s", s, rep["translate"][s])
+
+    # --- street posts: the colour worn in each slot, as a probability
+    names = [str(c) for c in a["colour_classes"]]
+    worn_in = [{SLOT_OF.get(k): c for k, c in w if c in names} for w in worn]
+    part = np.array([split.get(p, "") for p in posts])
+    a["worn_heat"] = np.float32(7.0)                       # calibrated on the validation split, equal for all slots
+    rep["worn_colour"] = {}
+    for s in SLOTS:
+        y = np.array([names.index(w[s]) if s in w else -1 for w in worn_in])
+        tr, te = (y >= 0) & (part == "train"), (y >= 0) & (part == "test")
+        W, b = _ridge(C[tr], np.eye(len(names))[y[tr]], 1.0)
+        a[f"{s}_worn_W"], a[f"{s}_worn_b"] = W, b
+        z = C[te] @ W + b
+        rep["worn_colour"][s] = dict(accuracy=float((z.argmax(1) == y[te]).mean()), n=int(te.sum()),
+                                     majority=float(np.bincount(y[te]).max() / te.sum()))
+        logger.info("%s colour worn: %s", s, rep["worn_colour"][s])
 
     # --- Fashionpedia: which slots does the photo show at all
     fp = np.load(emb / "fashionpedia_fashionsiglip.npz", allow_pickle=True)

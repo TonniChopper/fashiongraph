@@ -69,6 +69,22 @@ Share of the first ten products that have the colour actually worn:
 The map costs some of a house's handwriting: its own products are found 8.6× more often than chance instead of
 12.4×. That is the price of getting the garment and its colour right.
 
+### Making the pieces belong together
+
+Seen on real shop photos, the first version matched every slot well and the outfit badly: a lime Versace suit became a
+yellow shirt, green trousers and purple boots, because each slot was filled on its own. Now an outfit has a colour plan first:
+
+- **What is worn where.** For street photos a trained head gives the colour of each garment (55 to 66% right for clothes,
+  against 21 to 30% for always naming the most common one). On runways that head called nearly every pair of trousers blue, so
+  there the pixels decide. On 33 garments labelled by hand in 12 runway photos, right answers went from 18 to 23.
+- **No stray brights.** A bright colour that no other slot shares is used only if the look clearly has it.
+- **One shade.** Pieces of the same bright colour are matched in tone.
+- **The board's palette** is mixed into the plan: chosen colours count strongly, those found in mood pictures a little.
+
+The right colour among the eight options offered, on held-out street photos: outerwear .62 → .68, tops .48 → .54, bottoms
+.56 → .63, dresses .57 → .61, shoes .57 → .65, bags .44 → .49, hats .49 → .55. The kind of garment stays as good as before.
+Statistics of which colours people wear together were tried as well and changed nothing.
+
 **What did not work.** Predicting which garment completes an outfit never beat "suggest what is always popular"
 (colour .38 for popular, .36 for ridge, .29 for retrieval, .21 for chance). That is why every outfit copies a real look.
 
@@ -85,7 +101,9 @@ Stuart Weitzman, VTMNTS, On, Thom Browne, Mizuno, ROTATE, Sandro, Just Cavalli.
 ## Limits
 
 - Prices are as old as the last scrape. Every card shows the date, in red after a week.
-- Colours sometimes swap between slots (a yellow skirt suggests a yellow shirt). Garment crops are meant to fix it;
-  they stay off until `experiments/shop_crops.py` has measured a weight that helps.
+- Colours can still land on the wrong garment, mostly under coloured runway light. With the garment segmenter installed
+  every garment is measured on its own; crops (`experiments/shop_crops.py`) may help further and stay off until measured.
+- A photo that is not an outfit counts through its colours, and through its feeling only if the vision model runs. How much
+  that feeling should weigh was set by judgement, not measured.
 - "was" prices come from the shops. A drop is called one only if the radar saw the higher price itself.
 - Without torch, text search uses only filters, literal words and about 1,400 fashion words embedded earlier.

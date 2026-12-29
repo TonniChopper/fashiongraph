@@ -100,19 +100,37 @@ class GarmentSegmenter:
         Returns:
             Garment regions sorted by descending area (largest first).
         """
-        torch = self._torch
         image = image.convert("RGB")
+        regions = self._regions_from_map(self._map(image), image, min_area)
+        regions.sort(key=lambda r: r.area_fraction, reverse=True)
+        return regions
+
+    def mask(self, image: "Image", clothes: bool = False) -> Any:
+        """Boolean mask of the person with their clothes, or of the clothes alone."""
+        import numpy as np
+
+        seg = self._map(image.convert("RGB"))
+        wanted = [i for i, name in self._id2label.items()
+                  if (name in GARMENT_LABELS if clothes else name != "Background")]
+        return np.isin(seg, [int(i) for i in wanted])
+
+    def masks(self, image: "Image") -> dict[str, Any]:
+        """``{garment label: boolean mask}`` of what is in *image*."""
+        import numpy as np
+
+        seg = self._map(image.convert("RGB"))
+        return {name: seg == int(i) for i, name in self._id2label.items() if name in GARMENT_LABELS and np.any(seg == int(i))}
+
+    def _map(self, image: "Image") -> Any:
+        """Label of every pixel."""
+        torch = self._torch
         inputs = self.processor(images=image, return_tensors="pt").to(self.device)
         with torch.no_grad():
             logits = self.model(**inputs).logits  # (1, C, h, w)
         upsampled = torch.nn.functional.interpolate(
             logits, size=image.size[::-1], mode="bilinear", align_corners=False
         )
-        seg = upsampled.argmax(dim=1)[0].cpu().numpy()
-
-        regions = self._regions_from_map(seg, image, min_area)
-        regions.sort(key=lambda r: r.area_fraction, reverse=True)
-        return regions
+        return upsampled.argmax(dim=1)[0].cpu().numpy()
 
     def _regions_from_map(self, seg, image: "Image", min_area: float) -> list[GarmentRegion]:
         """Extracts garment regions from a per-pixel label map."""

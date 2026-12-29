@@ -1,17 +1,20 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Canvas from "./Canvas.jsx";
-import { AskBar, Detail, Library } from "./panels.jsx";
-import { GarmentPhoto, totalOf } from "./nodes.jsx";
+import { AskBar, Detail, Dock, Inspire } from "./panels.jsx";
+import { GarmentPhoto, PAPERS, totalOf } from "./nodes.jsx";
+import { ratioOf, srcOf } from "./picture.jsx";
+import { picture } from "./export.js";
 import { CARD_WIDTH } from "./cards.jsx";
 import * as api from "./api.js";
-import { NO_FIT, bounds, clean, day, eur, feeding, frameAt, freeSpot, heightOf, hug, migrate, sourcesOf, tidy, uid, widthOf, WIDTH } from "./board.js";
+import { FREE, NO_FIT, PICTURE, WIDTH, bounds, brief, clean, collage, coloursOf, day, eur, feeding, frameAt, freeSpot, grid, heightOf, keep, migrate, readable, recall, roomIn, snip, sourcesOf, tint, uid, widthOf } from "./board.js";
 
-const STORE = "fg_canvas_v4", OLD = "fg_canvas_v3";
+const STORE = "fg_canvas_v5", OLDER = ["fg_canvas_v4", "fg_canvas_v3"];
 const WIDE = () => window.innerWidth > 900;
 
-function load() {
-  for (const key of [STORE, OLD]) {
-    try { const s = JSON.parse(localStorage.getItem(key)); if (s?.nodes?.length) return migrate(s); } catch {}
+async function load() {
+  for (const key of [STORE, ...OLDER]) {
+    const s = await recall(key);
+    if (s?.nodes?.length) return migrate(s);
   }
   return null;
 }
@@ -39,17 +42,17 @@ function sketchImage(node) {
 
 /** A node in words, for the stylist. */
 const inWords = (n, kids = []) => ({
-  look: () => `runway look: ${n.title}`, garment: () => `garment: ${n.item.brand} ${n.item.title}, ${n.item.price} €`,
-  text: () => `note: ${n.text}`, image: () => "a photo", sketch: () => "a sketch",
+  look: () => `runway look: ${n.title}`, colour: () => `the colour ${n.hex}`, garment: () => `garment: ${n.item.brand} ${n.item.title}, ${n.item.price} €`,
+  text: () => `note: ${n.text}`, image: () => `a picture: ${n.title || "untitled"}`, sketch: () => "a sketch",
   frame: () => `moodboard "${n.name || "untitled"}" with ${kids.map((k) => inWords(k)).join("; ")}`,
   house: () => `the house ${n.page.name}: ${n.page.text}`,
 }[n.kind]?.() || (n.card?.text || n.card?.title || JSON.stringify(n.card || {})).slice(0, 400));
 
 export default function App() {
-  const [first] = useState(load);
-  const [nodes, setNodes] = useState(first?.nodes || []);
-  const [edges, setEdges] = useState(first?.edges || []);
-  const [name, setName] = useState(first?.name || "");
+  const [first, setFirst] = useState();                 // what was on the wall last time; undefined until it is read
+  const [nodes, setNodes] = useState([]);
+  const [edges, setEdges] = useState([]);
+  const [name, setName] = useState("");
   const [selected, select] = useState([]);
   const [detail, setDetail] = useState(null);           // {node, slot} or {node, item}
   const [library, setLibrary] = useState(WIDE());
@@ -61,12 +64,16 @@ export default function App() {
   const [stock, setStock] = useState(null);
   const [boards, setBoards] = useState(null);           // null: menu closed
   const [ghost, setGhost] = useState(null);
+  const [cutting, setCutting] = useState(null);         // {id, mode}: the scissors are out
   const [past, setPast] = useState([]);
   const canvas = useRef(null), abort = useRef(null), dragged = useRef(false), turn = useRef({});
   const now = useRef({}); now.current = { nodes, edges, target };
 
   // ---- state --------------------------------------------------------
-  const commit = useCallback((before) => setPast((p) => [...p.slice(-40), { nodes: before || now.current.nodes, edges: now.current.edges }]), []);
+  const commit = useCallback((before) => {
+    const was = { nodes: before || now.current.nodes, edges: now.current.edges };      // read now: the action that follows changes it
+    setPast((p) => [...p.slice(-40), was]);
+  }, []);
   const undo = () => setPast((p) => {
     if (!p.length) return p;
     const s = p[p.length - 1]; setNodes(s.nodes); setEdges(s.edges); select([]); setDetail(null);
@@ -74,7 +81,7 @@ export default function App() {
   });
   const patch = useCallback((id, fields) => setNodes((ns) => ns.map((n) => (n.id === id ? { ...n, ...(typeof fields === "function" ? fields(n) : fields) } : n))), []);
   const get = (id) => now.current.nodes.find((n) => n.id === id);
-  const inset = (withDetail) => ({ l: library && WIDE() ? 330 : 90, r: withDetail && WIDE() ? 430 : 60 });
+  const inset = (withDetail) => ({ l: library && WIDE() ? 430 : 110, r: withDetail && WIDE() ? 430 : 60 });
 
   /** Puts nodes on the board at once, so that later steps of the same action already see them. */
   const put = (...add) => { now.current.nodes = [...now.current.nodes, ...add]; setNodes((ns) => [...ns, ...add]); return add; };
@@ -95,7 +102,13 @@ export default function App() {
     if (list.length) canvas.current?.show(bounds(list), inset(false));
   }, 60);
 
-  useEffect(() => { try { localStorage.setItem(STORE, JSON.stringify({ nodes: nodes.map(({ busy: _, ...n }) => n), edges, name })); } catch {} }, [nodes, edges, name]);
+  useEffect(() => { load().then((s) => { if (s) { setNodes(s.nodes); setEdges(s.edges); setName(s.name); } setFirst(s); }); }, []);
+  const snapshot = () => ({ nodes: now.current.nodes.map(({ busy: _, enter: __, editing: ___, ...n }) => n), edges: now.current.edges, name });
+  useEffect(() => {
+    if (first === undefined) return;
+    const t = setTimeout(() => keep(STORE, snapshot()), 400);
+    return () => clearTimeout(t);
+  }, [nodes, edges, name, first]);
   useEffect(() => {
     let timer;
     const ask = () => api.shopStatus().then((s) => { setStock(s); if (!s || s.loading) timer = setTimeout(ask, 2000); });
@@ -105,18 +118,24 @@ export default function App() {
 
   // The first visit opens on a finished example rather than on an empty wall.
   useEffect(() => {
-    if (first || !stock?.ready || now.current.nodes.length) return;
+    if (first !== null || !stock?.ready || now.current.nodes.length) return;
     api.looks("", "women").then((l) => {
       if (now.current.nodes.length) return;
-      const pick = ["Prada", "Gucci"].map((h) => l.find((x) => x.house === h)).filter(Boolean);
-      const f = { id: uid(), kind: "frame", name: "Start here", x: 0, y: 0, w: 430, h: 460 };
-      put(f, ...pick.map((x, i) => ({ id: uid(), kind: "look", ...x, w: WIDTH.look, parent: f.id, x: 24 + i * 198, y: 60 })));
-      const o = outfitNode({ x: 560, y: 0 });
-      put(o); link(f.id, o.id); setTarget(o.id);
-      setTimeout(() => { setNodes((ns) => tidy(ns, f.id)); reveal([f.id, o.id]); }, 700);
-      setNotice({ text: "The outfit is fitted from the moodboard. Pull another look into it and watch it change." });
+      const [a, b] = ["Prada", "Hermès"].map((h) => l.find((x) => x.house === h) || l[0]);
+      const f = { id: uid(), kind: "frame", name: "Start here", x: 0, y: 0, w: 780, h: 640, paper: "bone" };
+      const of = (more) => ({ id: uid(), parent: f.id, ...more });
+      const chips = ["#b98a52", "#7a2a22", "#d3b45a", "#8fb0c4"].map((hex, i) => of({ kind: "colour", hex, x: 30 + i * 78, y: 500 + (i % 2) * 8, rot: i % 2 ? 2 : -2 }));
+      put(f,
+        of({ kind: "look", ...a, x: 262, y: 104, w: 312, rot: -2, edge: "torn", ratio: 1.5 }),
+        of({ kind: "look", ...b, x: 556, y: 296, w: 196, rot: 4, edge: "tape", ratio: 1.5 }),
+        of({ kind: "look", ...b, x: 40, y: 258, w: 232, rot: 3, edge: "paper", crop: { x: .22, y: .16, w: .56, h: .34 }, ratio: .91 }),
+        of({ kind: "look", ...a, x: 560, y: 70, w: 165, rot: -5, edge: "paper", crop: { x: .2, y: .42, w: .36, h: .22 }, ratio: .92 }),
+        ...chips, of({ kind: "text", text: "soft armour", style: "headline", size: 60, x: 32, y: 84, w: 215 }));
+      const o = outfitNode({ x: 900, y: 0 });
+      put(o); link(f.id, o.id); setTarget(o.id); reveal([f.id, o.id]);
+      setNotice({ text: "This is a moodboard, and the outfit follows it. Move, cut, layer, or throw everything out and pin your own." });
     }).catch(() => {});
-  }, [stock?.ready]);
+  }, [stock?.ready, first]);
 
   // ---- outfits ------------------------------------------------------
   const outfitNode = (at, fit = {}, more = {}) => ({ id: uid(), kind: "outfit", w: WIDTH.outfit, ...at, fit: { ...NO_FIT, ...fit }, enter: true, ...more });
@@ -126,7 +145,7 @@ export default function App() {
     const o = get(id); if (!o) return null;
     const fit = { ...o.fit, ...change };
     const src = sourcesOf(feeding(now.current.nodes, now.current.edges, id));
-    const recipe = src.count ? clean({ looks: src.looks, items: src.items, words: src.words }) : o.recipe;
+    const recipe = src.count ? clean(src.recipe) : o.recipe;
     if (!recipe) return null;
     const mine = (turn.current[id] = (turn.current[id] || 0) + 1);
     now.current.nodes = now.current.nodes.map((n) => (n.id === id ? { ...n, fit } : n));
@@ -135,10 +154,11 @@ export default function App() {
       const card = src.photos.length ? await api.shopPhotos(src.photos, { ...recipe, ...clean(fit) }) : await api.shopOutfit({ ...recipe, ...clean(fit) });
       if (turn.current[id] !== mine) return null;
       const fine = card.type === "outfit";
+      if (card.roles) src.photos.forEach((p, i) => p.role === "auto" && card.roles[i] && patch(p.id, { role: card.roles[i] }));
       patch(id, { busy: false, key: src.key, error: fine ? null : card.note || "Nothing fits.", ...(fine ? { card, recipe: src.photos.length ? null : recipe } : {}) });
       return fine ? card : null;
     } catch {
-      if (turn.current[id] === mine) patch(id, { busy: false, key: src.key, error: src.photos.length ? "Photos cannot be read: the vision model is not running." : "The shop did not answer. Is FashionDealRadar's database in place?" });
+      if (turn.current[id] === mine) patch(id, { busy: false, key: src.key, error: "The shop did not answer. Is FashionDealRadar's database in place?" });
       return null;
     }
   }, [patch]);
@@ -288,23 +308,37 @@ export default function App() {
     setBusy("One moment");
     const to = await api.route(text, current).catch(() => ({ to: "ask" }));
     if (to.to === "refine") { setBusy(""); return change(to.change); }
+    if (to.to === "moodboard") return makeBoard(to.q);
+    if (to.to === "pictures") { setBusy(""); setSearch(to.q); setLibrary(true); return reply(`Pictures of **${to.q}** are in the panel on the left.`, [["Make a moodboard of it", () => makeBoard(to.q)]]); }
     if (to.to === "house") return about(to.house, text);
     if (to.to === "shop") return shop(text);
     return ask(text, selected[0]);
   };
 
-  // ---- pictures -----------------------------------------------------
-  /** Pins something to the moodboard in use: the selected one, else the latest, else a new one. */
+  // ---- pictures ------------------------------------------------------
+  /** The moodboard in use: the selected one (or the one something selected lies on), else the latest, else a new one. */
+  const board = () => {
+    const all = now.current.nodes, frames = all.filter((n) => n.kind === "frame");
+    const near = all.filter((n) => selected.includes(n.id)).map((n) => (n.kind === "frame" ? n.id : n.parent));
+    return frames.find((n) => near.includes(n.id)) || frames[frames.length - 1]
+      || put({ id: uid(), kind: "frame", name: "", w: WIDTH.frame, h: 640, ...beside(null, WIDTH.frame, 640) })[0];
+  };
+  /** Pins something where the board has room; whatever lies there already stays where it was put. */
   const pin = (payload) => {
     commit();
-    const frames = now.current.nodes.filter((n) => n.kind === "frame");
-    let f = frames.find((n) => selected.includes(n.id)) || frames[frames.length - 1];
-    if (!f) [f] = put({ id: uid(), kind: "frame", name: "", w: 430, h: 460, ...beside(null, 430, 460) });
-    const kids = now.current.nodes.filter((n) => n.parent === f.id);
-    put({ id: uid(), ...payload, w: WIDTH[payload.kind] || 180, parent: f.id, enter: true, x: f.x + 24, y: kids.length ? bounds(kids).y + bounds(kids).h + 18 : f.y + 60 });
-    setTimeout(() => setNodes((ns) => tidy(ns, f.id)), 40);
-    setTimeout(() => setNodes((ns) => tidy(ns, f.id)), 600);                // again once the picture has its real height
-    if (now.current.nodes.length <= 2) reveal([f.id]);
+    const had = now.current.nodes.length, f = board(), n = { id: uid(), ...payload, parent: f.id, enter: true };
+    n.w = payload.w || (payload.w0 && payload.h0 ? Math.max(150, Math.min(300, 210 * Math.sqrt(payload.w0 / payload.h0))) : WIDTH[payload.kind] || 220);
+    if (payload.w0 && payload.h0) n.ratio = payload.h0 / payload.w0;
+    const h = PICTURE.has(n.kind) ? n.w * ratioOf(n) : 100;
+    put({ ...n, ...roomIn(now.current.nodes, f, n.w, h) });
+    if (n.kind === "garment") peel(n);
+    if (!had) reveal([f.id]);
+    return n;
+  };
+  /** Shop photos lose their studio background, if there is one. */
+  const peel = async (n) => {
+    const cut = await api.cutOut(readable(n.item.image)).catch(() => null);
+    if (cut) patch(n.id, { cut, ratio: undefined });
   };
   const pull = (e, payload) => {
     if (e.button) return;
@@ -328,20 +362,123 @@ export default function App() {
   };
   const drop = (payload, at) => {
     commit();
-    const w = WIDTH[payload.kind] || 180, f = frameAt(now.current.nodes, at.x, at.y);
-    put({ id: uid(), ...payload, w, x: at.x - w / 2, y: at.y - 100, parent: f?.id || null, enter: true });
-    if (f) setTimeout(() => setNodes((ns) => hug(ns, f.id)), 80);
+    const w = payload.w || WIDTH[payload.kind] || 220, n = { id: uid(), ...payload, w, enter: true, parent: frameAt(now.current.nodes, at.x, at.y)?.id || null };
+    if (payload.w0 && payload.h0) n.ratio = payload.h0 / payload.w0;
+    n.x = at.x - w / 2; n.y = at.y - (PICTURE.has(n.kind) ? (w * ratioOf(n)) / 2 : 30);
+    put(n); select([n.id]);
+    if (n.kind === "garment") peel(n);
   };
   const addPhoto = async (file, at) => {
     try {
-      const payload = { kind: "image", src: await shrink(file) };
+      const payload = { kind: "image", src: await shrink(file, 1000), title: file.name?.replace(/\.\w+$/, "") || "Your picture", role: "auto" };
       if (at) drop(payload, at); else pin(payload);
     } catch { reply("That file is not a picture."); }
+  };
+  const addUrl = (url, at) => { const p = { kind: "image", src: readable(url), link: url, title: "From the web", role: "auto" }; if (at) drop(p, at); else pin(p); };
+  /** Anything dragged in from outside: files, a picture from a web page, or text. */
+  const dropIn = (data, at) => {
+    const files = [...data.files].filter((f) => f.type.startsWith("image/"));
+    if (files.length) return files.forEach((f, i) => addPhoto(f, { x: at.x + i * 40, y: at.y + i * 30 }));
+    const src = (data.getData("text/html").match(/<img[^>]+src="(https?:[^"]+)"/) || [])[1]?.replace(/&amp;/g, "&");
+    const url = src || data.getData("text/uri-list").split("\n").find((l) => /^https?:/.test(l)), text = data.getData("text/plain").trim();
+    if (url) addUrl(url, at); else if (text) drop({ kind: "text", text: text.slice(0, 200), style: "headline" }, at);
+  };
+  useEffect(() => {
+    const paste = (e) => {
+      if (e.target.closest?.("input, textarea")) return;
+      const files = [...e.clipboardData.files].filter((f) => f.type.startsWith("image/")), text = e.clipboardData.getData("text/plain").trim();
+      if (files.length) files.forEach((f) => addPhoto(f));
+      else if (/^https?:\/\/\S+$/.test(text)) addUrl(text);
+      else if (text) pin({ kind: "text", text: text.slice(0, 200), style: "headline" });
+    };
+    window.addEventListener("paste", paste);
+    return () => window.removeEventListener("paste", paste);
+  });
+  /** Colours are read once per picture; they tint the room, and those of mood pictures lead the outfit. */
+  const seen = async (id) => {
+    const n = get(id); if (!n || n.colours) return;
+    const colours = await coloursOf(n.kind === "garment" ? n.cut || readable(n.item.image) : srcOf(n)).catch(() => null);
+    if (colours) patch(id, { colours });
+  };
+  const takeColours = async (n) => {
+    const hexes = (n.colours || await coloursOf(n.kind === "garment" ? readable(n.item.image) : srcOf(n)).catch(() => [])).slice(0, 5);
+    if (!hexes.length) return reply("The colours of this picture could not be read.");
+    commit();
+    const y = n.y + heightOf(n) + 18;
+    select(put(...hexes.map((hex, i) => ({ id: uid(), kind: "colour", hex, w: 72, x: n.x + i * 60, y, rot: i % 2 ? 2 : -2, parent: n.parent, enter: true }))).map((c) => c.id));
+  };
+  const cutAuto = async (n, what) => {
+    setBusy("Cutting it out");
+    try {
+      const cut = await api.cutOut(n.kind === "garment" ? readable(n.item.image) : n.src || api.assetUrl(n.image), what);
+      if (cut) { commit(); patch(n.id, { cut, whole: n.whole || { crop: n.crop, clip: n.clip, ratio: n.ratio }, crop: undefined, clip: undefined, ratio: undefined, edge: n.edge === "torn" || n.edge === "tape" ? "none" : n.edge }); }
+      else reply(what === "clothes" ? "No clothes found in this picture." : "There is no clear subject here. Take the scissors and cut it by hand.", [["Scissors", () => setCutting({ id: n.id, mode: "free" })]]);
+    } catch { reply("The picture could not be cut: the backend did not answer."); }
+    finally { setBusy(""); }
+  };
+  const copy = (ids) => {
+    commit();
+    const add = now.current.nodes.filter((n) => ids.includes(n.id) && FREE.has(n.kind)).map((n) => ({ ...n, id: uid(), x: n.x + 22, y: n.y + 22 }));
+    put(...add); select(add.map((n) => n.id));
+    return add.map((n) => n.id);
+  };
+  const layer = (ids, up) => { commit(); setNodes((ns) => { const a = ns.filter((n) => ids.includes(n.id)), b = ns.filter((n) => !ids.includes(n.id)); return up ? [...b, ...a] : [...a, ...b]; }); };
+
+  // ---- whole moodboards ------------------------------------------------
+  /** "moodboard: rainy Berlin": pictures from everywhere, their colours and the words, already laid out. */
+  const makeBoard = async (q) => {
+    if (!q) { place("frame"); return reply("An empty moodboard. Drop, paste or search for anything."); }
+    setBusy("Collecting pictures");
+    try {
+      const { pictures, missing } = await api.inspire(q);
+      const take = (test, n) => pictures.filter(test).slice(0, n);
+      const chosen = [...take((p) => p.kind === "image" && p.street === undefined, 5), ...take((p) => p.kind === "look", 2), ...take((p) => p.street !== undefined, 1)];
+      if (!chosen.length) return reply(`Nothing found for “${q}”. Try other words.`);
+      commit();
+      const f = { id: uid(), kind: "frame", name: "", w: 960, h: 680, paper: "white", ...beside(null, 960, 680) };
+      const edges = ["none", "paper", "torn", "none", "tape"];
+      put(f, ...chosen.map((p, i) => ({ id: uid(), ...p, w: 240, ratio: p.w0 && p.h0 ? p.h0 / p.w0 : p.kind === "look" ? 1.5 : 1.25, edge: edges[i % 5], parent: f.id, x: f.x, y: f.y, enter: true })),
+        { id: uid(), kind: "text", text: q, style: "headline", size: q.length > 18 ? 38 : 54, w: 460, parent: f.id, x: f.x, y: f.y });
+      setNodes((ns) => collage(ns, f.id)); select([f.id]); reveal([f.id]); setTarget(null);
+      setSearch(q); setLibrary(WIDE());
+      reply(`A board for **${q}**. Swap pictures, cut them, or deal the layout again.${missing.includes("web") ? " The web did not answer, so it is made from runway and street photos." : ""}`, [["Dress me from this", () => dressFrom([f.id])], ["Undo", undo]]);
+      palette(f, chosen.slice(0, 4).map((p) => api.assetUrl(p.thumb || p.src || p.image)));      // follows once the pictures are there
+    } catch { reply("The picture search did not answer."); }
+    finally { setBusy(""); }
+  };
+  const palette = async (f, srcs) => {
+    const found = (await Promise.all(srcs.map((s) => coloursOf(s, 2).catch(() => [])))).flat();
+    if (!get(f.id)) return;
+    put(...[...new Set(found)].slice(0, 5).map((hex, i) => ({ id: uid(), kind: "colour", hex, w: 84, parent: f.id, rot: i % 2 ? 2 : -2, x: f.x + 26 + i * 72, y: f.y + f.h - 132, enter: true })));
+  };
+  /** The outfit as a collage of cut-out clothes, laid out the way they are worn. */
+  const layOut = async (id) => {
+    const o = get(id), slots = o?.card?.slots || []; if (!slots.length) return;
+    setBusy("Cutting out the clothes");
+    const cuts = await Promise.all(slots.map((s) => api.cutOut(readable(s.options[0].image)).catch(() => null)));
+    commit(); setBusy("");
+    const W = 760, H = 860, spot = beside(id, W, H);
+    const f = { id: uid(), kind: "frame", name: o.card.title, w: W, h: H, paper: "bone", ...spot };
+    const at = { outer: [.30, .32, .42, -3], top: [.62, .30, .34, 2], dress: [.45, .42, .46, 0], bottom: [.57, .63, .34, 1], shoes: [.27, .84, .27, -4], bag: [.83, .74, .24, 5], hat: [.84, .16, .22, 6] };
+    put(f, ...["dress", "bottom", "top", "outer", "shoes", "bag", "hat"].flatMap((slot) => slots.map((s, i) => [s, cuts[i]]).filter(([s]) => s.slot === slot)).map(([s, cut]) => {
+      const [cx, cy, w, rot] = at[s.slot] || [.5, .5, .3, 0];
+      return { id: uid(), kind: "garment", item: s.options[0], cut, w: w * W, rot, parent: f.id, x: f.x + (cx - w / 2) * W, y: f.y + cy * H - w * W * .62, enter: true };
+    }));
+    select([f.id]); reveal([f.id]);
+  };
+  const savePicture = async (f) => {
+    setBusy("Painting the picture");
+    try {
+      const url = await picture(f, now.current.nodes.filter((n) => n.parent === f.id)), a = document.createElement("a");
+      a.href = url; a.download = `${(f.name || "moodboard").replace(/[\\/:]+/g, " ")}.png`; a.click();
+      reply("The board is in your downloads as a PNG.");
+    } catch { reply("The picture could not be saved."); }
+    finally { setBusy(""); }
   };
   const review = async (n, src, occasion) => {
     setBusy("Looking at the picture");
     try {
-      const res = await api.analyzeDataUrl(src, occasion);
+      const res = await api.analyzeAny(typeof src === "string" ? src : srcOf(src), occasion);
       commit();
       const [c] = put({ id: uid(), kind: "card", type: res.card.type, card: res.card, w: 420, ...beside(n.id, 420, 420), enter: true });
       link(n.id, c.id); reveal([n.id, c.id]); reply("The review is on the board.");
@@ -398,16 +535,19 @@ export default function App() {
     const f = { id: uid(), kind: "frame", name: "", x: b.x - 24, y: b.y - 60, w: b.w + 48, h: b.h + 84 };
     setNodes((ns) => [f, ...ns.map((n) => (ids.includes(n.id) ? { ...n, parent: f.id } : n))]); select([f.id]);
   };
-  const place = (kind, more) => {
+  const place = (kind, value) => {
     commit();
-    const w = WIDTH[kind], h = more.h || 200;
-    const [n] = put({ id: uid(), kind, w, ...beside(null, w, h), enter: true, ...more });
-    select([n.id]); if (kind === "frame") reveal([n.id]);
+    const more = { frame: { name: "", h: 640 }, text: { text: "", style: "headline", editing: true }, colour: { hex: value }, sketch: { strokes: [] } }[kind], w = WIDTH[kind];
+    if (kind === "frame") { const [n] = put({ id: uid(), kind, w, ...beside(null, w, 640), ...more, enter: true }); select([n.id]); return reveal([n.id]); }
+    const f = now.current.nodes.some((n) => n.kind === "frame") ? board() : null;
+    const spot = f ? roomIn(now.current.nodes, f, w, 120) : beside(null, w, 120);
+    const [n] = put({ id: uid(), kind, w, ...spot, parent: f?.id || null, ...more, enter: true });
+    select([n.id]);
   };
   const save = async () => {
     const title = name.trim() || `Board ${new Date().toLocaleDateString("en-GB")}`;
     setName(title);
-    try { await api.saveBoard(title, { nodes: nodes.map(({ busy: _, ...n }) => n), edges, name: title }); reply(`Saved as “${title}”.`); if (boards) openBoards(); }
+    try { await api.saveBoard(title, { ...snapshot(), name: title }); reply(`Saved as “${title}”.`); if (boards) openBoards(); }
     catch { reply("The board could not be saved: the backend did not answer."); }
   };
   const openBoards = () => api.listBoards().then(setBoards).catch(() => setBoards([]));
@@ -423,9 +563,13 @@ export default function App() {
   useEffect(() => {
     const key = (e) => {
       const typing = e.target.closest?.("input, textarea");
-      if (e.key === "Escape") { setDetail(null); select([]); setBoards(null); }
+      if (e.key === "Escape") { setCutting(null); setDetail(null); select([]); setBoards(null); }
       if (typing) return;
       if ((e.metaKey || e.ctrlKey) && e.key === "z") { e.preventDefault(); undo(); }
+      if ((e.metaKey || e.ctrlKey) && e.key === "d" && selected.length) { e.preventDefault(); copy(selected); }
+      if ((e.key === "]" || e.key === "[") && selected.length) layer(selected, e.key === "]");
+      const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+      if (step && selected.length) { e.preventDefault(); const k = e.shiftKey ? 20 : 4; setNodes((ns) => ns.map((n) => (selected.includes(n.id) || selected.includes(n.parent) ? { ...n, x: n.x + step[0] * k, y: n.y + step[1] * k } : n))); }
       if ((e.key === "Delete" || e.key === "Backspace") && selected.length) { e.preventDefault(); remove(selected); }
     };
     window.addEventListener("keydown", key);
@@ -435,29 +579,63 @@ export default function App() {
   const actions = (sel) => {
     const ids = sel.map((n) => n.id), n = sel[0], kids = nodes.filter((k) => k.parent === n.id);
     const del = ["Delete", () => remove(ids), "danger"];
-    if (sel.length > 1) return [["Dress me from these", () => dressFrom(ids), "primary"], ["Make a moodboard", () => group(ids)], ["Ask the stylist", () => { heard("How do these work together?"); ask("How do these work together as one direction? Be specific.", n.id, sel); }], del];
+    if (sel.length > 1) {
+      const f = sel.every((x) => x.parent && x.parent === n.parent);
+      return [["Dress me from these", () => dressFrom(ids), "primary"], ...(f ? [] : [["Make a moodboard", () => group(ids)]]), ["Copy", () => copy(ids)], ["To front", () => layer(ids, true)], ["To back", () => layer(ids, false)],
+        ["Ask the stylist", () => { heard("How do these work together?"); ask("How do these work together as one direction? Be specific.", n.id, sel); }], del];
+    }
     const talk = (label, text) => [label, () => { heard(text); ask(text, n.id); }];
+    const change = (fields) => { commit(); patch(n.id, fields); };
+    const relay = (how) => { commit(); setNodes((ns) => how(ns, n.id)); };
+    const house = n.kind === "look" && n.title.split(" — ")[0];
+    const layers = [["Bring to front", () => layer(ids, true)], ["Send to back", () => layer(ids, false)], ["Copy", () => copy(ids)]];
+    const edgesOf = [["none", "Plain"], ["paper", "White border"], ["torn", "Torn"], ["tape", "Taped"]].filter(([e]) => !(n.cut && e === "torn")).map(([edge, name]) => [name, () => change({ edge }), (n.edge || "none") === edge]);
+    const cuts = [["Scissors: cut around it", () => setCutting({ id: n.id, mode: "free" })], ["Scissors: straight cut", () => setCutting({ id: n.id, mode: "box" })], ["Only the subject", () => cutAuto(n)],
+      ...(n.kind === "garment" ? [] : [["Only the clothes", () => cutAuto(n, "clothes")]]),
+      ...(n.cut || n.crop ? [["Back to the whole picture", () => change({ cut: undefined, crop: undefined, clip: undefined, ratio: undefined, whole: undefined })]] : [])].filter(([label]) => !(n.cut && label.startsWith("Scissors")));
+    const refitAll = () => setNodes((ns) => ns.map((x) => (x.kind === "outfit" ? { ...x, key: null } : x)));
+    const roles = n.role !== undefined || n.kind === "look" ? [["Read it as an outfit", () => { change({ role: "wear" }); refitAll(); }, n.role === "wear" || (n.kind === "look" && n.role !== "mood")],
+      ["Only its mood and colours", () => { change({ role: "mood" }); refitAll(); }, n.role === "mood"]] : [];
     const by = {
-      frame: () => (kids.length ? [["Dress me from this", () => dressFrom(ids), "primary"], ["Tidy up", () => { commit(); setNodes((ns) => tidy(ns, n.id)); }], talk("Ask the stylist", "Describe the mood of this board and what would complete it.")] : []),
-      look: () => [["Dress me like this", () => dressFrom(ids), "primary"], ["More like it", () => { setSearch(n.title.split(" — ")[0] + " " + (n.title.match(/\d{4}/) || [""])[0]); setLibrary(true); }], ["About the house", () => about(n.title.split(" — ")[0], `Tell me about ${n.title.split(" — ")[0]}`)]],
-      garment: () => [["Build an outfit", () => dressFrom(ids), "primary"], ["Details", () => setDetail({ node: n.id })], ["More like it", () => act("similar", n.item, n.id)], ["For less", () => act("cheaper", n.item, n.id)]],
-      image: () => [["Dress me like this", () => dressFrom(ids), "primary"], ["Review the look", () => review(n, n.src)]],
-      text: () => (n.text.trim() ? [["Dress me from this", () => dressFrom(ids), "primary"], talk("Ask the stylist", n.text.trim())] : []),
+      frame: () => [...(kids.length ? [["Dress me from this", () => dressFrom(ids), "primary"], ["Arrange", [["Collage, dealt anew", () => relay(collage)], ["Even columns", () => relay(grid)]]]] : []),
+        ["Paper", Object.entries(PAPERS).map(([id, hex]) => [id[0].toUpperCase() + id.slice(1), () => change({ paper: id }), (n.paper || "white") === id]).concat(kids.filter((k) => k.kind === "colour").slice(0, 4).map((k) => [k.hex.toUpperCase(), () => change({ paper: k.hex }), n.paper === k.hex]))],
+        ...(kids.length ? [["Save as picture", () => savePicture(n)], talk("Ask the stylist", "Describe the mood of this board and what would complete it.")] : [])],
+      look: () => [["Dress me like this", () => dressFrom(ids), "primary"], ["Cut", cuts], ["Edge", edgesOf], ["Take its colours", () => takeColours(n)],
+        ["More", [...layers, ["Mirror", () => change({ flip: !n.flip })], ...roles, ["More looks like it", () => { setSearch(`${house} ${(n.title.match(/\d{4}/) || [""])[0]}`); setLibrary(true); }], [`About ${house}`, () => about(house, `Tell me about ${house}`)]]]],
+      image: () => [["Dress me from this", () => dressFrom(ids), "primary"], ["Cut", cuts], ["Edge", edgesOf], ["Take its colours", () => takeColours(n)],
+        ["More", [...layers, ["Mirror", () => change({ flip: !n.flip })], ...roles, ["Review it as a look", () => review(n, n)], ...(n.link ? [["Where it is from", () => window.open(n.link, "_blank", "noreferrer")]] : [])]]],
+      garment: () => [["Build an outfit", () => dressFrom(ids), "primary"], ["Details", () => setDetail({ node: n.id })], ["Cut", cuts], ["Edge", edgesOf],
+        ["More", [...layers, ["Mirror", () => change({ flip: !n.flip })], ["Take its colours", () => takeColours(n)], ["More like it", () => act("similar", n.item, n.id)], ["For less", () => act("cheaper", n.item, n.id)]]]],
+      text: () => [["Write", () => patch(n.id, { editing: true })], ["Style", [["headline", "Headline"], ["plain", "Plain"], ["clipping", "Newspaper clipping"]].map(([style, name]) => [name, () => change({ style }), (n.style || "headline") === style])], ["Dress me from this", () => dressFrom(ids)], ["Find pictures", () => { setSearch(n.text.trim()); setLibrary(true); }], ["More", [...layers, ["Ask the stylist", () => { heard(n.text); ask(n.text.trim(), n.id); }]]]],
+      colour: () => [["Dress me in this", () => dressFrom(ids), "primary"], ...(n.parent ? [["Paper in this colour", () => { commit(); patch(n.parent, { paper: n.hex }); }]] : []), ["More", layers]],
       sketch: () => [["Read the silhouette", () => review(n, sketchImage(n), "hand-drawn silhouette sketch"), "primary"], ["Clear", () => { commit(); patch(n.id, { strokes: [] }); }]],
       outfit: () => [["Change it in words", () => { setTarget(n.id); document.querySelector(".ask .field input")?.focus(); }], talk("Ask the stylist why it works", "Why does this outfit work, and what would you change?")],
     }[n.kind];
     return [...(by ? by() : [talk("Ask further", "Expand on this and suggest a next step.")]), del];
   };
 
-  const on = { patch, refit, another, pull, pin, say, ask, shop: (t) => { heard(t); shop(t); }, pulled: () => dragged.current,
+  const on = { patch, refit, another, copy, seen, layOut,
+    write: (at) => { commit(); const [n] = put({ id: uid(), kind: "text", text: "", style: "headline", editing: true, w: WIDTH.text, x: at.x, y: at.y - 26, parent: frameAt(now.current.nodes, at.x, at.y)?.id || null }); select([n.id]); },
+    open: (n, e) => { if (n.kind === "text") patch(n.id, { editing: true }); else if (n.kind === "colour") e.currentTarget.querySelector("input")?.click(); else if (n.kind === "garment") setDetail({ node: n.id }); else if (PICTURE.has(n.kind) && !n.cut) setCutting({ id: n.id, mode: "free" }); else if (n.kind === "frame" && !e.target.closest("input")) on.write(canvas.current.world(e.clientX, e.clientY)); },
+    snip: (n, pts, h) => { const p = snip(n, pts, h); if (p) { commit(); put({ ...p, edge: n.edge === "none" || !n.edge ? "paper" : n.edge, colours: undefined }); } },
+    pull, pin, say, ask, shop: (t) => { heard(t); shop(t); }, pulled: () => dragged.current,
     detail: (d) => { setDetail(d); const n = get(d.node); if (n && WIDE()) canvas.current.peek(bounds([n]), inset(true)); },
     pieces: async (id, { pieces, title }) => { setBusy("Looking through the shops"); try { const card = await api.shopOutfit({ pieces, title }); if (card.slots?.length) placeOutfit(card, id); else reply(card.note || "None of these are in stock."); } catch { reply("The shop did not answer."); } finally { setBusy(""); } } };
   const aim = nodes.find((n) => n.id === target);
+  const air = useMemo(() => tint(nodes), [nodes]);
 
   return (
-    <div className="app" data-library={library} data-detail={!!opened}>
+    <div className="app" data-library={library} data-detail={!!opened} style={air ? { "--hue": air.hue, "--chroma": air.chroma } : undefined}>
       <Canvas ref={canvas} {...{ nodes, edges, selected, select, setNodes, commit, on, link: (a, b) => { commit(); link(a, b); }, dressFrom, actions, detail }}
-        unlink={(id) => { commit(); setEdges((es) => es.filter((e) => e.id !== id)); }} dropFile={addPhoto} edge={library && WIDE() ? 310 : 0} />
+        unlink={(id) => { commit(); setEdges((es) => es.filter((e) => e.id !== id)); }} drop={dropIn} edge={library && WIDE() ? 410 : 90} cutting={cutting}
+        cutBar={cutting && (
+          <div className="bar cutbar">
+            <span>{cutting.mode === "box" ? "Drag a box over what you want" : "Draw around what you want"}. Every piece comes off as its own cut-out.</span>
+            <button data-on={cutting.mode === "free"} onClick={() => setCutting({ ...cutting, mode: "free" })}>Freehand</button>
+            <button data-on={cutting.mode === "box"} onClick={() => setCutting({ ...cutting, mode: "box" })}>Straight</button>
+            <button className="primary" onClick={() => setCutting(null)}>Done</button>
+          </div>
+        )} />
 
       <header className="top">
         <h1>Fashion<em>Graph</em></h1>
@@ -477,15 +655,10 @@ export default function App() {
         <p className="stock">{stock?.ready ? `${stock.items.toLocaleString("en")} pieces in ${stock.shops} shops, prices of ${day(stock.as_of)}` : stock ? "Opening the shops…" : "Backend offline"}</p>
       </header>
 
-      <div className="tools" role="toolbar" aria-label="Add to the board">
-        <button aria-pressed={library} onClick={() => setLibrary(!library)}>Runway</button>
-        <button onClick={() => place("frame", { name: "", w: 430, h: 460 })}>Moodboard</button>
-        <button onClick={() => place("text", { text: "", editing: true })}>Note</button>
-        <button onClick={() => place("sketch", { strokes: [] })}>Sketch</button>
-      </div>
-      {library && <Library on={on} search={search} setSearch={setSearch} close={() => setLibrary(false)} />}
+      <Dock open={library} toggle={() => setLibrary(!library)} add={place} />
+      {library && <Inspire on={on} search={search} setSearch={setSearch} close={() => setLibrary(false)} addFiles={(fs) => fs.forEach((f) => addPhoto(f))} />}
 
-      {!nodes.length && !library && <p className="blank">Open the runway, or say what you want to wear.</p>}
+      {!nodes.length && !library && <p className="blank">Paste a picture, type “moodboard: …”, or double-click to write.</p>}
       <AskBar onSay={say} onPhoto={addPhoto} busy={busy} notice={notice} messages={messages}
         stop={abort.current ? () => abort.current?.abort() : null} target={aim?.card ? aim.card.title : ""} dropTarget={() => setTarget(null)} />
       <div className="zoom">
@@ -496,7 +669,7 @@ export default function App() {
 
       {opened && <Detail key={detail.node + (detail.slot || detail.item)} item={opened.item} label={opened.slot?.label || ""} options={opened.slot?.options} on={on} close={() => setDetail(null)}
         choose={(o) => { commit(); swapIn(opened.n.id, opened.slot, o); setTarget(opened.n.id); }} vote={vote} act={act} />}
-      {ghost && <div className="ghost-drag" style={{ left: ghost.x, top: ghost.y }}>{ghost.payload.kind === "look" ? <img src={api.assetUrl(ghost.payload.image)} alt="" /> : <GarmentPhoto item={ghost.payload.item} />}</div>}
+      {ghost && <div className="ghost-drag" style={{ left: ghost.x, top: ghost.y }}>{ghost.payload.kind === "garment" ? <GarmentPhoto item={ghost.payload.item} width={300} /> : <img src={api.assetUrl(ghost.payload.thumb || ghost.payload.src || ghost.payload.image)} alt="" />}</div>}
     </div>
   );
 }

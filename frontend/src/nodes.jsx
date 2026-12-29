@@ -2,7 +2,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { CardView } from "./cards.jsx";
 import { assetUrl } from "./api.js";
-import { brief, day, eur, photo } from "./board.js";
+import Picture from "./picture.jsx";
+import { brief, day, eur, isDark, photo } from "./board.js";
 
 /** A picture that can be pulled onto the board; a plain click runs *onTap*. */
 export function Pull({ payload, onTap, on, className = "", label, children }) {
@@ -78,14 +79,14 @@ function OutfitNode({ node, on, sources, detail }) {
   const fed = sources.filter((s) => s.kind !== "frame");
   const from = sources.length ? "" : card?.reference?.title;
   const canFit = sources.length > 0 || !!node.recipe;
-  const single = sources.length === 1 && sources[0].kind === "look";
+  const single = fed.length === 1 && fed[0].kind === "look" && sources.length === 1;
   return (
     <section className="sheet outfit" data-busy={!!node.busy} aria-busy={!!node.busy}>
       <header>
         <div>
           <h2>{card?.title || "New outfit"}</h2>
           {from && <p>After {brief(from)}</p>}
-          {!from && fed.length > 1 && <p>Fitted from {fed.length} things on your board. Add or remove one and it changes.</p>}
+          {!from && fed.length > 1 && <p>Fitted from {fed.length} things on your board: their clothes, colours and mood. It follows when they change.</p>}
         </div>
         <output className="total" data-over={over > 0}>{slots.length ? eur(total) : "…"}{was > total && <s>{eur(was)}</s>}</output>
       </header>
@@ -98,6 +99,7 @@ function OutfitNode({ node, on, sources, detail }) {
             ))}
           </div>
           {single && <button className="btn" onClick={() => on.another(node.id)}>Another {sources[0].title.split(" — ")[0]} look</button>}
+          {slots.length > 1 && <button className="btn" onClick={() => on.layOut(node.id)}>Lay it out as a collage</button>}
         </div>
       )}
       <div className="chips">
@@ -116,7 +118,7 @@ function OutfitNode({ node, on, sources, detail }) {
         ))}
         {!slots.length && node.busy && [0, 1, 2, 3].map((i) => <div className="tile ghost" key={i} />)}
       </div>
-      {card?.as_of && <footer>Prices seen {day(card.as_of)}. Pull any piece out to pin it to a moodboard.</footer>}
+      {card?.as_of && <footer>Prices seen {day(card.as_of)}. Pull any piece out onto the board.</footer>}
     </section>
   );
 }
@@ -132,7 +134,7 @@ function RackNode({ node, on, detail }) {
             onOpen={() => on.detail({ node: node.id, item: it.id })} />
         ))}
       </div>
-      {card.as_of && <footer>Prices seen {day(card.as_of)}. Pull any piece out to pin it to a moodboard.</footer>}
+      {card.as_of && <footer>Prices seen {day(card.as_of)}. Pull any piece out onto the board.</footer>}
     </section>
   );
 }
@@ -198,10 +200,23 @@ function HouseNode({ node, on }) {
 function TextNode({ node, on }) {
   const ref = useRef(null);
   const grow = () => { const t = ref.current; if (t) { t.style.height = "auto"; t.style.height = `${t.scrollHeight}px`; } };
-  useEffect(() => { grow(); if (node.editing) ref.current?.focus(); }, []);
+  useEffect(() => { if (node.editing) { grow(); ref.current?.focus(); ref.current?.select(); } }, [node.editing]);
+  const look = { className: `words ${node.style || "headline"}`, style: { fontSize: node.size || (node.style === "plain" ? 18 : 40) } };
+  if (!node.editing) return <div {...look}>{node.text || "Double-click to write"}</div>;
   return (
-    <textarea ref={ref} className="note" rows={1} value={node.text} placeholder="A word, a mood…" aria-label="Note"
-      onChange={(e) => { on.patch(node.id, { text: e.target.value }); grow(); }} onBlur={() => on.patch(node.id, { editing: false })} />
+    <textarea ref={ref} {...look} rows={1} value={node.text} placeholder="A word, a mood…" aria-label="Text"
+      onChange={(e) => { on.patch(node.id, { text: e.target.value }); grow(); }} onBlur={() => on.patch(node.id, { editing: false })}
+      onKeyDown={(e) => { if (e.key === "Escape") e.currentTarget.blur(); }} />
+  );
+}
+
+function ColourNode({ node, on }) {
+  return (
+    <div className="paint">
+      <span style={{ background: node.hex }} />
+      <label title="Double-click to change">{node.hex.toUpperCase()}
+        <input type="color" value={node.hex} tabIndex={-1} aria-label="Colour" onChange={(e) => on.patch(node.id, { hex: e.target.value })} /></label>
+    </div>
   );
 }
 
@@ -227,23 +242,25 @@ function SketchNode({ node, on }) {
   );
 }
 
+export const PAPERS = { white: "#ffffff", bone: "#efebe2", news: "#dedad0", kraft: "#c7a77c", slate: "#33383b", black: "#121414" };
+
 function FrameNode({ node, on, empty }) {
+  const paper = PAPERS[node.paper] || node.paper || "#ffffff";
   return (
-    <div className="frame" style={{ height: node.h }}>
-      <input className="frame-name" value={node.name} aria-label="Moodboard name" placeholder="Moodboard" onChange={(e) => on.patch(node.id, { name: e.target.value })} />
-      {empty && <p>Pull runway looks, garments, photos and notes in here.</p>}
+    <div className={`frame paper-${node.paper in PAPERS ? node.paper : "own"}`} data-dark={isDark(paper)} style={{ height: node.h, backgroundColor: paper }}>
+      <input className="frame-name" value={node.name} aria-label="Moodboard name" placeholder="Name this mood" onChange={(e) => on.patch(node.id, { name: e.target.value })} />
+      {empty && <p>Drop, paste or pull in anything that feels right: photos, places, paintings, colours, words, clothes.</p>}
       <span className="resize" onPointerDown={(e) => on.resize(e, node)} data-pull aria-hidden />
     </div>
   );
 }
 
-export function NodeBody({ node, on, sources, empty, detail }) {
+export function NodeBody({ node, on, sources, empty, detail, cutting }) {
   switch (node.kind) {
     case "frame": return <FrameNode node={node} on={on} empty={empty} />;
-    case "look": return <figure className="pic"><img src={assetUrl(node.image)} alt={node.title} draggable={false} /><figcaption>{brief(node.title)}</figcaption></figure>;
-    case "image": return <figure className="pic"><img src={node.src} alt="Your photo" draggable={false} style={{ aspectRatio: "auto" }} /><figcaption>Your photo</figcaption></figure>;
-    case "garment": return <figure className="pic garment"><div className="shot"><GarmentPhoto item={node.item} /></div><figcaption>{node.item.brand}, {eur(node.item.price)}</figcaption></figure>;
+    case "look": case "image": case "garment": return <Picture node={node} on={on} cutting={cutting} />;
     case "text": return <TextNode node={node} on={on} />;
+    case "colour": return <ColourNode node={node} on={on} />;
     case "sketch": return <SketchNode node={node} on={on} />;
     case "outfit": return <OutfitNode node={node} on={on} sources={sources} detail={detail} />;
     case "rack": return <RackNode node={node} on={on} detail={detail} />;

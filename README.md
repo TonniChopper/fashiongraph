@@ -187,8 +187,9 @@ Per-slot reading finds the right colour in 55% of the first ten products, agains
 
 FashionGraph is not a chat box. The front end (React + Vite) is an infinite pin wall where **a connection does something**: whatever a red thread runs from feeds what it runs to.
 
-- **Moodboards** — pull in runway looks, garments, your own photos and notes. A thread from the moodboard to an outfit means *dress me from this*, and the outfit is fitted again whenever the board changes.
-- **The runway library** — 87,547 dated looks, searchable by house, decade or mood ("Prada 1990s", "black velvet"), pulled straight onto the wall.
+- **Moodboards like paper** — pictures of anything, colours, words, clothes. Cut them out by hand or automatically, tear, tape, overlap and turn them; save the board as a picture.
+- **Inspiration from everywhere** — one search over the web, a museum collection, 87,547 runway looks, 48,050 street photos and the shops. Or type "moodboard: rainy Berlin" and start from a finished collage.
+- **A thread means *dress me from this*** — the outfit takes the clothes, colours and mood of the board and is fitted again whenever it changes. Any outfit can be laid out as a collage of cut-out clothes.
 - **Outfits** — real garments with a live budget slider, a swap for every piece, and limits you can read and remove ("all black", "no hat").
 - **One line for everything** — "an outfit like Prada for 600", "cheaper", "who founded Prada?" and open questions are told apart by rules, in English and Russian. Only open questions wait for the language model.
 - **House pages** — founders, designers over time, and each decade with its looks and measured style words. Only checked facts: what a model read out of articles is left out.

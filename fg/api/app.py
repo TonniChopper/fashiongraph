@@ -83,6 +83,10 @@ class Recipe(BaseModel):
     looks: list[int] = []
     items: list[int] = []
     words: str = ""
+    street: list[int] = []
+    palette: list[str] = []
+    tones: list[str] = []
+    roles: list[str] = []
     look: int | None = None
     house: str | None = None
     item_id: int | None = None
@@ -264,7 +268,7 @@ def _shopper() -> Any:
         if "shopper" not in _state:
             try:
                 from fg.shop.stylist import build_shopper
-                _state["shopper"] = build_shopper(kg=_kg(), embedder=_embedder)
+                _state["shopper"] = build_shopper(kg=_kg(), embedder=_embedder, segmenter=_segmenter)
             except Exception as exc:  # noqa: BLE001
                 logger.warning("Shop unavailable (%s).", exc)
                 _state["shopper"] = None
@@ -398,7 +402,7 @@ def create_app() -> Any:
         import re
         import time
         _boards_dir.mkdir(parents=True, exist_ok=True)
-        bid = board.id or (re.sub(r"[^a-z0-9]+", "-", board.name.lower()).strip("-") or "board")
+        bid = board.id or (re.sub(r"[\W_]+", "-", board.name.lower()).strip("-") or "board")
         data = {"id": bid, "name": board.name, "state": board.state, "saved": time.time()}
         (_boards_dir / f"{bid}.json").write_text(_j.dumps(data))
         return {"id": bid, "name": board.name}
@@ -526,16 +530,25 @@ def create_app() -> Any:
 
         def work(shop: Any) -> dict:
             from fg.shop.crops import crop_weight, garment_crops
-            emb = _embedder()
-            if emb is None:
-                raise HTTPException(503, "The vision model is not installed, so photos cannot be read.")
-            photos = [_photo_vector(b) for b in raw]
-            crops = None
-            if len(raw) == 1 and not r.looks and crop_weight() and shop.catalog.heads:
-                crops = garment_crops(_open_image(raw[0]), photos[0], shop.catalog.heads, _segmenter(), emb)
+            emb, heads = _embedder(), shop.catalog.heads
             fit = {k: getattr(r, k) for k in ("budget", "gender", "without", "colours", "mood", "avoid")}
-            pins = [shop.catalog.by_id[i] for i in r.pins if i in shop.catalog.by_id]
-            return shop.blend(r.looks, r.items, photos, words=r.words, pins=pins, crops=crops, **fit)
+            fit["pins"] = [shop.catalog.by_id[i] for i in r.pins if i in shop.catalog.by_id]
+            board = dict(words=r.words, street=r.street, palette=r.palette, tones=r.tones)
+            if emb is None or heads is None:           # without the vision model photos still give their colours
+                card = shop.blend(r.looks, r.items, **board, **fit)
+                return dict(card, note=f"{card['note']} Your photos count by colour only: the vision model is not "
+                                       "running.".strip())
+            vectors = [_photo_vector(b) for b in raw]
+            # "auto": a picture that clearly shows clothes on somebody is an outfit, anything else a mood
+            roles = [role if role in ("wear", "mood") else
+                     ("wear" if sum(p > .5 for p in heads.presence(v, "photo").values()) >= 2 else "mood")
+                     for v, role in zip(vectors, [*r.roles, *["auto"] * len(raw)])]
+            photos = [v for v, x in zip(vectors, roles) if x == "wear"]
+            if len(raw) == 1 and photos and not r.looks and crop_weight():
+                fit["crops"] = garment_crops(_open_image(raw[0]), photos[0], heads, _segmenter(), emb)
+            card = shop.blend(r.looks, r.items, photos, moods=[v for v, x in zip(vectors, roles) if x == "mood"],
+                              **board, **fit)
+            return dict(card, roles=roles)
         return await run_in_threadpool(_shop, work)
 
     @app.post("/shop/outfit")
@@ -547,6 +560,90 @@ def create_app() -> Any:
     def shop_looks(q: str = "", gender: str = "") -> list[dict]:
         """Runway looks to pin: one per house, or those a search finds ("Prada 1990s", "black velvet")."""
         return _shop(lambda s: s.library(q, gender or None))
+
+    # ---- pictures of anything ----
+    @app.get("/inspire")
+    def inspire(q: str = "", source: str = "all", gender: str = "") -> dict:
+        """Pictures for a moodboard. ``source``: web, art, runway, street, shop, or ``all`` of them mixed.
+        ``missing`` names the sources that did not answer."""
+        from concurrent.futures import ThreadPoolExecutor
+
+        from fg.tools.images import search_art, search_web
+        q = q.strip()
+        shop = _shopper()
+        ready = shop is not None and shop.ready
+        if ready:
+            shop.catalog.refresh()
+        few = source == "all"
+        ways: dict[str, Any] = {}
+        if q and source in ("all", "web"):
+            ways["web"] = lambda: search_web(q, 24 if few else 40)
+        if q and source in ("all", "art"):
+            ways["art"] = lambda: search_art(q, 8 if few else 30)
+        if ready and source in ("all", "runway"):
+            ways["runway"] = lambda: [dict(kind="look", **x) for x in shop.library(q, gender or None, 8 if few else 40)]
+        if ready and source in ("all", "street"):
+            ways["street"] = lambda: shop.on_street(q, 8 if few else 40)
+        if ready and q and source == "shop":
+            ways["shop"] = lambda: [dict(kind="garment", item=i) for i in shop.search(q, n=24)["items"]]
+        with ThreadPoolExecutor(5) as pool:
+            jobs = {k: pool.submit(w) for k, w in ways.items()}
+            found = {}
+            for k, job in jobs.items():
+                try:
+                    found[k] = job.result(timeout=20)
+                except Exception as exc:  # noqa: BLE001 — one silent source must not empty the others
+                    logger.warning("inspire: %s failed (%s)", k, exc)
+                    found[k] = []
+        mixed, rows = [], [list(v) for v in found.values()]
+        while any(rows):                               # the web gives two for every one of the others
+            for k, row in zip(found, rows):
+                mixed += [row.pop(0) for _ in range(2 if k == "web" and few else 1) if row]
+        return dict(pictures=mixed, missing=[k for k, v in found.items() if not v])
+
+    @app.get("/image")
+    def image(url: str):
+        """A picture from the web through this backend, so that the browser may cut it and read its colours."""
+        from fastapi.responses import Response
+
+        from fg.tools.images import fetch_image
+        try:
+            raw = fetch_image(url)
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(404, f"No picture there ({exc}).") from exc
+        return Response(raw, media_type="image/png" if raw[:4] == b"\x89PNG" else "image/jpeg",
+                        headers={"Cache-Control": "max-age=604800"})
+
+    @app.get("/street/{i}.jpg")
+    def street_photo(i: int):
+        """A street photo from the local dataset."""
+        from fastapi.responses import FileResponse
+        shop = _shopper()
+        path = shop.street.path(i) if shop is not None and shop.street is not None else None
+        if path is None:
+            raise HTTPException(404, "No such photo.")
+        return FileResponse(path, headers={"Cache-Control": "max-age=604800"})
+
+    @app.post("/cutout")
+    async def cutout(file: UploadFile = File(...), what: str = Form("figure")):
+        """Cuts the subject out of a picture: a transparent PNG, or 422 if there is no clear subject."""
+        from fastapi.concurrency import run_in_threadpool
+        from fastapi.responses import Response
+
+        from fg.vision.cutout import cut_out
+        raw = await file.read()
+
+        def work() -> bytes | None:
+            got = cut_out(_open_image(raw), _segmenter(), what)
+            if got is None:
+                return None
+            out = io.BytesIO()
+            got[0].save(out, "PNG")
+            return out.getvalue()
+        png = await run_in_threadpool(work)
+        if png is None:
+            raise HTTPException(422, "No clear subject in this picture.")
+        return Response(png, media_type="image/png")
 
     @app.post("/route")
     def route_text(body: RouteIn) -> dict:
@@ -560,7 +657,7 @@ def create_app() -> Any:
         q = shop.parse(body.text) if ready else parse(body.text, houses, houses)
         got = route(body.text, q, current=body.current, houses=houses,
                     signed=signed_houses(kg) if kg is not None else ())
-        return got if ready or got["to"] == "house" else {"to": "ask"}
+        return got if ready or got["to"] in ("house", "moodboard", "pictures") else {"to": "ask"}
 
     @app.get("/house/{name}")
     def house(name: str) -> dict:

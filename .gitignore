@@ -46,7 +46,11 @@ experiments/paper/PAPER.pdf
 experiments/paper/pg-*.jpg
 experiments/paper/.paper_nomermaid.md
 # Generated results, KG databases, exports and backups (rebuilt by scripts, kept locally)
-data/kg/
+data/kg/*
+# ...except the hand-written tables the graph is built from
+!data/kg/brands.yaml
+!data/kg/tenures_curated.csv
+!data/kg/executives_curated.csv
 data/boards/
 experiments/out/
 experiments/sparql/

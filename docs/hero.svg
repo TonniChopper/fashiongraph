@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" role="img" aria-label="A moodboard of cut-out pictures, colours and words; a red thread leads from it to an outfit with a price.">
+  <defs>
+    <filter id="s" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="8" stdDeviation="9" flood-color="#141616" flood-opacity=".2"/></filter>
+    <linearGradient id="dusk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9b8a6"/><stop offset=".55" stop-color="#b98a52"/><stop offset="1" stop-color="#7a2a22"/></linearGradient>
+    <linearGradient id="fog" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#dfe6e8"/><stop offset="1" stop-color="#8fb0c4"/></linearGradient>
+    <linearGradient id="sheen" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#8d4a22"/><stop offset=".5" stop-color="#b3682f"/><stop offset="1" stop-color="#7a3d1c"/></linearGradient>
+  </defs>
+  <rect width="1280" height="640" fill="#e9e8e3"/>
+  <text x="48" y="58" font-family="Didot,'Bodoni 72','Bodoni MT',Georgia,serif" font-size="30" font-weight="700" fill="#171818">Fashion<tspan font-style="italic" fill="#d8371f">Graph</tspan></text>
+
+  <g filter="url(#s)"><rect x="48" y="92" width="620" height="500" rx="4" fill="#f3efe5"/></g>
+  <text x="80" y="172" font-family="Didot,'Bodoni 72','Bodoni MT',Georgia,serif" font-size="46" font-weight="700" fill="#171818">soft</text>
+  <text x="80" y="222" font-family="Didot,'Bodoni 72','Bodoni MT',Georgia,serif" font-size="46" font-weight="700" fill="#171818">armour</text>
+
+  <!-- torn picture: an arch at dusk -->
+  <g transform="rotate(-2.5 440 320)" filter="url(#s)">
+    <path fill="#fdfdfb" d="M312 137l22 5 26-7 31 6 24-5 29 7 33-6 27 5 30-6 22 6 21-4 6 33-5 28 7 34-6 31 5 29-6 36 7 30-5 34 6 32-7 28 5 27-28 6-26-6-33 7-29-5-31 6-34-7-27 6-30-5-28 6-27-5-6-29 5-33-7-30 6-35-5-28 7-36-6-31 5-32-7-29z"/>
+    <path fill="url(#dusk)" d="M320 146l30 4 41-4 33 5 40-4 38 4 40-5 32 6-3 40 4 44-5 47 5 42-5 46 5 41-4 44 3 31-41 4-38-5-44 5-37-4-41 4-31-3-24 2 3-40-5-47 5-42-5-45 5-43-5-44 4-44z"/>
+    <path fill="#efe2cd" d="M372 470V300a68 72 0 01136 0v170z"/><path fill="#4d2a20" d="M394 470V306a46 50 0 0192 0v164z"/>
+    <circle cx="522" cy="196" r="21" fill="#f7ead2"/>
+  </g>
+  <!-- white-edged cut-out: a flower -->
+  <g transform="rotate(7 588 214)" filter="url(#s)">
+    <path fill="none" stroke="#fdfdfb" stroke-width="16" stroke-linejoin="round" d="M588 150c24-22 54 2 44 30 30 2 38 38 10 50 14 26-14 50-38 36-10 28-48 26-54-2-28 10-52-20-34-44-26-14-14-50 16-48-8-28 34-46 56-22z"/>
+    <path fill="#c98a95" d="M588 150c24-22 54 2 44 30 30 2 38 38 10 50 14 26-14 50-38 36-10 28-48 26-54-2-28 10-52-20-34-44-26-14-14-50 16-48-8-28 34-46 56-22z"/>
+    <path fill="#a85f6e" d="M588 182c12-10 26 2 22 15 14 2 16 18 4 24 4 14-12 22-22 13-8 10-24 4-22-9-14-2-16-20-4-25-4-14 12-24 22-18z"/><circle cx="592" cy="210" r="9" fill="#5a1a1f"/>
+  </g>
+  <!-- taped picture: sea fog -->
+  <g transform="rotate(4 566 466)" filter="url(#s)"><rect x="488" y="396" width="156" height="142" fill="url(#fog)"/><path fill="#6f93a8" opacity=".55" d="M488 480c40-16 70 10 108-2 20-6 34-8 48-2v62H488z"/><path fill="#4f7389" opacity=".6" d="M488 506c36-10 80 12 156-4v36H488z"/></g>
+  <rect x="526" y="378" width="84" height="26" fill="#e9deb8" opacity=".86" transform="rotate(-3 568 391)"/>
+  <!-- cut-out box: folded cloth -->
+  <g transform="rotate(3 172 352)" filter="url(#s)"><rect x="76" y="272" width="192" height="156" fill="#fdfdfb"/><rect x="84" y="280" width="176" height="140" fill="#8d4a22"/><path fill="none" stroke="#6b3517" stroke-width="5" d="M100 280c22 44-10 92 16 140M136 280c26 52 0 92 22 140M178 280c20 50-8 90 18 140M220 280c18 44 0 96 16 140"/><path fill="none" stroke="#b3682f" stroke-width="3" d="M118 280c20 48-6 96 18 140M160 280c20 48-4 92 20 140M202 280c20 46-6 94 16 140"/></g>
+  <!-- paint chips -->
+  <g font-family="Archivo,Helvetica,Arial,sans-serif" font-size="11" fill="#595d5e">
+    <g transform="rotate(-2 110 500)" filter="url(#s)"><rect x="76" y="458" width="72" height="92" fill="#fff"/><rect x="76" y="458" width="72" height="70" fill="#b98a52"/><text x="82" y="543">#B98A52</text></g>
+    <g transform="rotate(2 172 506)" filter="url(#s)"><rect x="138" y="464" width="72" height="92" fill="#fff"/><rect x="138" y="464" width="72" height="70" fill="#7a2a22"/><text x="144" y="549">#7A2A22</text></g>
+    <g transform="rotate(-2 236 500)" filter="url(#s)"><rect x="200" y="458" width="72" height="92" fill="#fff"/><rect x="200" y="458" width="72" height="70" fill="#8fb0c4"/><text x="206" y="543">#8FB0C4</text></g>
+  </g>
+
+  <path fill="none" stroke="#d8371f" stroke-width="3.5" stroke-linecap="round" d="M668 330C730 330 712 300 772 300"/><circle cx="668" cy="330" r="6.5" fill="#d8371f"/><circle cx="772" cy="300" r="6.5" fill="#d8371f"/>
+
+  <g filter="url(#s)"><rect x="772" y="92" width="460" height="500" rx="12" fill="#fefefd"/></g>
+  <text x="804" y="142" font-family="Didot,'Bodoni 72','Bodoni MT',Georgia,serif" font-size="21" font-weight="700" fill="#171818">Your moodboard</text>
+  <text x="1200" y="150" text-anchor="end" font-family="Didot,'Bodoni 72','Bodoni MT',Georgia,serif" font-size="36" font-weight="700" fill="#171818">600 €</text>
+  <g font-family="Archivo,Helvetica,Arial,sans-serif" font-size="14" fill="#595d5e"><text x="804" y="184">Budget</text></g>
+  <path stroke="#d5d6d2" stroke-width="3" d="M804 202h396"/><path stroke="#171818" stroke-width="3" d="M804 202h176"/><circle cx="980" cy="202" r="9" fill="#171818" stroke="#fefefd" stroke-width="3"/>
+  <!-- jacket -->
+  <g transform="translate(828 236)"><path fill="url(#sheen)" d="M40 6l22 10 22-10 34 18 14 92-26 6-6-50v96H24V72l-6 50-26-6 14-92z"/><path fill="none" stroke="#5e2f14" stroke-width="3" d="M62 16v152M40 6l22 34 22-34"/><rect x="24" y="100" width="76" height="13" fill="#4a2410"/><rect x="55" y="98" width="15" height="17" rx="2" fill="none" stroke="#d3b45a" stroke-width="3"/></g>
+  <!-- shirt -->
+  <g transform="translate(1030 240)"><path fill="#efe2cd" d="M44 4l20 8 20-8 34 16 12 56-24 8-6-24v98H28V60l-6 24-24-8 12-56z"/><path fill="none" stroke="#c7b08c" stroke-width="2.5" d="M64 12v146M44 4l20 26L84 4"/></g>
+  <!-- skirt -->
+  <g transform="translate(838 436)"><path fill="#7a2a22" d="M22 0h72l20 122H2z"/><path fill="none" stroke="#5a1a1f" stroke-width="3" d="M22 12h72M44 12L34 122M72 12l10 110"/></g>
+  <!-- boots -->
+  <g transform="translate(992 444)" fill="#2c2522"><path d="M10 0h30v66c0 12 26 14 30 30v14H8c-4-40 2-70 2-110z"/><path d="M62 4h28v64c0 12 24 14 28 28v14H92c0-14-12-22-24-28C62 60 62 30 62 4z" fill="#4a3a33"/></g>
+  <!-- bag -->
+  <g transform="translate(1128 452)"><path fill="none" stroke="#6f93a8" stroke-width="6" d="M18 34c0-46 44-46 44 0"/><path fill="#8fb0c4" d="M4 32h72l8 72H-4z"/><path stroke="#6f93a8" stroke-width="3" fill="none" d="M2 54h76"/></g>
+</svg>

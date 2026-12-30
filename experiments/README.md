@@ -1,6 +1,6 @@
 # Reproducing *The Frozen Eye*
 
-This folder holds the experiments for the paper. The rest of the repository is the FashionGraph application (stylist, knowledge graph, interface), which the paper does not need. Only four modules from the `fg/` package are imported here: `fg/vision/aesthetics.py`, `fg/vision/embedder.py`, `fg/vision/styling.py` and `fg/config.py`. Scripts in this folder that are not listed below (the vote bot, KG and trend experiments) belong to the application.
+This folder holds the experiments for the paper. The rest of the repository is the FashionGraph application (stylist, knowledge graph, interface), which the paper does not need. Only four modules from the `fg/` package are imported here: `fg/vision/aesthetics.py`, `fg/vision/embedder.py`, `fg/vision/styling.py` and `fg/config.py`. Scripts in this folder that are not listed below (the vote bot, KG, shop and trend experiments) belong to the application.
 
 The code version used for the arXiv paper is the git tag `frozen-eye-v1`. [`RESULTS_V2.md`](RESULTS_V2.md) is the lab notebook behind it.
 

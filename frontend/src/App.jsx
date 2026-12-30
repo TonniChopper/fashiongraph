@@ -652,7 +652,7 @@ export default function App() {
             {!boards.length && <p>Saved boards appear here.</p>}
           </div>
         )}
-        <p className="stock">{stock?.ready ? `${stock.items.toLocaleString("en")} pieces in ${stock.shops} shops, prices of ${day(stock.as_of)}` : stock ? "Opening the shops…" : "Backend offline"}</p>
+        <p className="stock">{stock?.ready ? `${stock.items.toLocaleString("en")} pieces in ${stock.shops} shops, prices of ${day(stock.as_of)}` : stock?.loading ? "Opening the shops…" : stock ? "No shop catalogue connected" : "Backend offline"}</p>
       </header>
 
       <Dock open={library} toggle={() => setLibrary(!library)} add={place} />

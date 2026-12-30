@@ -16,8 +16,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 COPY pyproject.toml README.md ./
 COPY fg ./fg
-RUN pip install --no-cache-dir -e . \
- && pip install --no-cache-dir fastapi "uvicorn[standard]" python-multipart
+# Without torch: add ",rag,vision" for the stylist's passages and for reading your own photos (several GB).
+RUN pip install --no-cache-dir -e ".[app]"
 
 # the compiled front end (served at / by FastAPI)
 COPY --from=web /web/dist ./frontend/dist

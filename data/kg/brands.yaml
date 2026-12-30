@@ -1,0 +1,147 @@
+brands:
+  # ---------------- luxury: Люкс и высокий сегмент ----------------
+  - {name: "Prada", tier: luxury}
+  - {name: "Miu Miu", tier: luxury}
+  - {name: "Gucci", tier: luxury}
+  - {name: "Saint Laurent", tier: luxury, aliases: ["YSL", "Saint Laurent Paris", "Yves Saint Laurent"]}
+  - {name: "Dior", tier: luxury, aliases: ["Christian Dior", "Dior Homme"]}
+  - {name: "Chanel", tier: luxury}
+  - {name: "Louis Vuitton", tier: luxury, aliases: ["LV"]}
+  - {name: "Hermès", tier: luxury, aliases: ["Hermes"]}
+  - {name: "Celine", tier: luxury, aliases: ["Céline"]}
+  - {name: "Loewe", tier: luxury}
+  - {name: "Bottega Veneta", tier: luxury}
+  - {name: "Balenciaga", tier: luxury}
+  - {name: "Fendi", tier: luxury}
+  - {name: "Burberry", tier: luxury}
+  - {name: "Versace", tier: luxury}
+  - {name: "Valentino", tier: luxury, aliases: ["Valentino Garavani"]}
+  - {name: "Givenchy", tier: luxury}
+  - {name: "Balmain", tier: luxury}
+  - {name: "Alexander McQueen", tier: luxury, aliases: ["McQueen"]}
+  - {name: "Tom Ford", tier: luxury}
+  - {name: "Brunello Cucinelli", tier: luxury}
+  - {name: "Chloé", tier: luxury, aliases: ["Chloe"]}
+  - {name: "Jacquemus", tier: luxury}
+  - {name: "Schiaparelli", tier: luxury}
+  - {name: "Mugler", tier: luxury}
+  - {name: "Max Mara", tier: luxury, aliases: ["'S Max Mara", "Weekend Max Mara", "Max Mara Studio"]}
+  - {name: "Dolce & Gabbana", tier: luxury, aliases: ["Dolce&Gabbana", "D&G", "Dolce Gabbana"]}
+  - {name: "Moschino", tier: luxury}
+  - {name: "Ferragamo", tier: luxury, aliases: ["Salvatore Ferragamo"]}
+  - {name: "Jean Paul Gaultier", tier: luxury}
+  - {name: "Lanvin", tier: luxury}
+  - {name: "Courrèges", tier: luxury, aliases: ["Courreges"]}
+  - {name: "Rabanne", tier: luxury, aliases: ["Paco Rabanne"]}
+  # ---------------- premium: Премиум и технологичная одежда ----------------
+  - {name: "Moncler", tier: premium, aliases: ["Moncler Grenoble", "Moncler Genius"]}
+  - {name: "Stone Island", tier: premium}
+  - {name: "C.P. Company", tier: premium, aliases: ["CP Company"]}
+  - {name: "Arc'teryx", tier: premium, aliases: ["Arcteryx", "Arc'teryx Veilance", "Veilance"]}
+  - {name: "Acronym", tier: premium, aliases: ["ACRNM"]}
+  - {name: "Y-3", tier: premium, aliases: ["Y3", "Adidas Y-3"]}
+  - {name: "Off-White", tier: premium, aliases: ["Off White", "Off-White c/o Virgil Abloh"]}
+  - {name: "Palm Angels", tier: premium}
+  - {name: "Golden Goose", tier: premium, aliases: ["Golden Goose Deluxe Brand", "GGDB"]}
+  - {name: "Jil Sander", tier: premium}
+  - {name: "Lemaire", tier: premium}
+  - {name: "Marni", tier: premium}
+  - {name: "Sacai", tier: premium}
+  - {name: "Dries Van Noten", tier: premium}
+  - {name: "Isabel Marant", tier: premium, aliases: ["Marant Etoile", "Isabel Marant Etoile"]}
+  - {name: "Diesel", tier: premium}
+  - {name: "Ganni", tier: premium}
+  - {name: "Acne Studios", tier: premium}
+  - {name: "Ami Paris", tier: premium, aliases: ["AMI", "AMI Alexandre Mattiussi"]}
+  - {name: "Maison Kitsuné", tier: premium, aliases: ["Maison Kitsune", "Kitsune"]}
+  - {name: "Axel Arigato", tier: premium}
+  - {name: "Barbour", tier: premium}
+  - {name: "Aimé Leon Dore", tier: premium, aliases: ["Aime Leon Dore", "ALD"]}
+  - {name: "Kith", tier: premium}
+  - {name: "Represent", tier: premium}
+  - {name: "A-Cold-Wall*", tier: premium, aliases: ["A-Cold-Wall", "ACW"]}
+  - {name: "Fear of God", tier: premium, aliases: ["Fear of God Essentials", "Essentials"]}
+  - {name: "Amiri", tier: premium}
+  - {name: "Marine Serre", tier: premium}
+  - {name: "Coperni", tier: premium}
+  - {name: "Alexander Wang", tier: premium}
+  - {name: "Vivienne Westwood", tier: premium}
+  - {name: "Casablanca", tier: premium}
+  - {name: "Rhude", tier: premium}
+  # ---------------- street: Средний сегмент и стритвир ----------------
+  # removed as mass-market (2026-11-05): The North Face, Patagonia, Nike, Adidas, New Balance, Asics, Hoka, On, Converse, Vans, Ralph Lauren, Polo Ralph Lauren, A.P.C., Gramicci, Levi's
+  - {name: "Carhartt WIP", tier: street, aliases: ["Carhartt Work In Progress"]}
+  - {name: "Stüssy", tier: street, aliases: ["Stussy"]}
+  - {name: "Salomon", tier: street}
+  - {name: "Corteiz", tier: street, aliases: ["CRTZ"]}
+  - {name: "Trapstar", tier: street}
+  - {name: "Patta", tier: street}
+  - {name: "Pleasures", tier: street}
+  # added 2026-11-09 (Andrii): streetwear
+  - {name: "Supreme", tier: street}
+  - {name: "A Bathing Ape", tier: street, aliases: ["BAPE", "A Bathing Ape (BAPE)"]}
+  - {name: "Palace", tier: street, aliases: ["Palace Skateboards"]}
+  - {name: "Dime", tier: street}
+  - {name: "Billionaire Boys Club", tier: street, aliases: ["BBC"]}
+  - {name: "Icecream", tier: street, aliases: ["ICECREAM"]}
+  - {name: "10.Deep", tier: street, aliases: ["10 Deep", "10Deep", "Ten Deep"]}
+  - {name: "Human Made", tier: street, aliases: ["HUMAN MADE"]}
+  - {name: "Noah", tier: street, aliases: ["Noah NYC", "Noah Clothing"]}
+  - {name: "Denim Tears", tier: street}
+  - {name: "Awake NY", tier: street, aliases: ["Awake"]}
+  - {name: "Brain Dead", tier: street, aliases: ["Braindead"]}
+  - {name: "Hellstar", tier: street, aliases: ["Hellstar Studios"]}
+  - {name: "Anti Social Social Club", tier: street, aliases: ["ASSC"]}
+  - {name: "Cactus Plant Flea Market", tier: street, aliases: ["CPFM"]}
+  - {name: "Chrome Hearts", tier: street}
+  - {name: "Carrots", tier: street, aliases: ["Carrots by Anwar Carrots"]}
+  # ---------------- archive: Архив и авангард ----------------
+  - {name: "Rick Owens", tier: archive, aliases: ["DRKSHDW", "Rick Owens DRKSHDW"]}
+  - {name: "Raf Simons", tier: archive}
+  - {name: "Maison Margiela", tier: archive, aliases: ["Margiela", "MM6 Maison Margiela", "MM6"]}
+  - {name: "Comme des Garçons", tier: archive, aliases: ["Comme des Garcons", "CDG"]}
+  - {name: "Yohji Yamamoto", tier: archive, aliases: ["Y's", "Ys"]}
+  - {name: "Issey Miyake", tier: archive, aliases: ["Homme Plissé Issey Miyake", "Homme Plisse Issey Miyake", "Pleats Please Issey Miyake"]}
+  - {name: "Undercover", tier: archive}
+  - {name: "Number (N)ine", tier: archive, aliases: ["Number Nine", "Number N ine"]}
+  - {name: "Helmut Lang", tier: archive}
+  - {name: "Ann Demeulemeester", tier: archive}
+  - {name: "Carol Christian Poell", tier: archive, aliases: ["CCP"]}
+  - {name: "Julius", tier: archive}
+  - {name: "Hysteric Glamour", tier: archive}
+  - {name: "Vetements", tier: archive}
+  - {name: "Martine Rose", tier: archive}
+  - {name: "Craig Green", tier: archive}
+  - {name: "Hed Mayner", tier: archive}
+  - {name: "Kapital", tier: archive}
+  - {name: "Visvim", tier: archive}
+  - {name: "Needles", tier: archive}
+  - {name: "Comoli", tier: archive}
+  - {name: "Auralee", tier: archive}
+  - {name: "Kiko Kostadinov", tier: archive}
+  - {name: "Y/Project", tier: archive, aliases: ["Y Project"]}
+  - {name: "Walter Van Beirendonck", tier: archive}
+  - {name: "Junya Watanabe", tier: archive, aliases: ["Junya Watanabe MAN"]}
+  - {name: "Alyx", tier: archive, aliases: ["1017 ALYX 9SM", "1017 Alyx"]}
+  - {name: "Enfants Riches Déprimés", tier: archive, aliases: ["Enfants Riches Deprimes", "ERD"]}
+  # ---------------- niche: Ниша и молодые бренды ----------------
+  - {name: "Our Legacy", tier: niche}
+  - {name: "Mfpen", tier: niche}
+  - {name: "Études", tier: niche, aliases: ["Etudes", "Etudes Studio"]}
+  - {name: "Ader Error", tier: niche}
+  - {name: "Neighborhood", tier: niche}
+  - {name: "WTAPS", tier: niche}
+  - {name: "Engineered Garments", tier: niche}
+  - {name: "Nanamica", tier: niche}
+  - {name: "Wales Bonner", tier: niche}
+  - {name: "Simone Rocha", tier: niche}
+  - {name: "JW Anderson", tier: niche, aliases: ["J.W. Anderson", "JW Anderson"]}
+  - {name: "Chopova Lowena", tier: niche}
+  - {name: "Bode", tier: niche}
+  - {name: "Telfar", tier: niche}
+  - {name: "Collina Strada", tier: niche}
+  - {name: "Studio Nicholson", tier: niche}
+  - {name: "Margaret Howell", tier: niche}
+  - {name: "032c", tier: niche}
+  - {name: "GmbH", tier: niche}
+  - {name: "Ottolinger", tier: niche}

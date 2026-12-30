@@ -12,7 +12,7 @@ python -m venv venv && source venv/bin/activate
 pip install -e ".[rdf,dev]"          # rdflib for RDF/SPARQL, pytest
 ```
 
-The graph files are not stored in git, because they are large and are rebuilt from data. After building, the working store is `data/kg/fashion_kg.sqlite`, with RDF exports in `data/kg/fashion_kg.ttl` (Turtle, with the ontology) and `data/kg/fashion_kg.trig` (one named graph per source). A ready-made snapshot of the RDF export is attached to the repository's GitHub Releases.
+The graph files are not stored in git, because they are large and are rebuilt from data. Only the hand-written inputs are: `data/kg/brands.yaml`, `tenures_curated.csv` and `executives_curated.csv`. After building, the working store is `data/kg/fashion_kg.sqlite`, with RDF exports in `data/kg/fashion_kg.ttl` (Turtle, with the ontology) and `data/kg/fashion_kg.trig` (one named graph per source). A ready-made snapshot of the RDF export is attached to the repository's GitHub Releases.
 
 ## Commands
 
@@ -60,5 +60,6 @@ Graph queries from the CLI (stylist side): `fgraph kg query "Prada"`, `fgraph kg
   `fg/kg/vocab_link.py` — free-text values linked to vocabulary nodes.
 - `fg/kg/expand.py`, `fg/kg/enrich.py`, `fg/kg/fabrics.py` — dataset growth, Wikidata/DBpedia, fabric ontology.
 - `fg/kg/rdf_export.py` — RDF export, SPARQL runner and validation; `experiments/sparql/*.rq` — example queries.
+- `fg/kg/house.py` — the page of a house for the app: only statements from Wikidata, DBpedia, the curated tables and image measurements; what was read out of articles is counted, not shown.
 - `fg/kg/reasoning.py` — paths and multi-hop queries; `fg/brain/agent.py` — the agent that uses the KG.
 - `experiments/kg_qa/questions.json`, `experiments/kg_qa_eval.py` — the evaluation.

@@ -2,284 +2,179 @@
 
 # FashionGraph
 
-### A knowledge-graph-native AI creative director for fashion
+### Moodboards that dress you
 
-*One brain that sees a garment, reasons about it through a structured fashion knowledge graph, and speaks the language of designers — across B2B trend intelligence, indie brand-building, and personal styling.*
+Pin whatever feels right: a runway look, wet asphalt, a colour, a word.<br>
+FashionGraph reads the board and finds an outfit from real shops, within your budget.
 
-![status](https://img.shields.io/badge/status-research%20preview-8A2BE2)
+<img src="docs/hero.svg" alt="Illustration: a moodboard of cut-out pictures, colours and words, tied by a red thread to an outfit with a budget slider" width="100%">
+
 ![python](https://img.shields.io/badge/python-3.10%2B-3776AB)
-![compute](https://img.shields.io/badge/compute-Apple%20Silicon%20(MLX)%20%2B%20Colab-black)
-![license](https://img.shields.io/badge/license-research-lightgrey)
+![react](https://img.shields.io/badge/front%20end-React%20%2B%20Vite-171818)
+![local](https://img.shields.io/badge/runs-locally-171818)
+![status](https://img.shields.io/badge/status-research%20project-d8371f)
+
+[What it does](#what-it-does) · [Run it](#run-it) · [How it works](#how-it-works) · [Results](#results) · [Paper](#the-paper-the-frozen-eye)
 
 </div>
 
 ---
 
-## Why FashionGraph
-
-Most fashion AI is either a **symbolic knowledge graph** (relations mined from text, blind to images) or a **vision model** (embeddings with no relational memory). FashionGraph joins them: nodes carry both **relational facts** *and* **visual prototypes**, so the system can **ground an outfit photo in the graph** and **reason with both modalities at once**.
-
-That fusion is the thesis. In practice it means the assistant doesn't just say *"this is a beige coat"* — it says *"this reads quiet-luxury, nearest to The Row and late-Phoebe-Philo Céline; the intrecciato-adjacent leatherwork traces to Bottega; here's how to push it further."*
-
----
+A non-commercial research project by Andrii Kozlov. It joins a fashion **knowledge graph** (who designed what, when, and what it looked like), a **vision encoder** that compares garments with looks, and a **live catalogue** of 34 shops, and puts all three behind an infinite wall for collages.
 
 ## What it does
 
-FashionGraph operates as a single **creative-director brain** with three modes that share the same reasoning core:
+**Make a moodboard out of anything**
+- Paste, drop or search for pictures: the web, a museum collection, 87,547 runway looks, 48,050 street photos, clothes from the shops.
+- Cut things out by hand or automatically. Tear, tape, overlap, turn and mirror them. Add colours, words and sketches.
+- Or type `moodboard: rainy Berlin` and start from a finished collage.
+- Save the board as a picture.
 
-| Mode | Audience | Core capabilities |
-|------|----------|-------------------|
-| **Personal Stylist** | Consumers | Look review from a photo, designer-lineage grounding, styling recommendations, look-boards & mood-boards, lookbooks |
-| **Brand Bootstrapper** | Indie designers | Build a brand from scratch through a guided interview → Brand DNA, positioning, first collection direction |
-| **B2B Intelligence** | Brands & buyers | Trend analysis, Brand-DNA extraction, collection & pattern direction, competitive lineage maps |
+**Pull a red thread to an outfit**
+- The outfit takes the clothes, colours and mood of the board, and is fitted again whenever the board changes.
+- Every piece is a real garment with a price and a link. Drag the budget, swap any piece, keep the ones you like.
+- Any outfit can be laid out as a collage of cut-out clothes.
 
-All three are **capabilities plugged into one router**, not separate apps — the same knowledge graph, retrieval, and vision stack serve every mode.
+**Say what you want**, in English or Russian
 
----
-
-## Architecture
-
-FashionGraph is an **agent-with-tools**, not a rigid pipeline. A router classifies intent and activates capabilities, each of which reasons over a shared **Fusion Context**.
-
-```mermaid
-flowchart TB
-    U[User: photo / brief / question] --> R[FashionRouter · intent classifier]
-    R --> C1[Personal Stylist]
-    R --> C2[Brand Bootstrapper]
-    R --> C3[B2B Intelligence]
-
-    subgraph FC[Fusion Context]
-      KG[(Knowledge Graph)]
-      RAG[(RAG · ChromaDB)]
-      VIS[Vision · FashionSigLIP + VLM]
-      MEM[Memory]
-    end
-
-    C1 & C2 & C3 --> FC
-    FC --> OUT[Output Contract · surface/detailed/expert × chat/report/canvas]
-    OUT --> U
-```
-
-**Core components**
-
-- **`FashionRouter`** — an LLM intent classifier (analyze / design / pattern / bootstrap / style / full-cycle) that activates only the capabilities a request needs.
-- **`ContextBuilder` → `FusionContext`** — fuses **KG facts (precise, relational, traceable)** *first*, then **RAG passages**, plus session **memory**. Visual and trend signals plug into the same seam.
-- **`OutputContract`** — one policy object controls depth (*surface / detailed / expert*) × format (*chat / report / canvas*), so the same reasoning renders correctly for a consumer or a buyer.
-- **Graceful degradation everywhere** — every heavy component (embedder, KG, RAG, VLM) is optional; the system runs, just with less grounding, if one is missing.
-
----
-
-## The knowledge graph (the spine)
-
-A local, zero-dependency **SQLite triple store** with an explicit ontology. The schema is deliberately small, because a constrained schema is what keeps LLM-assisted extraction reliable (NER + entity linking, after the Farfetch approach). Full commands are in [`KG_README.md`](KG_README.md).
-
-- **~22k triples, 13 classes, 25 typed relations.** The graph covers houses, designers, people, runway collections, garments, materials, silhouettes, styles, eras and places. It is grown from Wikipedia and book text, Wikidata, runway imagery and open datasets (Fashionpedia, a product catalogue, Visuelle 2.0, RichWear).
-- **Ontology enforcement.** Every triple is type-checked against the schema. Vague relations are resolved by their type pair, and off-domain entities are filtered out.
-- **Entity resolution and repair.** Canonical keys with alias merging (Christian Dior / Dior Homme → *dior*; YSL → *saint laurent*), separation of persons from houses, and curated designer tenures from Wikidata.
-- **Reasoning.** Multi-hop paths ("how are Céline and Dior connected?"), rule-based inference (successor-of, signatures, eras) and a NetworkX view.
-- **RDF / SPARQL export.** Turtle and TriG with one named graph per source, and a SPARQL runner.
-- **Evaluation.** Question answering on 34 held-out questions reaches F1 0.85. Link prediction with TransE / DistMult reaches MRR 0.18, against 0.11 for a popularity baseline.
-
----
-
-## Multimodal grounding
-
-The graph is not only text. Every designer or house node can carry a **visual prototype** (a "mirror node"): the mean FashionSigLIP embedding of that house's runway looks. Behind it sits a runway archive of **~90k looks from 22 houses (1991–2026)**.
-
-A user's outfit photo is matched **image-to-image against real collections**, and the graph is then traversed from the matched houses for lineage. This turns *"reads minimalist"* into *"nearest to Marni and Rick Owens; lineage traces to Margiela deconstruction."* A linear designer head recognises the house of an unseen look at **top-1 0.66 over 22 houses** (held-out house-years; chance 0.045) and estimates its era to within about 2.4 years. This is the **KG4MM ↔ MM4KG** duality applied to fashion: the KG grounds the stylist, and runway images extend the KG.
-
----
-
-## Vision stack
-
-- **Marqo-FashionSigLIP** embedder (shared image/text space, strong fashion retrieval) via OpenCLIP, kept **frozen**.
-- **Styling detectors** — 344 linear probes and zero-shot detectors: 24 stylist techniques, 260 garment details and 60 styling moves (Fashionpedia AUROC 0.90–0.93 for the labelled ones).
-- **Taste head** — a Bradley-Terry head over frozen embeddings, trained on Surrey pairwise judgments plus follower-matched Chictopia street pairs. The body-shape subspace is projected out so that it never ranks bodies. Its strengths and limits are measured in the paper (see *Research* below): strong in domain, transfers between studio and street, and needs a person's own votes for personal taste.
-- **VLM look review** — Qwen2.5-VL reads the actual photo (garments, textures, gender presentation) rather than hallucinating from a caption.
-- **Runway grounding index** and **designer / era head** — the image↔image bridge described above.
-- **Aesthetic-movement matcher** — projects looks onto art and architecture movements for interpretable lineage.
-
----
-
-## Language, retrieval & fine-tuning
-
-- **RAG** over ChromaDB with **Reciprocal Rank Fusion**, fused with KG facts (structured grounding leads, passages support).
-- **Provider-agnostic LLM interface** — local (Ollama / MLX) or API backends behind one `chat()`/`complete()` seam, with native multimodal message support.
-- **Fashion-LLM domain adaptation.** A full fine-tuning data pipeline was built and the stylist model was LoRA-adapted for on-domain voice and reasoning:
-  - **~775k-word domain corpus** — fashion-history and theory books, museum catalogues (OCR-recovered from scans), *Fashion Studies Journal* criticism, and a fashion-blog dataset, cleaned and chunked.
-  - **3,000+ instruction pairs** — *manufactured from the knowledge graph itself* (triples → Q/A, multi-hop paths → "how are X and Y connected", fabric ontology → material Q/A), plus VLM runway captions and a styling-instruct seed. Grounded and deterministic — no hallucinated training facts.
-  - Trained via **MLX-LM LoRA on Apple Silicon** (val loss roughly halved on held-out styling prompts), served through the existing LLM interface with **zero upstream code changes**. Facts remain with RAG/KG at inference — the fine-tune is the *fluency/behaviour* layer, not a fact store.
-
----
-
-## Agentic layer — tools & self-growing knowledge
-
-The KG and RAG are static snapshots; the agent makes the system *live*.
-
-- **Autonomous ReAct agent** — the model decides, mid-reasoning, when it needs a tool: the **knowledge graph** for established relational facts, or **live web search** (DuckDuckGo, no API key) for anything current or unknown (who holds a role *now*, latest collections, prices, trends). A bounded Thought → Action → Observation loop, backend-agnostic (works on local Ollama, MLX, or an API), with inline **source citations**.
-- **Self-feeding knowledge ("eats data").** After answering, the agent folds what it just read back into its own memory — page text is chunked, **extracted into KG triples** and **indexed into RAG** through the *exact same* pipeline used for books and Wikipedia. The knowledge base grows with use.
-- **One ingestion pipeline, many mouths.** Books, Wikipedia, styling datasets, and live web all flow through one source registry → the same `extract_triples` + RAG indexer. Adding a corpus (e.g. a shelf of fashion-history books, ~800k words) is a one-line source registration that feeds **both** the graph and retrieval.
-
-```mermaid
-flowchart LR
-    Q[Question] --> A{Agent · ReAct}
-    A -->|knows it| ANS[Answer + citations]
-    A -->|unsure| KG[(KG lookup)]
-    A -->|current/unknown| WEB[Web search]
-    KG --> ANS
-    WEB --> ANS
-    WEB -.->|after answering| GROW[extract → KG + index → RAG]
-    GROW -.-> KG
-```
-
----
-
-## Results
-
-**Peer-reviewable results** — these are reported in the paper, and the scripts are listed in [`experiments/README.md`](experiments/README.md):
-
-| Evaluation | Result |
+| You type | You get |
 |---|---|
-| **Taste head** on held-out Surrey votes (base-photo-disjoint splits) | **0.636** against 0.673 for nine annotators predicting the tenth on the same pairs |
-| **Studio ↔ street transfer** | a head trained only on street posts predicts Surrey votes at 0.59–0.61, worth ≈45 of a new annotator's votes |
-| **Styling vocabulary** (Fashionpedia, linear probes) | AUROC 0.90 (24 techniques), 0.93 (260 details) |
-| **Occasion from the image** (counterbalanced benchmark) | pair score 0.85; an image-blind prior scores exactly 0.50 |
-| **Designer recognition** (22 houses, held-out house-years) | top-1 0.66 (chance 0.045) |
+| `an outfit like Prada for 600` | a real Prada look, rebuilt from other labels within 600 € |
+| `cheaper`, `all black`, `no hat` | the outfit on screen, changed |
+| `black leather loafers under 200` | what the shops have |
+| `who founded Prada?` | the house: its founder, designers over time, and every decade on the runway |
+| `is quiet luxury over?` | an answer from the stylist, a local language model with web search |
 
-**Internal system metrics.** The figures below come from earlier development harnesses. They were not re-audited for the paper, so treat them as indicative only:
-
-| Evaluation | Result |
-|---|---|
-| KG-grounded vs. RAG-only answers (fact coverage) | +38% verifiable, correctly attributed facts |
-| Blind LLM-judge preference (KG-grounded vs. ungrounded, position-debiased) | KG-grounded preferred in ~63% of comparisons |
-| Fashion-LLM fine-tune (blind A/B vs. base) | preferred in ~68% of prompts |
-
----
-
-## Research — *The Frozen Eye* (paper)
-
-*The Frozen Eye: Auditing a Fashion Encoder's Sense of Style, Component by Component*. The source is in [`experiments/paper/arxiv/`](experiments/paper/arxiv/), and the reproduction guide is [`experiments/README.md`](experiments/README.md).
-
-The paper audits a frozen Marqo-FashionSigLIP encoder against five components of a stylist's sense of style: vocabulary, shared preference, occasion, body, and person. Main findings:
-
-- It has the general part: it names details, reads the occasion, and its general preference transfers between a studio panel and a street crowd.
-- What suits a body is an interaction that additive models miss.
-- A person's own taste has to be elicited, as in a stylist's consultation.
-
-Earlier numbers on this page (0.684 / 0.732 / 0.88 / 0.763) came from a leaky first protocol and are superseded by the paper.
-
----
-
-## The shop — from a runway look to garments you can buy
-
-FashionGraph reads the live database of [FashionDealRadar](docs/SHOP.md) (63,579 garments from 34 shops) and dresses you from it:
-
-- **Shop a photo or a house** — "an outfit like Prada for 600" takes a real Prada look, reads it slot by slot and finds the closest pieces from other labels within the budget.
-- **Build around one piece** — finds a runway look that wears something like it and completes the outfit after it.
-- **Search in English or Russian** — brand, garment, colour, gender, budget and discount are understood; the rest goes to the vision–language encoder.
-- **Live, never ingested** — prices expire, so products stay out of the graph; a house's lineage card shows its current price range instead.
-
-Per-slot reading finds the right colour in 55% of the first ten products, against 39% for plain nearest-neighbour search. Method, numbers and what did not work: [docs/SHOP.md](docs/SHOP.md).
-
----
-
-## The interface — *Atelier*, an infinite creative canvas
-
-FashionGraph is not a chat box. The front end (React + Vite) is an infinite pin wall where **a connection does something**: whatever a red thread runs from feeds what it runs to.
-
-- **Moodboards like paper** — pictures of anything, colours, words, clothes. Cut them out by hand or automatically, tear, tape, overlap and turn them; save the board as a picture.
-- **Inspiration from everywhere** — one search over the web, a museum collection, 87,547 runway looks, 48,050 street photos and the shops. Or type "moodboard: rainy Berlin" and start from a finished collage.
-- **A thread means *dress me from this*** — the outfit takes the clothes, colours and mood of the board and is fitted again whenever it changes. Any outfit can be laid out as a collage of cut-out clothes.
-- **Outfits** — real garments with a live budget slider, a swap for every piece, and limits you can read and remove ("all black", "no hat").
-- **One line for everything** — "an outfit like Prada for 600", "cheaper", "who founded Prada?" and open questions are told apart by rules, in English and Russian. Only open questions wait for the language model.
-- **House pages** — founders, designers over time, and each decade with its looks and measured style words. Only checked facts: what a model read out of articles is left out.
-- **Stylist cards, sketches, look reviews** land on the wall too. Boards can be saved, and every step undone.
-
-Why it looks and works this way: [docs/DESIGN.md](docs/DESIGN.md).
-
----
-
-## Tech stack
-
-**Core** — Python 3.10+, PyTorch, Hugging Face, OpenCLIP, SQLite, ChromaDB, NetworkX
-**Vision** — Marqo-FashionSigLIP, Qwen2.5-VL, learned aesthetic/movement heads
-**LLM** — Ollama / MLX (local) or API; MLX-LM LoRA for fine-tuning
-**Serving** — FastAPI (`/agent`, `/analyze`, `/compose`, `/shop/*`)
-**Front end** — React + Vite, a bespoke infinite canvas (no framework lock-in), editorial type (Bodoni Moda · Archivo)
-**Compute** — Apple Silicon (MLX) for local training/inference, free Colab GPUs for heavier jobs
-
----
+Everything except the last row is decided by rules and answered without a language model.
 
 ## Run it
 
-**Prerequisites:** Python 3.10+, Node 20+, and [Ollama](https://ollama.com) with the models pulled:
+You need Python 3.10+ and Node 20+.
 
 ```bash
-ollama serve
-ollama pull qwen2.5:7b-instruct qwen2.5vl:7b   # brain + vision
+git clone https://github.com/TonniChopper/fashiongraph.git && cd fashiongraph
+python -m venv venv && source venv/bin/activate
+pip install -e ".[app]"
+./scripts/run.sh                # builds the front end, then http://localhost:8000
 ```
 
-**One command** (builds the UI, then serves API + UI on one port):
+**What works depends on what you have.** Datasets, embeddings, the graph and the shop catalogue are not in the repository, because of their size and licences.
+
+| You add | You get |
+|---|---|
+| nothing | moodboards, picture search, cutting, colours, saving |
+| [Ollama](https://ollama.com) with `qwen2.5:7b-instruct` and `qwen2.5vl:7b` | the stylist, and reviews of your photos |
+| `pip install -e ".[app,rag,vision]"` (several GB) | your own photos read as outfits or moods, better cutting, text passages for the stylist |
+| the knowledge graph ([how to build it](KG_README.md)) | house pages and facts |
+| a product database from FashionDealRadar, plus the runway and street archives ([details](docs/SHOP.md)) | outfits and shopping |
+
+<details>
+<summary><b>Development, Docker, terminal, tests</b></summary>
 
 ```bash
-pip install -e . && pip install fastapi "uvicorn[standard]" python-multipart
-./scripts/run.sh          #  → http://localhost:8000
+# development: hot reload on :5173, API on :8000
+uvicorn fg.api.app:app --reload --port 8000
+cd frontend && npm install && npm run dev
+
+# Docker (Ollama stays on the host)
+docker compose up --build
+
+# terminal
+fgraph shop "outfit like Prada for 600 women"
+fgraph ask "Who has directed both Gucci and Saint Laurent?"
+fgraph kg path "Celine" "Dior"
+
+# tests: no data, network or GPU needed
+pip install -e ".[app,rdf,dev]" && pytest
 ```
 
-**Dev mode** (hot-reload UI on :5173, API on :8000; Vite proxies the API routes):
+Settings are environment variables with the prefix `FG_` ([`fg/config.py`](fg/config.py)); `FG_RADAR_DB` points to the product database.
 
-```bash
-uvicorn fg.api.app:app --reload --port 8000        # terminal 1
-cd frontend && npm install && npm run dev          # terminal 2  → http://localhost:5173
+</details>
+
+## How it works
+
+```mermaid
+flowchart LR
+    B[Moodboard<br>looks · photos · colours · words · clothes] --> R[Read it<br>slot by slot]
+    T[One line of text] --> D{Rules}
+    D -->|outfit, garment| R
+    D -->|a house| H[House page]
+    D -->|open question| A[Stylist<br>agent with tools]
+    R --> P[Colour plan<br>for the whole outfit]
+    P --> K[Best combination<br>within the budget]
+    S[(Shops<br>live, read-only)] --> K
+    K --> O[Outfit]
+    G[(Knowledge graph)] --> H
+    G --> A
+    W[(Web · passages)] --> A
 ```
 
-**Docker** (app in a container, Ollama stays on the host for GPU/Metal):
+**Outfits start from a real look.** A model that predicts "what goes with this" never beat always suggesting something black. So the system starts from pictures of people who are already dressed, reads what is worn in each slot, plans the colours of the whole outfit, and picks the best combination the budget allows. → [docs/SHOP.md](docs/SHOP.md)
 
-```bash
-docker compose up --build   #  → http://localhost:8000
-```
+**The knowledge graph** holds about 28,000 statements about houses, designers, collections, materials and silhouettes in 14 classes and 26 relations. It is a SQLite store with an ontology, designer tenures with dates, rule-based and OWL inference, and RDF / SPARQL export. Statements a language model read out of articles are kept apart: the house pages show only checked facts. → [KG_README.md](KG_README.md)
 
-## Roadmap
+**The eye** is a frozen [Marqo-FashionSigLIP](https://huggingface.co/Marqo/marqo-fashionSigLIP) encoder with small linear heads on top: garment kind, colour, slot, 344 styling techniques and details, the house and era of a look.
 
-- [x] Knowledge-graph core: extraction, entity resolution, reasoning, link prediction
-- [x] Ontology enforcement, dataset-driven growth, RDF/SPARQL export, held-out QA evaluation
-- [x] Fabric ontology layer
-- [x] RAG + Fusion Context + Output Contract + Memory
-- [x] Fashion vision embedder, VLM look review, styling detectors
-- [x] Runway visual grounding + multimodal KG (mirror nodes, VLM-extracted edges), designer and era head
-- [x] Fashion-LLM data pipeline + LoRA fine-tune
-- [x] Book/corpus ingestion into KG + RAG (one source, both stores)
-- [x] Autonomous ReAct agent + web search + self-growing knowledge
-- [x] FastAPI serving layer — one `/agent` router + `/analyze` + `/compose` (multi-image)
-- [x] Infinite-canvas front end (React) — typed cards, sketch/text/upload, connect-to-group, refine-in-place, persistence
-- [x] Taste study and paper (*The Frozen Eye*), with a Telegram vote bot for pairwise judgments
-- [x] Shop layer over FashionDealRadar: search, outfits within a budget, a house's spirit from other labels
-- [ ] Larger rater study: personal taste from a short consultation, and suggesting styling techniques for a given outfit
-- [ ] Generative head — diffusion/GAN garment and look synthesis
-- [ ] Full-cycle orchestration + deployment
+**The stylist** is a ReAct agent on a local model. Its tools are the graph, web search, the shops, outfit advice, trend analysis and a sales forecast. What it reads can be added to the graph and the passages.
 
----
+**The interface** and why it looks this way: [docs/DESIGN.md](docs/DESIGN.md).
 
-## Data & references
+## Results
 
-The project is built on open datasets, each with heavy preprocessing:
-- Surrey fashion aesthetics;
-- Fashion144k / Chictopia;
-- Fashionpedia;
-- Vogue runway (top-15 houses);
-- RichWear;
-- Visuelle 2.0;
-- a fashion product catalogue;
-- Wikipedia and Wikidata.
+**The shop**, on held-out data (method and what failed: [docs/SHOP.md](docs/SHOP.md))
 
-Datasets, embeddings, the KG database and experiment outputs are **not** in the repository. They are downloaded or rebuilt by the scripts (see [`experiments/README.md`](experiments/README.md) and [`KG_README.md`](KG_README.md)), and several of them have research-only licences.
+| | |
+|---|---|
+| Kind / colour / slot of a product | 90.5% / 95.6% / 95.4% |
+| Right colour among the options for a street look, average of seven slots | 0.59, against 0.53 without the colour model |
+| Answer time for an outfit | about 0.1 s, once the catalogue is loaded |
 
-The project draws on the multimodal-knowledge-graph literature (the KG4MM / MM4KG taxonomy, mirror-node MMKG construction, Graph-RAG) and on fashion-specific work (FashionCLIP, Marqo-FashionSigLIP, FashionKLIP, Farfetch NER+EL). The paper's reference list is in [`experiments/paper/arxiv/main.tex`](experiments/paper/arxiv/main.tex).
+**The graph** ([KG_README.md](KG_README.md))
 
----
+| | |
+|---|---|
+| Questions answered from the graph, 34 held out | F1 0.83 |
+| Link prediction (DistMult), mean reciprocal rank | 0.16, against 0.11 for popularity |
 
-<div align="center">
+**The encoder**, from the paper
 
-**FashionGraph** — where the symbolic and the visual finally share a wardrobe.
+| | |
+|---|---|
+| Shared taste, held-out votes | 0.636, against 0.673 for nine annotators predicting the tenth |
+| Styling vocabulary (AUROC) | 0.90 for 24 techniques, 0.93 for 260 details |
+| Occasion from the image | 0.85, where a guess without the image scores exactly 0.50 |
+| House of an unseen look, 22 houses | 0.66, against 0.045 by chance |
 
-</div>
+## The paper: *The Frozen Eye*
+
+*Auditing a Fashion Encoder's Sense of Style, Component by Component.* It asks which parts of a stylist's sense of style a general fashion encoder already has. In short: it knows the vocabulary, reads the occasion, and shares the general taste of people from a studio panel to a street crowd. What suits a body is an interaction it misses, and a person's own taste has to be asked for.
+
+[PDF](experiments/paper/arxiv/main.pdf) · [source](experiments/paper/arxiv/main.tex) · [how to reproduce every number](experiments/README.md)
+
+## Repository
+
+| | |
+|---|---|
+| `fg/shop` | catalogue, reading looks, colour plan, budget, request routing |
+| `fg/kg` | ontology, extraction, repair, inference, RDF, house pages |
+| `fg/vision`, `fg/capabilities` | encoder, cutting, styling detectors, look review, trends |
+| `fg/brain`, `fg/rag`, `fg/llm`, `fg/tools` | agent, passages, language models, web and picture search |
+| `fg/api`, `frontend` | FastAPI server and the React wall |
+| `experiments` | the paper, evaluations and the lab notebook |
+| `docs` | design and shop notes |
+
+## What is next
+
+- Watch people who have never seen it make an outfit, and fix where they get stuck.
+- Measure on real boards how strongly a mood picture should steer the clothes.
+- Check the statements the graph took from articles, instead of only hiding them.
+- Personal taste from a short consultation, as the paper suggests.
+
+## Data and licences
+
+Built on Fashion144k, Fashionpedia, the Surrey fashion aesthetics set, a Vogue runway archive, RichWear, Visuelle 2.0, a product catalogue, Wikipedia and Wikidata. None of them is redistributed here, and several allow research use only: [where to get them](experiments/README.md#1-data-not-redistributed).
+
+Pictures found through the web search belong to their owners. They are for your own boards, and each keeps a link to its source.
+
+`pyproject.toml` declares the code as MIT; the datasets and models keep their own licences.

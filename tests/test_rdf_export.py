@@ -1,7 +1,10 @@
 """RDF export: ontology, node IRIs, provenance groups and the SPARQL validation."""
 import sqlite3
 
-from fg.kg import rdf_export as rx
+import pytest
+
+pytest.importorskip("rdflib")
+from fg.kg import rdf_export as rx  # noqa: E402
 
 ROWS = [
     ("celine", "Celine", "brand", "creative_director", "hedi slimane", "Hedi Slimane", "designer", "celine brand"),

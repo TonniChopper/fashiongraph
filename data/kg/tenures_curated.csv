@@ -1,0 +1,80 @@
+house,line,person,role,from,to,note
+Gucci,women,Tom Ford,creative_director,Fall 1995,Fall 2004,creative director from 1994; first fully his collection Fall 1995
+Gucci,women,Alessandra Facchinetti,creative_director,Spring 2005,Fall 2005,
+Gucci,women,Frida Giannini,creative_director,Spring 2006,Spring 2015,
+Gucci,women,Alessandro Michele,creative_director,Fall 2015,Spring 2023,
+Gucci,women,Sabato De Sarno,creative_director,Spring 2024,Fall 2025,
+Gucci,women,Demna,creative_director,Spring 2026,,
+Dior,women,Christian Dior,creative_director,1946,1957,founder
+Dior,women,Yves Saint Laurent,creative_director,1957,1960,
+Dior,women,Marc Bohan,creative_director,1961,1989,
+Dior,women,Gianfranco Ferre,creative_director,1989,Spring 1997,
+Dior,women,John Galliano,creative_director,Fall 1997,Fall 2011,
+Dior,women,Bill Gaytten,creative_director,Spring 2012,Fall 2012,interim
+Dior,women,Raf Simons,creative_director,Spring 2013,Spring 2016,
+Dior,women,Maria Grazia Chiuri,creative_director,Spring 2017,Fall 2025,
+Dior,women,Jonathan Anderson,creative_director,Spring 2026,,
+Saint Laurent,women,Yves Saint Laurent,creative_director,1961,Fall 1998,founder; Rive Gauche ready-to-wear until 1998
+Saint Laurent,women,Alber Elbaz,creative_director,Spring 1999,Fall 1999,Rive Gauche womenswear
+Saint Laurent,women,Tom Ford,creative_director,Spring 2001,Fall 2004,
+Saint Laurent,women,Stefano Pilati,creative_director,Spring 2005,Fall 2012,
+Saint Laurent,women,Hedi Slimane,creative_director,Spring 2013,Fall 2016,
+Saint Laurent,women,Anthony Vaccarello,creative_director,Spring 2017,,
+Saint Laurent,men,Hedi Slimane,creative_director,1997,2000,YSL Rive Gauche Homme
+Balenciaga,women,Cristobal Balenciaga,creative_director,1937,1968,founder
+Balenciaga,women,Nicolas Ghesquiere,creative_director,Spring 1998,Spring 2013,
+Balenciaga,women,Alexander Wang,creative_director,Fall 2013,Fall 2015,
+Balenciaga,women,Demna,creative_director,Fall 2016,Fall 2025,
+Balenciaga,women,Pierpaolo Piccioli,creative_director,Spring 2026,,
+Chanel,women,Coco Chanel,creative_director,1910,1971,founder
+Chanel,women,Karl Lagerfeld,creative_director,1983,Fall 2019,
+Chanel,women,Virginie Viard,creative_director,Resort 2020,Resort 2025,
+Chanel,women,Matthieu Blazy,creative_director,Spring 2026,,
+Versace,women,Gianni Versace,creative_director,1978,Fall 1997,founder
+Versace,women,Donatella Versace,creative_director,Spring 1998,Fall 2025,
+Versace,women,Dario Vitale,creative_director,Spring 2026,,
+Alexander McQueen,women,Alexander McQueen,creative_director,1992,Fall 2010,founder
+Alexander McQueen,women,Sarah Burton,creative_director,Spring 2011,Spring 2024,
+Alexander McQueen,women,Sean McGirr,creative_director,Fall 2024,,
+Louis Vuitton,women,Marc Jacobs,creative_director,Fall 1998,Spring 2014,
+Louis Vuitton,women,Nicolas Ghesquiere,creative_director,Fall 2014,,
+Louis Vuitton,men,Kim Jones,creative_director,2011,2018,menswear
+Louis Vuitton,men,Virgil Abloh,creative_director,2018,2021,menswear
+Louis Vuitton,men,Pharrell Williams,creative_director,2023,,menswear
+Fendi,women,Karl Lagerfeld,creative_director,1965,Fall 2019,
+Fendi,women,Silvia Venturini Fendi,creative_director,Spring 2020,Spring 2021,interim womenswear
+Fendi,women,Kim Jones,creative_director,Fall 2021,Spring 2025,
+Valentino,women,Valentino Garavani,creative_director,1960,Spring 2008,founder
+Valentino,women,Alessandra Facchinetti,creative_director,Fall 2008,Spring 2009,
+Valentino,women,Maria Grazia Chiuri,creative_director,Fall 2009,Fall 2016,co-creative director with Pierpaolo Piccioli
+Valentino,women,Pierpaolo Piccioli,creative_director,Fall 2009,Fall 2024,co-creative director until 2016
+Valentino,women,Alessandro Michele,creative_director,Spring 2025,,
+Prada,women,Miuccia Prada,creative_director,1978,,
+Prada,women,Raf Simons,creative_director,Spring 2021,,co-creative director
+Calvin Klein,women,Calvin Klein,creative_director,1968,Fall 2002,founder
+Calvin Klein,women,Francisco Costa,creative_director,Spring 2004,Fall 2016,
+Calvin Klein,women,Raf Simons,creative_director,Fall 2017,Spring 2019,
+Ralph Lauren,women,Ralph Lauren,creative_director,1967,,founder
+Hermes,women,Martin Margiela,creative_director,Spring 1998,Spring 2004,
+Hermes,women,Jean Paul Gaultier,creative_director,Fall 2004,Spring 2011,
+Hermes,women,Christophe Lemaire,creative_director,Fall 2011,Spring 2015,
+Hermes,women,Nadege Vanhee,creative_director,Fall 2015,,
+Giorgio Armani,women,Giorgio Armani,creative_director,1975,2025,founder
+Givenchy,women,Hubert de Givenchy,creative_director,1952,1995,founder
+Givenchy,women,John Galliano,creative_director,1995,1996,
+Givenchy,women,Alexander McQueen,creative_director,1996,2001,
+Givenchy,women,Julien Macdonald,creative_director,2001,2004,
+Givenchy,women,Riccardo Tisci,creative_director,2005,2017,
+Givenchy,women,Clare Waight Keller,creative_director,2017,2020,
+Givenchy,women,Matthew Williams,creative_director,2020,2023,
+Givenchy,women,Sarah Burton,creative_director,2024,,
+Celine,women,Michael Kors,creative_director,1997,2004,
+Celine,women,Roberto Menichetti,creative_director,2004,2005,
+Celine,women,Ivana Omazic,creative_director,2006,2008,
+Celine,women,Phoebe Philo,creative_director,2008,2017,
+Celine,women,Hedi Slimane,creative_director,2018,2024,
+Celine,women,Michael Rider,creative_director,2025,,
+Chloe,women,Karl Lagerfeld,creative_director,1966,1983,
+Chloe,women,Stella McCartney,creative_director,1997,2001,
+Chloe,women,Phoebe Philo,creative_director,2001,2006,
+Jil Sander,women,Raf Simons,creative_director,2005,2012,

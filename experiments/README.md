@@ -56,6 +56,7 @@ python experiments/name_directions.py embed              # concept vocabulary (t
 | §5 C2 sales | `visuelle_sales.py` | `visuelle_sales_results.json` |
 | §6 C3 occasion | `context_v2.py build` then `context_v2.py eval`; `runway_eval.py --text` | `context_v2_results.json` |
 | Review follow-ups: pilot ties, shared studio–street component | `review_checks5.py` | `review_checks5_results.json` |
+| Review follow-up: non-linear (MLP) vs linear head on ~90k street pairs | `review_checks6.py` | `review_checks6_results.json` |
 | §7 C4 body | `taste_v2.py` (factorisation), `review_checks.py --only body`, `body_interaction.py` | `body_interaction_results.json` |
 | §8 C5 person (Table 3, Fig. 2) | `taste_v2.py` (personal, fewshot), `review_checks.py --only field`, `vote_value.py --only pilot team`, `review_checks3.py`; direction names: `name_directions.py name`, `name_directions_check.py` | `vote_value_results.json`, `name_directions_*` |
 | Figures | `make_figures.py` | `experiments/paper/figures/` |
@@ -66,3 +67,4 @@ Shared code lives in `experiments/taste_core.py`: Surrey loading, base-photo spl
 
 - Splits are seeded. `taste_v2.py` uses 10 base-photograph-disjoint splits; method comparisons use the Nadeau–Bengio corrected resampled t-test.
 - `trend_*`, `handwriting.py`, `kg_*`, `vote_bot.py` and the other pair-building scripts belong to the FashionGraph system or to data collection. They are not needed to reproduce the paper's numbers.
+- `outfit_mask.py` starts the next study (good / medium / bad outfit tiers from runway, RichWear and Chictopia). It cuts the person, the clothes and the scene apart with SegFormer (`mattmdjaga/segformer_b2_clothes`) and checks how well each variant gives away the photo's source: `segment`, `examples`, `probe`. It is not used in this paper.

@@ -313,7 +313,7 @@ Earlier numbers on this page (0.684 / 0.732 / 0.88 / 0.763) came from a leaky fi
 **Core** — Python 3.10+, PyTorch, Hugging Face, OpenCLIP, SQLite, ChromaDB, NetworkX  
 **Vision** — Marqo-FashionSigLIP, Qwen2.5-VL, SegFormer, OpenCV, learned styling, taste and garment heads  
 **LLM** — Ollama / MLX (local) or API; MLX-LM LoRA for fine-tuning  
-**Serving** — FastAPI (`/agent`, `/route`, `/analyze`, `/compose`, `/house`, `/shop/*`, `/inspire`)  
+**Serving** — FastAPI (`/agent`, `/route`, `/analyze`, `/compose`, `/compatibility`, `/trend/forecast`, `/house`, `/shop/*`, `/boards`, `/inspire`, `/cutout`)  
 **Front end** — React + Vite, a bespoke infinite canvas without a canvas library, editorial type (Bodoni Moda · Archivo)  
 **Compute** — Apple Silicon (MLX) for local training/inference, free Colab GPUs for heavier jobs
 
@@ -375,7 +375,7 @@ Settings are environment variables with the prefix `FG_`, see [`fg/config.py`](f
 | `fg/kg` | ontology, extraction, repair, inference, link prediction, RDF, house pages |
 | `fg/vision` | encoder, runway grounding, styling detectors, taste, cutting |
 | `fg/brain`, `fg/capabilities` | router, agent, context, memory; stylist, brand, trends |
-| `fg/rag`, `fg/llm`, `fg/tools`, `fg/training` | passages, language models, web search, tuning data |
+| `fg/rag`, `fg/llm`, `fg/tools`, `fg/training` | passages, language models, web and picture search, tuning data |
 | `fg/shop` | catalogue, reading looks, colour plan, budget |
 | `fg/api`, `frontend` | FastAPI server and the React wall |
 | `experiments` | the paper, evaluations and the lab notebook |

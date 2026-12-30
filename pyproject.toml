@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "fashiongraph"
 version = "0.1.0"
-description = "Moodboards that dress you: an AI fashion stylist over a knowledge graph, a runway archive and real shops"
+description = "An AI stylist and designer that reasons over a fashion knowledge graph: vision, local language models, a runway archive and real shops"
 readme = "README.md"
 requires-python = ">=3.10"
 license = { text = "MIT" }

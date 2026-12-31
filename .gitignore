@@ -52,6 +52,9 @@ data/kg/*
 !data/kg/tenures_curated.csv
 !data/kg/executives_curated.csv
 data/boards/
+# the person using the app, and pictures pasted onto boards (kept locally)
+data/profile.json
+data/uploads/
 experiments/out/
 experiments/sparql/
 **/_to_delete/

@@ -75,8 +75,12 @@ export async function agentStream(body, h, signal) {
       const data = line.split("\n").find((l) => l.startsWith("data:"));
       if (!data) continue;
       let ev; try { ev = JSON.parse(data.slice(5).trim()); } catch { continue; }
-      if (ev.type === "step") h.onStep?.(ev.text);
+      if (ev.type === "start") h.onStart?.(ev.run_id);
+      else if (ev.type === "step") h.onStep?.(ev.text);
+      else if (ev.type === "visit") h.onVisit?.(ev);
+      else if (ev.type === "progress") h.onProgress?.(ev);
       else if (ev.type === "card") h.onCard?.(ev.card);
+      else if (ev.type === "action") h.onAction?.(ev.action);
       else if (ev.type === "final") h.onFinal?.(ev);
       else if (ev.type === "error") h.onError?.(ev.message);
     }
@@ -91,7 +95,12 @@ export const shopSimilar = (itemId, cheaper = false) => post("/shop/similar", { 
 export const shopVote = (itemId, value) => post("/shop/vote", { item_id: itemId, value });
 export const looks = (q = "", gender = "") => fetch(`${BASE}/shop/looks?${new URLSearchParams({ q, gender })}`)
   .then((r) => { if (!r.ok) throw new Error(`/shop/looks → ${r.status}`); return r.json(); });
-export const route = (text, current) => post("/route", { text, current });
+/** What a line of text wants. The server answers this from rules in a moment; if it does not, it is stuck
+ *  (out of memory, or busy loading a model), and waiting longer only hides that. */
+export const route = (text, current) => Promise.race([
+  post("/route", { text, current }),
+  new Promise((_, no) => setTimeout(() => no(Object.assign(new Error("busy"), { busy: true })), 20000)),
+]);
 export const house = (name) => fetch(`${BASE}/house/${encodeURIComponent(name)}`)
   .then((r) => { if (!r.ok) throw new Error(`/house → ${r.status}`); return r.json(); });
 const bytes = (src) => fetch(src.startsWith("/") ? `${BASE}${src}` : src).then((r) => { if (!r.ok) throw new Error("no picture"); return r.blob(); });
@@ -124,7 +133,7 @@ export const assetUrl = (path) => `${BASE}${path}`;
 // Boards — server-side save/load.
 export const listBoards = () => fetch(`${BASE}/boards`).then((r) => (r.ok ? r.json() : []));
 export const getBoard = (id) => fetch(`${BASE}/boards/${id}`).then((r) => r.json());
-export const saveBoard = (name, state) => post("/boards", { name, state });
+export const saveBoard = (name, state, id = "") => post("/boards", { id, name, state });
 export const deleteBoard = (id) => fetch(`${BASE}/boards/${id}`, { method: "DELETE" }).then((r) => r.json());
 
 export async function health() {
@@ -135,3 +144,21 @@ export async function health() {
     return null;
   }
 }
+
+// The stylist can be told to stop thinking (the stream alone would only stop listening).
+export const agentStop = (runId) => post(`/agent/stop/${encodeURIComponent(runId)}`, {}).catch(() => null);
+
+// The person: profile, the taste consultation, what they liked.
+export const getProfile = () => fetch(`${BASE}/profile`).then((r) => (r.ok ? r.json() : null)).catch(() => null);
+export const saveProfile = (fields) => post("/profile", fields);
+export const consult = (seed) => fetch(`${BASE}/taste/consult?${new URLSearchParams(seed == null ? {} : { seed })}`).then((r) => { if (!r.ok) throw new Error(`/taste/consult → ${r.status}`); return r.json(); });
+export const tasteStatus = () => fetch(`${BASE}/taste`).then((r) => (r.ok ? r.json() : { votes: 0 })).catch(() => ({ votes: 0 }));
+export const forgetTaste = () => fetch(`${BASE}/taste`, { method: "DELETE" }).then((r) => r.json());
+export const liked = () => fetch(`${BASE}/shop/liked`).then((r) => { if (!r.ok) throw new Error(`/shop/liked → ${r.status}`); return r.json(); });
+
+// The brand interview.
+export const bootstrapQuestions = () => fetch(`${BASE}/bootstrap/questions`).then((r) => (r.ok ? r.json() : []));
+export const bootstrap = (answers, full = true) => post("/bootstrap", { answers, full });
+
+// Pictures from the board (data URLs) kept as files by the backend, so a saved board stays small.
+export const upload = (data) => post("/uploads", { data }).then((r) => r.url);

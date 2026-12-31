@@ -11,7 +11,7 @@
 ![status](https://img.shields.io/badge/status-research%20preview-d8371f)
 ![python](https://img.shields.io/badge/python-3.10%2B-3776AB)
 ![graph](https://img.shields.io/badge/knowledge%20graph-28k%20triples-7a2a22)
-![agent](https://img.shields.io/badge/agent-8%20tools-171818)
+![agent](https://img.shields.io/badge/agent-15%20tools-171818)
 ![models](https://img.shields.io/badge/models-local%20(Ollama%20%2B%20MLX)-171818)
 
 [What it does](#what-it-does) · [Architecture](#architecture) · [Agent](#the-agent--tools-and-self-growing-knowledge) · [Knowledge graph](#the-knowledge-graph-the-spine) · [Vision](#vision-stack) · [Shop](#from-a-look-to-garments-you-can-buy) · [Interface](#the-interface--an-infinite-creative-canvas) · [Results](#results) · [Run it](#run-it)
@@ -50,9 +50,13 @@ All three are **capabilities plugged into one system**, not separate apps — th
 | 📈 *"Is quiet luxury still trending?"* | a **trend report** with a score and cited evidence |
 | 🧵 *"An outfit like Prada for 600"* | a real Prada look **rebuilt from garments in stock**, with prices and links |
 | ✂️ a **mood board** of pictures, colours and words | an outfit that takes over its clothes, colours and mood, and follows every change |
+| 🧷 *"Link this trend to my moodboard"* | the agent **works on the canvas**: threads the trend into the outfit, notes on the board what it brings, pins pictures |
+| 📏 your sizes and a usual budget | outfits only from pieces that come **in your size**, within your budget |
+| ♥ twenty quick likes and passes | a **taste consultation**: every later outfit and search leans towards what you liked |
+| 🏛 *"I want to start my own brand"* | a **brand interview** on the canvas, then a Brand DNA and a brand book |
 | 🪡 *"A minimalist Scandinavian menswear label"* | a **Brand DNA**: aesthetic, values, materials, silhouettes, palette, positioning |
 
-Requests work in English and Russian.
+Requests work in English and Russian; the agent answers in the language you write in.
 
 ---
 
@@ -100,7 +104,7 @@ flowchart TB
 **Core components**
 
 - **Request routing** — [`fg/shop/route.py`](fg/shop/route.py) recognises clear requests by rules, with no model and no waiting. Everything else goes to the agent. `FashionRouter` offers the same capabilities by intent (analyze, bootstrap, style…) to the command line and other clients.
-- **`ReActAgent`** — chooses among eight tools step by step, and turns what it finds into typed cards.
+- **`ReActAgent`** — chooses among fifteen tools step by step (eight that find things out, two that read the canvas, five that act on it), and turns what it finds into typed cards.
 - **`ContextBuilder` → `FusionContext`** — fuses **KG facts (precise, relational, traceable)** *first*, then **RAG passages**, plus session **memory**. Visual and trend signals plug into the same seam.
 - **`OutputContract`** — one policy object controls depth (*surface / detailed / expert*) × format (*chat / report / canvas*), so the same reasoning renders correctly for a consumer or a buyer.
 - **Graceful degradation everywhere** — every heavy component (embedder, KG, RAG, VLM) is optional; the system runs, just with less grounding, if one is missing.
@@ -134,13 +138,46 @@ flowchart LR
 | Tool | What it does | Built on |
 |---|---|---|
 | `kg` | looks up a house, designer or concept, and draws its lineage card | the knowledge graph |
+| `style` | styling ideas as a card, free to take a theme or a word somewhere new | LLM grounded in the graph and passages |
 | `search` | reads the live web and cites it | DuckDuckGo, page extraction |
-| `style` | styling advice with outfits, palette and reasons | LLM grounded in the graph and passages |
 | `brand` | defines a brand's DNA | LLM grounded in the graph and passages |
-| `trend` | analyses a trend, or rates how plausible it is, with evidence on both sides | LLM grounded in the graph and passages |
+| `trend` | analyses a trend, or rates how plausible it is, with evidence on both sides, and says what its score rests on | the runway curve of the concept (Vogue Runway archive), the web findings of the run, the graph |
 | `goes_with` | completes a look, or rates how well pieces go together | co-occurrence in real outfits (Polyvore) |
 | `forecast` | predicts the sales curve of a new product | similar past products (Visuelle 2.0) |
 | `shop` | finds real garments, or a whole outfit within a budget | the live catalogue and the runway archive |
+
+**Skills first, the agent for the rest.** A small local model choosing among a dozen tools picks the wrong one too often, so the frequent requests are recognised by rules (English and Russian, with a one-word model classifier behind them) and run as fixed pipelines in [`fg/brain/director.py`](fg/brain/director.py); the free agent takes only what is left. The design is written up in the project notes (`stylist-system.md`).
+
+| Skill | Ask | What happens on the canvas |
+|---|---|---|
+| critique | *"rate my outfit"*, *"оцени образ"*, *"what would you change?"* | the vision model looks at the pictures of the outfit, look or board; a card with a score out of ten, what works and two or three changes, each with a button (swap the shoes for a piece found in the shop, lean the outfit, pin pictures) |
+| make_board | *"create a moodboard inspired by archival McQueen while he was alive"*, *"moodboard: rainy Berlin"*, *"12 looks of Prada in the 90s"* | the brief is planned (house, years, how many runway looks it needs — none for a mood-led board, a dozen for an archive study, or the number you name — and what the mood is made of); runway looks of that house and period from the archive, spread over the seasons; associative pictures from the web, each checked against the brief by the image encoder; then the stylist **looks over its own board** (a numbered contact sheet to the vision model), drops what does not belong, adds what it lacks, and lays it out by hand |
+| style_board | *"style my moodboard"*, *"give it a direction"* | the board's pictures are read by the image encoder (avant-garde, all black, draped…); a direction card, a note, pictures of what it lacks, then the board is laid out by hand (below); an outfit it feeds leans that way |
+| compose_board | *"make my moodboard beautiful"*, *"разложи красиво"* | an art-directed collage, step by step: the paper, a leading picture with a torn edge, the others overlapping at angles with tape and white borders, one figure cut out and laid on top, a detail cropped close, the colours pulled out as chips, a headline (also under *Arrange → Art-directed collage*, without the model) |
+| styling | *"what should I wear to a gallery opening?"*, *"как носить кожаную куртку"* | outfit ideas for exactly that: looks with pieces, palette and reasons, and *Shop these pieces* |
+| board_pictures | *"add pictures that fit my moodboard"* | three pictures of what the board shows (or of what you named) |
+| trend | *"what's trending that fits my board?"* | the web and the runway curve, one trend card |
+
+Every step moves **the stylist's cursor** over the wall to the thing it is working on, with a word on what it is doing.
+
+**Room for its own ideas.** Skills keep the familiar requests dependable, but the stylist is not meant to be a vending machine. Under *You → The stylist's freedom*: **Strict** does what was asked; **Balanced** (the default) lets the agent add one touch of its own after creative requests — a styling riff on the board's mood, a note, two pictures, a house's story — or stay silent if nothing would add; **Free** does that after every request, sends anything unfamiliar straight to the agent and lets it choose more freely. Its own ideas come marked with ✦.
+
+It also works **on the canvas itself**. Every request carries a numbered list of what is on the wall (`#1 moodboard "soft armour"`, `#2 outfit, 606 €`, `#3 trend card "streetwear"`), and five more tools act on it; the front end carries them out while the view follows the agent and the thing it works on glows:
+
+| Canvas tool | What it does |
+|---|---|
+| `link[#3 > #2]` | threads one thing into another; a card, note or picture threaded into an outfit steers it |
+| `note[#1 \| words]` | pins a note on a moodboard; words on a moodboard lean its outfit |
+| `pin[#1 \| search]` | pins two pictures for a search onto a moodboard |
+| `dress[#1, #3 \| mood]` | a new outfit of real garments from those things, leaning to the mood |
+| `refit[#2 \| change]` | changes an outfit: *more streetwear*, *cheaper*, *all black*, *no hat*, *for men* |
+
+- **Memory of the conversation.** The last turns go with every request, together with what the agent did on the board, so *"and cheaper?"* or *"now for men"* mean something.
+- **What it already knows stays put.** A card on the canvas that answers part of the question is read, not made again; a tool is never run twice in one answer, and a second card of the same kind replaces the first.
+- **Native tool calling.** On Ollama the agent uses the server's own tool calling (structured arguments, far fewer slips on a small local model) and falls back to the text loop where that is not available (`FG_AGENT_TOOLS=auto|native|text`).
+- **Stop means stop.** The Stop button ends the run on the backend after its current step, not only in the page.
+- **Short answers.** The cards carry the content; the answer adds two or three sentences and one quiet line of sources, never cards of links, and never products the shop did not return.
+- **Learning from the web is opt-in.** What the agent reads is folded into the graph only when the profile allows it.
 
 The agent also sees what is selected on the canvas, so *"make it less formal"* changes that card.
 
@@ -240,6 +277,8 @@ flowchart LR
 - **Colours are planned together**, so that every piece fits the look *and* the other pieces.
 - **Budget as a constraint**, solved exactly over a price grid. If it is too small, hat, bag and outerwear are left out first, and the outfit says so.
 - **Change it in words**: *"cheaper"*, *"all black"*, *"no hat"*, *"for men"*.
+- **In your size.** With sizes in the profile (letters, EU/FR/IT numbers, shoe size, waist), pieces sold out in your size are never offered, pieces whose shop lists no sizes come after those that fit, and every garment says whether it fits.
+- **Your taste.** A two-minute consultation shows twenty garments drawn far apart from each other; every like and pass leans later outfits and searches. Liked pieces wait in the *Liked* tab of the library.
 - **Never ingested.** Prices expire within days, so products stay out of the graph; a house page shows its current price range instead.
 
 Method, numbers and what did not work: [docs/SHOP.md](docs/SHOP.md).
@@ -256,7 +295,11 @@ FashionGraph is not a chat box. The front end (React + Vite) is a **canvas** the
 - 🎚 **Outfits you can handle** — a live budget slider, alternatives for every piece, limits you can read and remove. Any outfit can be laid out as a collage.
 - 🔁 **Refine in place** — select a card, say *"make it less formal,"* and it comes back changed.
 - ✏️ **Sketch and note** — draw a silhouette for the vision model to read, write on the wall, ask about a group of things together.
-- 💾 **Persistent** — boards are kept and can be saved, exported as a picture, and undone step by step.
+- 💾 **Persistent** — boards are kept in the browser and saved to the server a few seconds after every change (pictures pasted in are stored as files, so boards stay small); they can be exported as a picture and undone step by step.
+- 👤 **About you** — sizes, who you dress for, a usual budget and a few words about your build, used by the shop and read by the agent; the taste consultation starts from here.
+- 🏛 **Brand interview** — ten questions on a sheet on the canvas; answer what you know, the rest is proposed. Out comes a Brand DNA card (with *moodboard of this brand* and *dress me in it*) and a brand book.
+- 💡 **Suggestions** under the input follow what is on the wall, and the header says what is missing behind it: Ollama not running, a model not pulled, prices older than a week.
+- 🤏 **Touch** — two fingers pinch to zoom and drag to pan.
 - 🎨 **Generative head (planned)** — a diffusion module to *generate* new garments and looks from a brief or a board.
 
 Why it looks and works this way: [docs/DESIGN.md](docs/DESIGN.md).
@@ -313,7 +356,7 @@ Earlier numbers on this page (0.684 / 0.732 / 0.88 / 0.763) came from a leaky fi
 **Core** — Python 3.10+, PyTorch, Hugging Face, OpenCLIP, SQLite, ChromaDB, NetworkX  
 **Vision** — Marqo-FashionSigLIP, Qwen2.5-VL, SegFormer, OpenCV, learned styling, taste and garment heads  
 **LLM** — Ollama / MLX (local) or API; MLX-LM LoRA for fine-tuning  
-**Serving** — FastAPI (`/agent`, `/route`, `/analyze`, `/compose`, `/compatibility`, `/trend/forecast`, `/house`, `/shop/*`, `/boards`, `/inspire`, `/cutout`)  
+**Serving** — FastAPI (`/agent`, `/agent/stop`, `/route`, `/analyze`, `/compose`, `/compatibility`, `/trend/forecast`, `/house`, `/shop/*`, `/profile`, `/taste`, `/bootstrap`, `/boards`, `/uploads`, `/inspire`, `/cutout`, `/health`)  
 **Front end** — React + Vite, a bespoke infinite canvas without a canvas library, editorial type (Bodoni Moda · Archivo)  
 **Compute** — Apple Silicon (MLX) for local training/inference, free Colab GPUs for heavier jobs
 
@@ -323,12 +366,27 @@ Earlier numbers on this page (0.684 / 0.732 / 0.88 / 0.763) came from a leaky fi
 
 You need Python 3.10+, Node 20+ and [Ollama](https://ollama.com).
 
+**Which models.** The defaults (`qwen2.5:7b-instruct`, `qwen2.5vl:7b`) run anywhere; newer ones reason and call tools better. Pick by your Mac's memory, pull, and name them in `.env` (one model can do both jobs if it reads images):
+
+| Memory | Chat (`FG_OLLAMA_MODEL`) | Vision (`FG_OLLAMA_VISION_MODEL`) |
+|---|---|---|
+| 16 GB | `qwen3:8b` (4-bit, ~5 GB, strong at tool calls) | `qwen3-vl:8b` (~6 GB) |
+| 24 GB | `qwen3.6:27b` (4-bit, ~17 GB, text + images + tools) | the same `qwen3.6:27b` |
+| 32 GB+ | `qwen3.6:35b` (~24 GB) | the same |
+
+```bash
+ollama pull qwen3:8b && ollama pull qwen3-vl:8b
+printf 'FG_OLLAMA_MODEL=qwen3:8b\nFG_OLLAMA_VISION_MODEL=qwen3-vl:8b\n' >> .env
+```
+
+Reasoning models are asked not to think (`FG_OLLAMA_THINK=false`, the default): on a laptop thinking is slow and eats the answer's token budget, so the answer can come back empty. Any thinking that still arrives is stripped. `FG_OLLAMA_TIMEOUT` (default 240 s) is the longest wait for the next piece of an answer — the stylist streams, so the canvas shows how far the model has written and a slow model is never cut off mid-answer (on a laptop with a 27B model, 900 is sensible), and `FG_OLLAMA_KEEP_ALIVE` (default `15m`) keeps the model loaded between requests, then frees the memory.
+
 ```bash
 git clone https://github.com/TonniChopper/fashiongraph.git && cd fashiongraph
 python -m venv venv && source venv/bin/activate
 pip install -e ".[app,rag,vision]"        # several GB; ".[app]" alone runs without the vision models
 ollama pull qwen2.5:7b-instruct && ollama pull qwen2.5vl:7b
-./scripts/run.sh                          # with Ollama running → http://localhost:8000
+./scripts/run.sh                          # with Ollama running → http://localhost:8000 (the canvas is at /canvas/)
 ```
 
 The graph, embeddings, datasets and shop catalogue are not in the repository, because of their size and licences. Without them you have the language model, web search and moodboards. The rest comes back as you add it:
@@ -360,9 +418,10 @@ docker compose up --build
 
 # tests: no data, network or GPU needed
 pip install -e ".[app,rdf,dev]" && pytest
+cd frontend && npm test                   # board helpers and a smoke test of the canvas (jsdom)
 ```
 
-Settings are environment variables with the prefix `FG_`, see [`fg/config.py`](fg/config.py).
+Settings are environment variables with the prefix `FG_`, see [`fg/config.py`](fg/config.py): for example `FG_OLLAMA_MODEL`, `FG_AGENT_TOOLS`, `FG_CORS_ORIGINS` (comma-separated, for a front end on another origin) and `FG_MAX_UPLOAD_MB`. The profile lives in `data/profile.json`, pictures from boards in `data/uploads/`.
 
 </details>
 
@@ -376,7 +435,8 @@ Settings are environment variables with the prefix `FG_`, see [`fg/config.py`](f
 | `fg/vision` | encoder, runway grounding, styling detectors, taste, cutting |
 | `fg/brain`, `fg/capabilities` | router, agent, context, memory; stylist, brand, trends |
 | `fg/rag`, `fg/llm`, `fg/tools`, `fg/training` | passages, language models, web and picture search, tuning data |
-| `fg/shop` | catalogue, reading looks, colour plan, budget |
+| `fg/shop` | catalogue, reading looks, colour plan, budget, sizes, taste |
+| `fg/profile.py` | the person: sizes, budget, build, and size matching across systems |
 | `fg/api`, `frontend` | FastAPI server and the React wall |
 | `experiments` | the paper, evaluations and the lab notebook |
 
@@ -399,6 +459,8 @@ Settings are environment variables with the prefix `FG_`, see [`fg/config.py`](f
 - [x] Shop layer over FashionDealRadar: search, outfits within a budget, a house's spirit from other labels, a colour plan for the whole outfit
 - [x] House pages from checked facts, with designers and runway by decade
 - [x] Mood boards from pictures of anything, with cutting, layers and palettes that steer the outfit
+- [x] An agent that works on the canvas (threads, notes, pictures, outfits), remembers the conversation and can be stopped
+- [x] Profile with sizes and budget, a taste consultation, the brand interview on the canvas
 - [ ] Larger rater study: personal taste from a short consultation, and suggesting styling techniques for a given outfit
 - [ ] Generative head — diffusion/GAN garment and look synthesis
 - [ ] Full-cycle orchestration + deployment

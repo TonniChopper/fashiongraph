@@ -16,7 +16,7 @@ function thread(a, b) {
   return { d: `M${x1} ${y1} C${x1 + pull} ${y1} ${x2 - pull} ${y2} ${x2} ${y2}`, x1, y1, x2, y2, mx: (x1 + x2) / 2, my: (y1 + y2) / 2 };
 }
 
-export default React.forwardRef(function Canvas({ nodes, edges, selected, select, setNodes, commit, on, link, unlink, dressFrom, actions, drop, detail, edge = 0, cutting, cutBar }, api) {
+export default React.forwardRef(function Canvas({ nodes, edges, selected, select, setNodes, commit, on, link, unlink, dressFrom, actions, drop, detail, edge = 0, cutting, cutBar, cursor }, api) {
   const ref = useRef(null);
   const [t, setT] = useState(stored() || { x: 380, y: 110, scale: 0.8 });
   const [wire, setWire] = useState(null);             // a thread being drawn
@@ -24,6 +24,7 @@ export default React.forwardRef(function Canvas({ nodes, edges, selected, select
   const [marquee, setMarquee] = useState(null);
   const [menu, setMenu] = useState("");
   const live = useRef(t); live.current = t;
+  const pinching = useRef(false);                     // two fingers on the glass: they zoom and pan, nothing else moves
   const all = useRef(nodes); all.current = nodes;
 
   const world = (cx, cy) => {
@@ -60,14 +61,37 @@ export default React.forwardRef(function Canvas({ nodes, edges, selected, select
       else setT((v) => ({ ...v, x: v.x - e.deltaX, y: v.y - e.deltaY }));
     };
     el.addEventListener("wheel", wheel, { passive: false });
-    return () => el.removeEventListener("wheel", wheel);
+    // touch: two fingers pinch to zoom and drag to pan, around the point between them
+    let last = null;
+    const pair = (e) => { const [a, b] = e.touches; return { d: Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY) || 1, x: (a.clientX + b.clientX) / 2, y: (a.clientY + b.clientY) / 2 }; };
+    const start = (e) => { if (e.touches.length === 2) { last = pair(e); pinching.current = true; } };
+    const move = (e) => {
+      if (e.touches.length !== 2 || !last) return;
+      e.preventDefault();
+      const p = pair(e), k = p.d / last.d, r = el.getBoundingClientRect();
+      setT((v) => {
+        const scale = clamp(v.scale * k, 0.2, 2.5), q = scale / v.scale, px = p.x - r.left, py = p.y - r.top;
+        return { scale, x: px - (px - v.x) * q + (p.x - last.x), y: py - (py - v.y) * q + (p.y - last.y) };
+      });
+      last = p;
+    };
+    const end = (e) => { if (e.touches.length < 2) { last = null; setTimeout(() => { pinching.current = false; }, 80); } };
+    el.addEventListener("touchstart", start, { passive: true });
+    el.addEventListener("touchmove", move, { passive: false });
+    el.addEventListener("touchend", end);
+    el.addEventListener("touchcancel", end);
+    return () => {
+      el.removeEventListener("wheel", wheel);
+      el.removeEventListener("touchstart", start); el.removeEventListener("touchmove", move);
+      el.removeEventListener("touchend", end); el.removeEventListener("touchcancel", end);
+    };
   }, [zoomAt]);
 
   /** Follows the pointer until it is released: ``move(dx, dy, event)`` in screen pixels. */
   const follow = (e, move, end) => {
     const sx = e.clientX, sy = e.clientY;
     let far = false;
-    const m = (ev) => { far = far || Math.hypot(ev.clientX - sx, ev.clientY - sy) > 4; if (far) move(ev.clientX - sx, ev.clientY - sy, ev); };
+    const m = (ev) => { if (pinching.current) return; far = far || Math.hypot(ev.clientX - sx, ev.clientY - sy) > 4; if (far) move(ev.clientX - sx, ev.clientY - sy, ev); };
     const u = (ev) => { window.removeEventListener("pointermove", m); window.removeEventListener("pointerup", u); window.removeEventListener("pointercancel", u); end?.(far, ev); };
     window.addEventListener("pointermove", m); window.addEventListener("pointerup", u); window.addEventListener("pointercancel", u);
   };
@@ -164,7 +188,7 @@ export default React.forwardRef(function Canvas({ nodes, edges, selected, select
       onDrop={(e) => { e.preventDefault(); drop(e.dataTransfer, world(e.clientX, e.clientY)); }}>
       <div className={`world${glide ? " glide" : ""}`} style={{ transform: `translate(${t.x}px, ${t.y}px) scale(${t.scale})` }}>
         {order.map((n) => (
-          <div key={n.id} id={n.id} className={`node ${n.kind}-node${n.enter ? " enter" : ""}${n.kind === "text" && dark.has(n.parent) ? " on-dark" : ""}`} data-selected={selected.includes(n.id)}
+          <div key={n.id} id={n.id} className={`node ${n.kind}-node${n.enter ? " enter" : ""}${n.kind === "text" && dark.has(n.parent) ? " on-dark" : ""}`} data-selected={selected.includes(n.id)} data-working={!!n.working}
             style={{ left: n.x, top: n.y, width: box[n.id].w, transform: n.rot ? `rotate(${n.rot}deg)` : undefined }} onPointerDown={(e) => { setMenu(""); grab(e, n); }}
             onDoubleClick={(e) => { e.stopPropagation(); on.open(n, e); }}>
             <NodeBody node={n} on={{ ...on, resize }} detail={detail} cutting={cutting?.id === n.id ? cutting : null} sources={n.kind === "outfit" ? feeding(nodes, edges, n.id) : []}
@@ -197,6 +221,13 @@ export default React.forwardRef(function Canvas({ nodes, edges, selected, select
           {from && <path d={thread(box[from.id], { x: wire.x, y: wire.y - 24, w: 1, h: 48 }).d} />}
         </svg>
       </div>
+      {cursor && (
+        <div className="stylist-cursor" data-on={cursor.on} aria-live="polite"
+          style={{ transform: `translate(${cursor.x * t.scale + t.x}px, ${cursor.y * t.scale + t.y}px)` }}>
+          <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden><path d="M3 2l7.5 19 2.6-7.9L21 10.5z" /></svg>
+          <span>{cursor.text}</span>
+        </div>
+      )}
       {marquee && <div className="marquee" style={{ left: marquee.x * t.scale + t.x, top: marquee.y * t.scale + t.y, width: marquee.w * t.scale, height: marquee.h * t.scale }} />}
       {cutting && cutBar}
       {bar && !cutting && actions(sel).length > 0 && (

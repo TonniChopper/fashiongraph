@@ -1,12 +1,22 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Canvas from "./Canvas.jsx";
 import { AskBar, Detail, Dock, Inspire } from "./panels.jsx";
+import { Consult, Profile } from "./person.jsx";
 import { GarmentPhoto, PAPERS, totalOf } from "./nodes.jsx";
 import { ratioOf, srcOf } from "./picture.jsx";
 import { picture } from "./export.js";
 import { CARD_WIDTH } from "./cards.jsx";
 import * as api from "./api.js";
-import { FREE, NO_FIT, PICTURE, WIDTH, bounds, brief, clean, collage, coloursOf, day, eur, feeding, frameAt, freeSpot, grid, heightOf, keep, migrate, readable, recall, roomIn, snip, sourcesOf, tint, uid, widthOf } from "./board.js";
+import { FREE, NO_FIT, PICTURE, WIDTH, bounds, brief, clean, collage, coloursOf, editorial, paperFor, day, eur, feeding, frameAt, freeSpot, grid, heightOf, keep, migrate, readable, recall, roomIn, snip, sourcesOf, tint, uid, widthOf } from "./board.js";
+
+/** A stylist's card in a line, for the stylist itself: what it already knows from the board. */
+const cardLine = (c = {}) => ({
+  trend: () => `trend "${c.topic || ""}" ${c.score ?? ""}/100: ${c.verdict || ""}. For: ${(c.evidence_for || []).slice(0, 3).join("; ")}. Against: ${(c.evidence_against || []).slice(0, 2).join("; ")}`,
+  lineage: () => `${c.entity} in the knowledge graph: ${Object.entries(c.by_relation || {}).slice(0, 4).map(([r, t]) => `${r} ${t.slice(0, 3).join(", ")}`).join("; ")}`,
+  style: () => `styling "${c.title || ""}": ${(c.outfits || []).map((o) => o.name).join("; ")}`,
+  brand_dna: () => `brand ${c.name || ""}: ${c.aesthetic || ""}`,
+  answer: () => c.text,
+}[c.type]?.() || c.text || c.title || "").replace(/\s+/g, " ").slice(0, 300);
 
 const STORE = "fg_canvas_v5", OLDER = ["fg_canvas_v4", "fg_canvas_v3"];
 const WIDE = () => window.innerWidth > 900;
@@ -14,7 +24,7 @@ const WIDE = () => window.innerWidth > 900;
 async function load() {
   for (const key of [STORE, ...OLDER]) {
     const s = await recall(key);
-    if (s?.nodes?.length) return migrate(s);
+    if (s?.nodes?.length) return { ...migrate(s), id: s.id || "" };
   }
   return null;
 }
@@ -40,13 +50,22 @@ function sketchImage(node) {
   return c.toDataURL("image/png");
 }
 
+const boardKey = () => `board-${Date.now().toString(36)}`;
+const AGO = (iso) => (iso ? (Date.now() - new Date(iso).getTime()) / 864e5 : 0);
+/** What makes a board picture heavy: pictures kept inline as data URLs. They go to the server as files. */
+const INLINE = ["src", "cut"];
+const BRAND_WORDS = /\b(build|create|start|launch|found|make)\b.*\b(brand|label|house)\b|\b(созда|запуст|придума|основа)\w*\b.*\b(бренд|марк|дом)/i;
+
 /** A node in words, for the stylist. */
 const inWords = (n, kids = []) => ({
   look: () => `runway look: ${n.title}`, colour: () => `the colour ${n.hex}`, garment: () => `garment: ${n.item.brand} ${n.item.title}, ${n.item.price} €`,
   text: () => `note: ${n.text}`, image: () => `a picture: ${n.title || "untitled"}`, sketch: () => "a sketch",
   frame: () => `moodboard "${n.name || "untitled"}" with ${kids.map((k) => inWords(k)).join("; ")}`,
   house: () => `the house ${n.page.name}: ${n.page.text}`,
-}[n.kind]?.() || (n.card?.text || n.card?.title || JSON.stringify(n.card || {})).slice(0, 400));
+  outfit: () => n.card ? `outfit "${n.card.title}", ${Math.round(n.card.total || 0)} €: ${(n.card.slots || []).map((s) => `${s.label} ${s.options[0]?.brand || ""}`).join(", ")}${n.fit?.mood ? `; leaning ${n.fit.mood}` : ""}` : "an outfit being fitted",
+  rack: () => `shop rack "${n.card?.title || ""}" with ${n.card?.items?.length || 0} pieces`,
+}[n.kind]?.() || cardLine(n.card) || JSON.stringify(n.card || {}).slice(0, 300));
+const KIND_WORD = { frame: "moodboard", outfit: "outfit", rack: "shop rack", house: "house page" };
 
 export default function App() {
   const [first, setFirst] = useState();                 // what was on the wall last time; undefined until it is read
@@ -62,12 +81,21 @@ export default function App() {
   const [messages, setMessages] = useState([]);
   const [target, setTarget] = useState(null);           // the outfit that "cheaper" refers to
   const [stock, setStock] = useState(null);
+  const [profile, setProfile] = useState(null);         // sizes, budget, who they dress for
+  const [person, setPerson] = useState(false);          // the profile panel is open
+  const [consulting, setConsulting] = useState(false);
+  const [votes, setVotes] = useState(0);
+  const [health, setHealth] = useState(null);
+  const [boardId, setBoardId] = useState("");
+  const [saved, setSaved] = useState("");               // what the autosave last did
+  const [cursor, setCursor] = useState(null);           // where the stylist is on the wall, and what it is doing
   const [boards, setBoards] = useState(null);           // null: menu closed
   const [ghost, setGhost] = useState(null);
   const [cutting, setCutting] = useState(null);         // {id, mode}: the scissors are out
   const [past, setPast] = useState([]);
   const canvas = useRef(null), abort = useRef(null), dragged = useRef(false), turn = useRef({});
-  const now = useRef({}); now.current = { nodes, edges, target };
+  const now = useRef({}); now.current = { nodes, edges, target, profile };
+  const run = useRef(null);                             // the stylist's run in progress, so Stop reaches the backend
 
   // ---- state --------------------------------------------------------
   const commit = useCallback((before) => {
@@ -102,13 +130,44 @@ export default function App() {
     if (list.length) canvas.current?.show(bounds(list), inset(false));
   }, 60);
 
-  useEffect(() => { load().then((s) => { if (s) { setNodes(s.nodes); setEdges(s.edges); setName(s.name); } setFirst(s); }); }, []);
-  const snapshot = () => ({ nodes: now.current.nodes.map(({ busy: _, enter: __, editing: ___, ...n }) => n), edges: now.current.edges, name });
+  useEffect(() => { load().then((s) => { if (s) { setNodes(s.nodes); setEdges(s.edges); setName(s.name); setBoardId(s.id || boardKey()); } else setBoardId(boardKey()); setFirst(s); }); }, []);
+  const snapshot = () => ({ id: boardId, nodes: now.current.nodes.map(({ busy: _, enter: __, editing: ___, working: ____, error: _____, ...n }) => n), edges: now.current.edges, name });
   useEffect(() => {
     if (first === undefined) return;
     const t = setTimeout(() => keep(STORE, snapshot()), 400);
     return () => clearTimeout(t);
   }, [nodes, edges, name, first]);
+  // The board is also kept on the server a few seconds after every change, so it survives the browser and
+  // shows up under Boards. Pictures pasted in (data URLs) are uploaded once and replaced by their address.
+  useEffect(() => {
+    if (first === undefined || !boardId || !nodes.length) return;
+    const t = setTimeout(async () => {
+      setSaved("Saving…");
+      try {
+        for (const n of now.current.nodes) {
+          for (const f of INLINE) {
+            if (typeof n[f] === "string" && n[f].startsWith("data:image")) {
+              const url = await api.upload(n[f]);
+              patch(n.id, { [f]: url }); now.current.nodes = now.current.nodes.map((m) => (m.id === n.id ? { ...m, [f]: url } : m));
+            }
+          }
+        }
+        const title = name.trim() || "Untitled board";
+        await api.saveBoard(title, { ...snapshot(), name: title }, boardId);
+        setSaved(`Saved ${new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`);
+      } catch { setSaved("Not saved on the server"); }
+    }, 4000);
+    return () => clearTimeout(t);
+  }, [nodes, edges, name, first, boardId]);
+  // Who is using it, and what is running behind the board.
+  useEffect(() => {
+    api.getProfile().then((p) => p && setProfile(p));
+    api.tasteStatus().then((t) => setVotes(t.votes || 0));
+    let timer;
+    const check = () => api.health().then((h) => { setHealth(h); timer = setTimeout(check, h ? 30000 : 8000); });
+    check();
+    return () => clearTimeout(timer);
+  }, []);
   useEffect(() => {
     let timer;
     const ask = () => api.shopStatus().then((s) => { setStock(s); if (!s || s.loading) timer = setTimeout(ask, 2000); });
@@ -138,7 +197,9 @@ export default function App() {
   }, [stock?.ready, first]);
 
   // ---- outfits ------------------------------------------------------
-  const outfitNode = (at, fit = {}, more = {}) => ({ id: uid(), kind: "outfit", w: WIDTH.outfit, ...at, fit: { ...NO_FIT, ...fit }, enter: true, ...more });
+  /** A new outfit starts from the person's usual budget and the clothes they wear. */
+  const base = () => ({ ...NO_FIT, budget: Number(now.current.profile?.budget) || NO_FIT.budget, gender: now.current.profile?.gender || null });
+  const outfitNode = (at, fit = {}, more = {}) => ({ id: uid(), kind: "outfit", w: WIDTH.outfit, ...at, fit: { ...base(), ...fit }, enter: true, ...more });
 
   /** Fits an outfit again, from what is threaded into it and its own settings. */
   const refit = useCallback(async (id, change = {}) => {
@@ -248,35 +309,314 @@ export default function App() {
     setBusy("");
   };
 
-  /** The stylist: a local language model, so this takes a while and can be stopped. */
-  const ask = async (text, anchor, about = []) => {
+  /** The addresses of a thing's pictures, so the stylist can look at them (pasted pictures go once they are uploaded). */
+  const picturesOf = (n, kids = []) => {
+    const one = (k) => (k.kind === "look" ? k.image : k.kind === "garment" ? k.item?.image : k.kind === "image" ? k.cut || k.src : null);
+    const list = n.kind === "frame" ? kids.map(one) : n.kind === "outfit" ? (n.card?.slots || []).map((s) => s.options[0]?.image) : [one(n)];
+    return list.filter((x) => typeof x === "string" && x && !x.startsWith("data:")).slice(0, 6);
+  };
+  /** Everything on the wall, numbered, so the stylist can read it, look at it and act on it ("link #2 > #5"). */
+  const boardList = () => {
+    const all = now.current.nodes, items = [], ids = {}, refOf = {};
+    for (const n of all) {
+      if (n.parent || n.card?.type === "source") continue;
+      const ref = String(items.length + 1), kids = all.filter((k) => k.parent === n.id);
+      ids[ref] = n.id; refOf[n.id] = ref;
+      const item = { ref, kind: n.kind === "card" ? `${n.card?.type || "answer"} card` : KIND_WORD[n.kind] || n.kind,
+        text: inWords(n, kids).slice(0, 320), images: picturesOf(n, kids), selected: selected.includes(n.id) || selected.some((id) => get(id)?.parent === n.id) };
+      if (n.kind === "outfit" && n.card) {
+        item.total = n.card.total;
+        item.size_off = (n.card.slots || []).filter((sl) => sl.options[0]?.size_ok === false).length;
+      }
+      items.push(item);
+    }
+    for (const item of items) {                           // which outfits a moodboard feeds
+      const n = get(ids[item.ref]);
+      if (n?.kind === "frame") item.feeds = now.current.edges.filter((e) => e.a === n.id && get(e.b)?.kind === "outfit").map((e) => refOf[e.b]).filter(Boolean);
+    }
+    return { items: items.slice(-30), ids };
+  };
+
+  /** The stylist on the wall: a cursor that goes to what it works on and says what it is doing there. */
+  const cursorAt = (id, text) => {
+    const n = get(id);
+    if (n) { const b = bounds([n]); setCursor({ x: b.x + b.w - 30, y: b.y + 10, text, on: true }); }
+    else setCursor((c) => ({ ...(c || canvas.current?.centre() || { x: 0, y: 0 }), text, on: true }));
+  };
+  const visit = (id, text) => {
+    const n = get(id); if (!n) return;
+    if (text) cursorAt(id, text);
+    patch(id, { working: true }); canvas.current?.peek(bounds([n]), inset(false));
+    setTimeout(() => patch(id, { working: false }), 1800);
+  };
+  const noteOn = (id, text) => {
+    const n = get(id); if (!n) return null;
+    const f = n.kind === "frame" ? n : n.parent ? get(n.parent) : null, w = 250;
+    if (f) return put({ id: uid(), kind: "text", text, style: "clipping", w, parent: f.id, rot: -1.5, ...roomIn(now.current.nodes, f, w, 90), enter: true })[0];
+    const [t] = put({ id: uid(), kind: "text", text, style: "clipping", w, ...beside(id, w, 90), enter: true });
+    if (n.kind === "outfit") link(t.id, id);                        // a note threaded into an outfit leans it
+    return t;
+  };
+  /** Pins pictures on a moodboard: the ones the stylist chose (and checked against the board), else the first found. */
+  const pinOn = async (id, q, count = 2, chosen) => {
+    const n = get(id), f = n?.kind === "frame" ? n : n?.parent ? get(n.parent) : null;
+    if (!f) return;
+    const pictures = Array.isArray(chosen) ? chosen : ((await api.inspire(q).catch(() => ({}))).pictures || []);
+    for (const { fit: _, ...p } of pictures.filter((x) => x.kind === "image" || x.kind === "look").slice(0, count)) {
+      const w = 190, ratio = p.w0 && p.h0 ? p.h0 / p.w0 : p.kind === "look" ? 1.5 : 1.25;
+      put({ id: uid(), ...p, w, ratio, role: "mood", edge: "paper", rot: (Math.random() - .5) * 6, parent: f.id, ...roomIn(now.current.nodes, f, w, w * ratio), enter: true });
+    }
+    visit(f.id);
+  };
+  /** A new moodboard from what the stylist gathered for a brief: runway looks, associative pictures, words, colours,
+   *  then laid out by hand. */
+  const buildBoard = async (a) => {
+    const pics = (a.pictures || []).filter((p) => p.kind === "look" || p.kind === "image");
+    if (!pics.length) return null;
+    const W = pics.length > 13 ? 1500 : pics.length > 8 ? 1280 : 980, H = pics.length > 13 ? 1080 : pics.length > 8 ? 940 : pics.length > 7 ? 860 : 760;
+    const [f] = put({ id: uid(), kind: "frame", name: "", w: W, h: H, paper: PAPERS[a.paper] ? a.paper : "white", ...beside(null, W, H), enter: true });
+    visit(f.id, "A new board");
+    for (const { fit: _, ...p } of pics) {
+      const ratio = p.w0 && p.h0 ? p.h0 / p.w0 : p.kind === "look" ? 1.5 : 1.25;
+      put({ id: uid(), ...p, w: 200, ratio, ...(p.kind === "look" ? {} : { role: "mood" }), parent: f.id, x: f.x + 40, y: f.y + 90, enter: true });
+    }
+    for (const t of a.words || []) put({ id: uid(), kind: "text", text: t, style: "clipping", w: 240, parent: f.id, x: f.x, y: f.y, enter: true });
+    for (const hex of (a.palette || []).slice(0, 4)) put({ id: uid(), kind: "colour", hex, w: 72, parent: f.id, x: f.x, y: f.y, enter: true });
+    await artDirect(f.id, { title: a.title || "", paper: a.paper || "" });
+    setTarget(null);
+    return f.id;
+  };
+  /** One slot of an outfit swapped for a piece found in the shop ("black leather boots"); the piece is pinned. */
+  const swapSlot = async (id, slot, query) => {
+    const o = get(id); if (!o?.card) return false;
+    const gender = o.card.gender || now.current.profile?.gender || "";
+    const card = await api.shopAsk(`${query} ${gender === "men" ? "men" : gender === "women" ? "women" : ""}`.trim()).catch(() => null);
+    const item = card?.items?.find((i) => i.slot === slot) || card?.items?.[0];
+    if (!item) { reply(`Nothing in stock for “${query}”.`); return false; }
+    commit();
+    const cur = get(id), slots = cur.card.slots || [], at = slots.find((x) => x.slot === (item.slot || slot));
+    const label = at?.label || { outer: "Outerwear", top: "Top", bottom: "Bottom", dress: "Dress", shoes: "Shoes", bag: "Bag", hat: "Hat" }[item.slot || slot] || "Piece";
+    const next = at ? slots.map((x) => (x === at ? { ...x, options: [item, ...x.options.filter((o2) => o2.id !== item.id)] } : x))
+      : [...slots, { slot: item.slot || slot, label, kept: false, options: [item] }];
+    const same = new Set((at?.options || []).map((x) => x.id));
+    patch(id, { card: { ...cur.card, slots: next, total: next.reduce((t, x) => t + (x.options[0]?.price || 0), 0) },
+      fit: { ...cur.fit, pins: [...(cur.fit?.pins || []).filter((pp) => !same.has(pp)), item.id] } });
+    visit(id, `${label}: ${item.brand}`);
+    return item;
+  };
+  /** The stylist lays a moodboard out by hand, step by step: the paper, a leading picture with a torn edge, the others
+   *  overlapping at angles with tape and white borders, one figure cut out and laid on top, a detail cropped close,
+   *  the colours pulled out as chips, a headline. Every step is one Undo away (the whole layout is one step). */
+  const artDirect = async (fid, { title = "", paper = "" } = {}) => {
+    let f = get(fid); if (!f) return;
+    const pause = (ms = 340) => new Promise((r) => setTimeout(r, ms));
+    const step = async (id, text, ms) => { visit(id, text); await pause(ms); };
+    const kids = () => now.current.nodes.filter((n) => n.parent === fid);
+    const pics = kids().filter((k) => PICTURE.has(k.kind));
+    if (!pics.length) { reply("There are no pictures on this board to lay out yet."); return; }
+    commit();
+    const W = Math.max(f.w, pics.length > 13 ? 1500 : pics.length > 8 ? 1280 : 980), H = Math.max(f.h, pics.length > 13 ? 1080 : pics.length > 8 ? 940 : pics.length > 6 ? 840 : 740);
+    f = { ...f, w: W, h: H };
+    await step(fid, "Looking at the pictures");
+    // the colours of the board, and the paper they sit best on
+    const found = (await Promise.all(pics.slice(0, 5).map((p) => (p.colours?.length ? Promise.resolve(p.colours.slice(0, 3)) : Promise.race([coloursOf(srcOf(p), 3), pause(2500).then(() => [])]).catch(() => []))))).flat();
+    const palette = [...new Set(found)].slice(0, 5);
+    const paperId = PAPERS[paper] ? paper : paperFor(palette);
+    patch(fid, { w: W, h: H, paper: paperId });
+    await step(fid, `Laying it on ${paperId} paper`);
+    // one picture leads, the others overlap it
+    const hero = [...pics].sort((a, b) => (b.w || 0) - (a.w || 0) || (b.kind === "look") - (a.kind === "look"))[0];
+    const order = [hero, ...pics.filter((p) => p !== hero)];
+    const at = editorial(f, order);
+    const words = { torn: "Tearing the edge", tape: "Taping it down", paper: "A white border", none: "Placing it" };
+    for (const [i, k] of order.entries()) {
+      patch(k.id, { ...at[k.id], enter: false });
+      await step(k.id, i === 0 ? "The lead picture" : words[at[k.id].edge], order.length > 6 ? 200 : 300);
+    }
+    const lead = { ...hero, ...at[hero.id] }, leadH = lead.w * (heightOf(hero) / widthOf(hero));
+    // a figure cut out and laid over the others
+    const cand = order.find((k) => k !== hero && (k.kind === "look" || k.kind === "image") && !k.cut && !k.crop);
+    let cutId = null;
+    if (cand) {
+      await step(cand.id, "Cutting out the figure", 120);
+      const cut = await api.cutOut(cand.kind === "look" ? api.assetUrl(cand.image) : cand.src).catch(() => null);
+      if (cut) {
+        const w = Math.min(lead.w * .62, f.w * .26);
+        patch(cand.id, { cut, whole: cand.whole || { crop: cand.crop, clip: cand.clip, ratio: cand.ratio }, crop: undefined, clip: undefined, ratio: undefined,
+          edge: "none", rot: 0, w, x: lead.x + lead.w * .66, y: lead.y + leadH * .18 });
+        cutId = cand.id;
+        await step(cand.id, "Laid it over the top");
+      }
+    }
+    // a detail of the leading picture, cropped close
+    let cropId = null;
+    if ((hero.kind === "look" || hero.kind === "image") && !hero.cut && !hero.crop) {
+      const crop = { x: .26, y: .36, w: .48, h: .26 }, base = ratioOf(hero);
+      const [d] = put({ ...hero, id: uid(), crop, ratio: base * crop.h / crop.w, cut: undefined, w: lead.w * .44, rot: 5, edge: "paper",
+        x: lead.x + lead.w * .62, y: lead.y + leadH * .74, enter: true });
+      cropId = d.id;
+      await step(d.id, "Cropping a detail");
+    }
+    // the colours pulled out as chips
+    const chips = kids().filter((k) => k.kind === "colour");
+    const fresh = palette.filter((h) => !chips.some((c) => c.hex === h)).slice(0, Math.max(0, 5 - chips.length));
+    const added = fresh.length ? put(...fresh.map((hex) => ({ id: uid(), kind: "colour", hex, w: 72, parent: fid, x: f.x, y: f.y, enter: true }))) : [];
+    [...chips, ...added].forEach((c, i) => patch(c.id, { x: f.x + 30 + i * 64, y: f.y + f.h - 120 + (i % 2) * 6, rot: i % 2 ? 2 : -2, w: 72 }));
+    if (chips.length || added.length) await step((chips[0] || added[0]).id, "Pulling out the colours");
+    // the words: a headline, and notes as clippings
+    const texts = kids().filter((k) => k.kind === "text");
+    let head = texts.find((t) => (t.style || "headline") === "headline");
+    if (head) patch(head.id, { x: f.x + 30, y: f.y + 34, rot: 0 });
+    else if (title) [head] = put({ id: uid(), kind: "text", text: title, style: "headline", size: title.length > 16 ? 40 : 56, w: 400, parent: fid, x: f.x + 30, y: f.y + 34, enter: true });
+    texts.filter((t) => t !== head).forEach((t, i) => patch(t.id, { style: t.style === "plain" ? "plain" : "clipping", x: f.x + f.w - 290, y: f.y + f.h - 150 - i * 70, rot: 2 - i * 3 }));
+    if (head) await step(head.id, "Setting the title");
+    // the order of the layers: the lead below, the cut-out and the words on top
+    const rank = new Map([[hero.id, 1], ...order.slice(1).map((k, i) => [k.id, 2 + i / 100]), [cropId, 3], [cutId, 4]]);
+    setNodes((ns) => [...ns].sort((a, b) => {
+      const r = (n) => (n.parent !== fid ? 0 : n.kind === "colour" ? 5 : n.kind === "text" ? 6 : rank.get(n.id) ?? 2.5);
+      return r(a) - r(b);
+    }));
+    reveal([fid]);
+  };
+
+  /** Carries out one of the stylist's canvas actions. ``idOf`` turns its #numbers into things on the wall. */
+  const perform = async (a, idOf, did = []) => {
+    const id = (r) => { const x = idOf(r); return x && get(x) ? x : null; };
+    const name = (r) => `#${r}`;
+    if (a.do === "link" && id(a.a) && id(a.b)) { link(id(a.a), id(a.b)); visit(id(a.b), "Threaded"); did.push(`threaded ${name(a.a)} into ${name(a.b)}`); return id(a.b); }
+    if (a.do === "note" && id(a.on)) { noteOn(id(a.on), a.text); visit(id(a.on), "Noted"); did.push(`noted “${a.text}” on ${name(a.on)}`); return id(a.on); }
+    if (a.do === "pin" && id(a.on)) {
+      const at = id(a.on);
+      if (Array.isArray(a.pictures) && !a.pictures.length) return null;
+      await pinOn(at, a.q, a.n || 2, a.pictures); did.push(`pinned pictures of ${a.q} on ${name(a.on)}`); return at;
+    }
+    if (a.do === "board") { const fid = await buildBoard(a); if (fid) did.push(`made a board, “${a.title}”`); return fid; }
+    if (a.do === "compose" && id(a.on)) {
+      const at = id(a.on), f = get(at)?.kind === "frame" ? at : get(at)?.parent;
+      if (f) { await artDirect(f, a); did.push(`laid ${name(a.on)} out as a collage`); return f; }
+    }
+    if (a.do === "dress") {
+      const from = (a.from || []).map(id).filter(Boolean);
+      if (from.length) { dressFrom(from, null, a.mood ? { mood: a.mood } : {}); did.push(`dressed a new outfit from ${(a.from || []).map(name).join(", ")}${a.mood ? `, leaning ${a.mood}` : ""}`); return from[0]; }
+    }
+    if (a.do === "refine" && get(id(a.on))?.kind === "outfit") {
+      now.current.target = id(a.on); setTarget(id(a.on)); visit(id(a.on), "Changing it"); change(a.change || { mood: a.text });
+      did.push(`changed ${name(a.on)}: ${a.text}`); return id(a.on);
+    }
+    if (a.do === "swap" && get(id(a.on))?.kind === "outfit") { const at = id(a.on); if (await swapSlot(at, a.slot, a.query)) did.push(`swapped the ${a.slot} of ${name(a.on)} for ${a.query}`); return at; }
+    return null;
+  };
+
+  /** The stylist: a local language model, so this takes a while and can be stopped. It reads the whole wall (and
+   *  looks at its pictures), puts its cards in one tidy column next to what they are about, and works on the wall
+   *  itself while its cursor goes from thing to thing. ``skill`` is what the router already recognised. */
+  const ask = async (text, anchor, about = [], skill = "") => {
     const list = about.length ? about : anchor && get(anchor) ? [get(anchor)] : [];
-    const selection = list.map((n) => ({ type: n.kind, text: inWords(n, now.current.nodes.filter((k) => k.parent === n.id)) }));
+    const { items, ids } = boardList(), refOf = Object.fromEntries(Object.entries(ids).map(([r, id]) => [id, r]));
+    const selection = list.map((n) => ({ type: n.kind, text: `${refOf[n.id] ? `#${refOf[n.id]} ` : ""}${inWords(n, now.current.nodes.filter((k) => k.parent === n.id))}` }));
     abort.current = new AbortController();
-    setBusy("The stylist is thinking"); setNotice(null);
-    let prev = anchor && get(anchor) ? anchor : null, started = false;
-    const drop = (card) => {
-      if (!started) { commit(); started = true; }
-      if (card.type === "outfit") return placeOutfit(card, prev);
-      const kind = card.type === "shop" ? "rack" : "card", w = kind === "rack" ? WIDTH.rack : CARD_WIDTH[card.type] || 420;
-      const [n] = put({ id: uid(), kind, type: card.type, card, w, ...beside(prev, w, 340), enter: true });
-      if (prev) link(prev, n.id);
-      prev = n.id; reveal([n.id]);
+    run.current = `run-${Date.now().toString(36)}`;
+    const doing_ = { t: "The stylist is thinking" };      // what it is doing; the model's progress is added to it
+    setBusy(doing_.t); setNotice(null);
+    cursorAt(anchor || selected[0], "Reading the board");
+    const history = messages.slice(-6).map((m) => ({ role: m.role, text: m.text }));   // the turns before this one
+    const did = [];                                       // what it did on the wall, remembered with its answer
+    const start = anchor && get(anchor) ? anchor : null, placed = {};
+    let started = false, focus = start, col = null, last = null;
+    const begin = () => { if (!started) { commit(); started = true; } };
+    const spot = (w) => {
+      if (!col) { col = beside(focus, w, 340); return col; }
+      const l = get(last);
+      return freeSpot(now.current.nodes, col.x, l ? l.y + heightOf(l) + 24 : col.y, w, 200, 24);
     };
+    const drop = (card) => {
+      begin();
+      const had = card.id && placed[card.id] && get(placed[card.id]);
+      if (had) { patch(had.id, { card }); return visit(had.id, "Updated it"); }       // the same card, made again: replaced
+      if (card.type === "outfit") return placeOutfit(card, focus);
+      const about = card.target && ids[card.target] && get(ids[card.target]) ? ids[card.target] : null;
+      if (about && !col) focus = about;                   // a critique or a direction goes next to what it is about
+      if (about) card = { ...card, targetId: about };
+      const kind = card.type === "shop" ? "rack" : "card", w = kind === "rack" ? WIDTH.rack : CARD_WIDTH[card.type] || 400;
+      const [n] = put({ id: uid(), kind, type: card.type, card, w, ...spot(w), enter: true });
+      if (card.id) placed[card.id] = n.id;
+      if (about) link(about, n.id); else if (!last && start) link(start, n.id);
+      last = n.id; reveal([n.id]);
+      setTimeout(() => cursorAt(n.id, "Put it here"), 80);
+    };
+    let queue = Promise.resolve();                        // actions run one after another, each with its own steps on the wall
+    const doing = (a) => { begin(); queue = queue.then(async () => { const at = await perform(a, (r) => ids[r], did); if (at) focus = focus || at; }).catch(() => {}); };
     const says = { search: "Searching the web", kg: "Reading the knowledge graph", style: "Putting looks together", brand: "Writing the brand DNA",
-      trend: "Weighing the trend", goes_with: "Checking what goes together", forecast: "Forecasting sales", shop: "Looking through the shops" };
+      trend: "Weighing the trend", goes_with: "Checking what goes together", forecast: "Forecasting sales", shop: "Looking through the shops",
+      link: "Threading things together", note: "Writing on the board", pin: "Finding pictures for the board", dress: "Dressing from the board", refit: "Changing the outfit",
+      look: "Looking closer", review: "Reviewing it" };
     try {
-      let answer = "", failed = false;
-      await api.agentStream({ message: text, selection, learn: true, max_steps: 4 }, {
-        onStep: (s) => setBusy(says[(s.match(/(\w+)\s*\[/) || [])[1]] || "The stylist is thinking"),
+      let answer = "", sources = [], failed = false, why = "";
+      const seen = [...new Set(now.current.nodes.flatMap((k) => [k.src, k.image, k.thumb]).filter((x) => typeof x === "string" && x && !x.startsWith("data:")))].slice(0, 600);
+      await api.agentStream({ message: text, selection, board: items, history, max_steps: 6, run_id: run.current, skill, seen }, {
+        onStart: (rid) => { run.current = rid; },
+        onStep: (s) => { const t = says[(s.match(/(\w+)\s*\[/) || [])[1]] || s.replace(/^·\s*/, ""); setBusy(doing_.t = t); cursorAt(null, t); },
+        onProgress: (ev) => setBusy(ev.tokens > 1 ? `${doing_.t} · writing, ${ev.tokens} tokens` : `${doing_.t} · reading`),
+        onVisit: (ev) => { setBusy(doing_.t = ev.text); if (ev.target && ids[ev.target]) { visit(ids[ev.target], ev.text); focus = focus || ids[ev.target]; } else cursorAt(null, ev.text); },
         onCard: drop,
-        onFinal: (ev) => { answer = ev.answer; (ev.sources || []).slice(0, 4).forEach((url) => drop({ type: "source", url })); },
-        onError: () => { failed = true; },
+        onAction: doing,
+        onFinal: (ev) => { answer = ev.answer; sources = ev.sources || []; },
+        onError: (m) => { failed = true; why = m || ""; },
       }, abort.current.signal);
-      if (failed || !answer) reply("The stylist lost the thread. Is Ollama running?");
-      else { if (!started || answer.length > 160) drop({ type: "answer", text: answer }); reply(answer); }
+      await queue;
+      if (failed || !answer) reply(why ? `The stylist stopped: ${why}` : health?.llm?.up === false ? "Ollama is not running. Start it with `ollama serve`."
+        : "The stylist came back without an answer. Try again, or a smaller model.",
+        skill === "make_board" ? [["Make a quick board without the stylist", () => makeBoard(text.replace(/^\s*(mood\s?board|мудборд)\s*:\s*/i, ""))]] : undefined);
+      else {
+        if (answer !== "Stopped." && (!started || sources.length || answer.length > 160) && !skill) drop({ type: "answer", text: answer, sources: sources.slice(0, 5) });
+        reply(answer + (did.length ? `\n\n_On the board: ${did.join("; ")}._` : ""));
+      }
     } catch (e) { reply(e.name === "AbortError" ? "Stopped." : "The stylist cannot be reached. Start Ollama with `ollama serve`."); }
-    finally { setBusy(""); abort.current = null; }
+    finally { setBusy(""); abort.current = null; run.current = null; setTimeout(() => setCursor((c) => (c ? { ...c, on: false } : c)), 2500); }
+  };
+
+  /** Stop: the page stops listening, and the backend stops thinking after its current step. */
+  const halt = () => { if (run.current) api.agentStop(run.current); abort.current?.abort(); };
+
+  // ---- the brand interview -------------------------------------------
+  const interview = async (anchor) => {
+    const questions = await api.bootstrapQuestions().catch(() => []);
+    if (!questions.length) return reply("The backend did not answer, so the interview cannot start.");
+    commit();
+    const w = 460, [n] = put({ id: uid(), kind: "interview", questions, answers: {}, w, ...beside(anchor, w, 900), enter: true });
+    select([n.id]); reveal([n.id]);
+    reply("Answer what you know about your house; leave the rest to the stylist. Then press **Create the brand**.");
+  };
+  const bootstrap = async (id) => {
+    const n = get(id); if (!n) return;
+    patch(id, { busy: true, error: null });
+    setBusy("Designing the brand: a minute or two on a local model");
+    try {
+      const { cards } = await api.bootstrap(n.answers || {});
+      commit();
+      let prev = id;
+      for (const card of cards) {
+        const w = CARD_WIDTH[card.type] || 420, at = prev === id ? beside(id, w, 600) : (() => { const l = get(prev); return freeSpot(now.current.nodes, l.x, l.y + heightOf(l) + 24, w, 400, 24); })();
+        const [c] = put({ id: uid(), kind: "card", type: card.type, card, w, ...at, enter: true });
+        if (prev === id) link(id, c.id);
+        prev = c.id;
+      }
+      patch(id, { busy: false });
+      reply(`**${cards[0]?.name || "Your house"}** is on the board: its DNA and the brand book. Make a moodboard of it, or get dressed in it.`);
+      reveal([id, prev]);
+    } catch { patch(id, { busy: false, error: "The language model did not answer. Is Ollama running?" }); }
+    finally { setBusy(""); }
+  };
+  /** Buttons on the stylist's cards. */
+  const cardAct = (id, what, data) => {
+    if (what === "moodboard") return makeBoard(data);
+    if (what === "dress") { heard(data); return shop(data, id); }
+    if (what === "act") {                                 // an improvement from a critique, or a direction's next step
+      const card = get(id)?.card, target = card?.targetId;
+      if (!target || !get(target)) return reply("What this card is about is no longer on the board.");
+      const did = [];
+      perform(data, () => target, did).then(() => { if (did.length) reply(`Done: ${did[0].replace(/#\d+/g, "it")}.`, [["Undo", undo]]); });
+    }
   };
 
   const change = async (c) => {
@@ -304,14 +644,19 @@ export default function App() {
 
   const say = async (text, fresh) => {
     heard(text); setNotice(null);
+    if (BRAND_WORDS.test(text)) return interview(selected[0]);
     const current = !fresh && !!get(now.current.target)?.card;
     setBusy("One moment");
-    const to = await api.route(text, current).catch(() => ({ to: "ask" }));
+    const to = await api.route(text, current).catch((e) => (e.busy ? { to: "busy" } : { to: "ask" }));
+    if (to.to === "busy") { setBusy(""); return reply("The server did not answer in 20 s. It is probably out of memory or still loading the model: check `ollama ps` and the terminal with the backend."); }
     if (to.to === "refine") { setBusy(""); return change(to.change); }
     if (to.to === "moodboard") return makeBoard(to.q);
     if (to.to === "pictures") { setBusy(""); setSearch(to.q); setLibrary(true); return reply(`Pictures of **${to.q}** are in the panel on the left.`, [["Make a moodboard of it", () => makeBoard(to.q)]]); }
     if (to.to === "house") return about(to.house, text);
     if (to.to === "shop") return shop(text);
+    if (to.to === "brand") { setBusy(""); return interview(selected[0]); }
+    // no silent fallback to the quick board: if the stylist cannot be reached, it says so and offers the quick one
+    if (["critique", "make_board", "style_board", "compose_board", "board_pictures", "styling", "trend"].includes(to.to)) return ask(text, to.to === "make_board" ? null : selected[0], [], to.to);
     return ask(text, selected[0]);
   };
 
@@ -372,6 +717,10 @@ export default function App() {
     try {
       const payload = { kind: "image", src: await shrink(file, 1000), title: file.name?.replace(/\.\w+$/, "") || "Your picture", role: "auto" };
       if (at) drop(payload, at); else pin(payload);
+      const n = now.current.nodes[now.current.nodes.length - 1];
+      if (n?.src === payload.src) {
+        reply("Your picture is on the board. What should happen with it?", [["Review it as a look", () => review(n, n)], ["Dress me like this", () => dressFrom([n.id])], ["Take its colours", () => takeColours(get(n.id) || n)]]);
+      }
     } catch { reply("That file is not a picture."); }
   };
   const addUrl = (url, at) => { const p = { kind: "image", src: readable(url), link: url, title: "From the web", role: "auto" }; if (at) drop(p, at); else pin(p); };
@@ -536,6 +885,7 @@ export default function App() {
     setNodes((ns) => [f, ...ns.map((n) => (ids.includes(n.id) ? { ...n, parent: f.id } : n))]); select([f.id]);
   };
   const place = (kind, value) => {
+    if (kind === "interview") return interview();
     commit();
     const more = { frame: { name: "", h: 640 }, text: { text: "", style: "headline", editing: true }, colour: { hex: value }, sketch: { strokes: [] } }[kind], w = WIDTH[kind];
     if (kind === "frame") { const [n] = put({ id: uid(), kind, w, ...beside(null, w, 640), ...more, enter: true }); select([n.id]); return reveal([n.id]); }
@@ -547,18 +897,18 @@ export default function App() {
   const save = async () => {
     const title = name.trim() || `Board ${new Date().toLocaleDateString("en-GB")}`;
     setName(title);
-    try { await api.saveBoard(title, { ...snapshot(), name: title }); reply(`Saved as “${title}”.`); if (boards) openBoards(); }
+    try { await api.saveBoard(title, { ...snapshot(), name: title }, boardId); setSaved(`Saved ${new Date().toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" })}`); reply(`Saved as “${title}”.`); if (boards) openBoards(); }
     catch { reply("The board could not be saved: the backend did not answer."); }
   };
   const openBoards = () => api.listBoards().then(setBoards).catch(() => setBoards([]));
   const openBoard = async (id) => {
     try {
       const d = await api.getBoard(id), s = migrate(d.state);
-      commit(); setNodes(s.nodes); setEdges(s.edges); setName(s.name || d.name || ""); setTarget(null); select([]); setDetail(null); setBoards(null);
+      commit(); setNodes(s.nodes); setEdges(s.edges); setName(s.name || d.name || ""); setBoardId(d.id || id); setTarget(null); select([]); setDetail(null); setBoards(null);
       setTimeout(() => canvas.current.fit(inset()), 120);
     } catch { reply("That board could not be opened."); }
   };
-  const fresh = () => { commit(); setNodes([]); setEdges([]); setName(""); setTarget(null); setDetail(null); setBoards(null); setNotice({ text: "A clean board.", links: [["Undo", undo]] }); };
+  const fresh = () => { commit(); setNodes([]); setEdges([]); setName(""); setBoardId(boardKey()); setSaved(""); setTarget(null); setDetail(null); setBoards(null); setNotice({ text: "A clean board.", links: [["Undo", undo]] }); };
 
   useEffect(() => {
     const key = (e) => {
@@ -585,6 +935,7 @@ export default function App() {
         ["Ask the stylist", () => { heard("How do these work together?"); ask("How do these work together as one direction? Be specific.", n.id, sel); }], del];
     }
     const talk = (label, text) => [label, () => { heard(text); ask(text, n.id); }];
+    const skill = (label, text, name, style) => [label, () => { heard(text); ask(text, n.id, [], name); }, style];
     const change = (fields) => { commit(); patch(n.id, fields); };
     const relay = (how) => { commit(); setNodes((ns) => how(ns, n.id)); };
     const house = n.kind === "look" && n.title.split(" — ")[0];
@@ -597,24 +948,28 @@ export default function App() {
     const roles = n.role !== undefined || n.kind === "look" ? [["Read it as an outfit", () => { change({ role: "wear" }); refitAll(); }, n.role === "wear" || (n.kind === "look" && n.role !== "mood")],
       ["Only its mood and colours", () => { change({ role: "mood" }); refitAll(); }, n.role === "mood"]] : [];
     const by = {
-      frame: () => [...(kids.length ? [["Dress me from this", () => dressFrom(ids), "primary"], ["Arrange", [["Collage, dealt anew", () => relay(collage)], ["Even columns", () => relay(grid)]]]] : []),
+      frame: () => [...(kids.length ? [["Dress me from this", () => dressFrom(ids), "primary"], ["Arrange", [["Art-directed collage", () => artDirect(n.id, { title: n.name || "" })], ["Collage, dealt anew", () => relay(collage)], ["Even columns", () => relay(grid)]]]] : []),
         ["Paper", Object.entries(PAPERS).map(([id, hex]) => [id[0].toUpperCase() + id.slice(1), () => change({ paper: id }), (n.paper || "white") === id]).concat(kids.filter((k) => k.kind === "colour").slice(0, 4).map((k) => [k.hex.toUpperCase(), () => change({ paper: k.hex }), n.paper === k.hex]))],
-        ...(kids.length ? [["Save as picture", () => savePicture(n)], talk("Ask the stylist", "Describe the mood of this board and what would complete it.")] : [])],
+        ...(kids.length ? [skill("Give it a direction", "Style this moodboard: give it a direction.", "style_board"),
+          ["More", [skill("Add pictures that fit", "Add pictures that fit my moodboard.", "board_pictures"),
+            skill("Rate the board", "Rate this moodboard and say what to add or remove.", "critique"),
+            ["Save as picture", () => savePicture(n)], talk("Ask the stylist", "Describe the mood of this board and what would complete it.")]]] : [])],
       look: () => [["Dress me like this", () => dressFrom(ids), "primary"], ["Cut", cuts], ["Edge", edgesOf], ["Take its colours", () => takeColours(n)],
-        ["More", [...layers, ["Mirror", () => change({ flip: !n.flip })], ...roles, ["More looks like it", () => { setSearch(`${house} ${(n.title.match(/\d{4}/) || [""])[0]}`); setLibrary(true); }], [`About ${house}`, () => about(house, `Tell me about ${house}`)]]]],
+        ["More", [...(n.parent ? [] : [skill("Rate it", "Rate this look and say what to improve.", "critique")]), ...layers, ["Mirror", () => change({ flip: !n.flip })], ...roles, ["More looks like it", () => { setSearch(`${house} ${(n.title.match(/\d{4}/) || [""])[0]}`); setLibrary(true); }], [`About ${house}`, () => about(house, `Tell me about ${house}`)]]]],
       image: () => [["Dress me from this", () => dressFrom(ids), "primary"], ["Cut", cuts], ["Edge", edgesOf], ["Take its colours", () => takeColours(n)],
-        ["More", [...layers, ["Mirror", () => change({ flip: !n.flip })], ...roles, ["Review it as a look", () => review(n, n)], ...(n.link ? [["Where it is from", () => window.open(n.link, "_blank", "noreferrer")]] : [])]]],
+        ["More", [...layers, ["Mirror", () => change({ flip: !n.flip })], ...roles, n.parent ? ["Review it as a look", () => review(n, n)] : skill("Rate it", "Rate this look and say what to improve.", "critique"), ...(n.link ? [["Where it is from", () => window.open(n.link, "_blank", "noreferrer")]] : [])]]],
       garment: () => [["Build an outfit", () => dressFrom(ids), "primary"], ["Details", () => setDetail({ node: n.id })], ["Cut", cuts], ["Edge", edgesOf],
         ["More", [...layers, ["Mirror", () => change({ flip: !n.flip })], ["Take its colours", () => takeColours(n)], ["More like it", () => act("similar", n.item, n.id)], ["For less", () => act("cheaper", n.item, n.id)]]]],
       text: () => [["Write", () => patch(n.id, { editing: true })], ["Style", [["headline", "Headline"], ["plain", "Plain"], ["clipping", "Newspaper clipping"]].map(([style, name]) => [name, () => change({ style }), (n.style || "headline") === style])], ["Dress me from this", () => dressFrom(ids)], ["Find pictures", () => { setSearch(n.text.trim()); setLibrary(true); }], ["More", [...layers, ["Ask the stylist", () => { heard(n.text); ask(n.text.trim(), n.id); }]]]],
       colour: () => [["Dress me in this", () => dressFrom(ids), "primary"], ...(n.parent ? [["Paper in this colour", () => { commit(); patch(n.parent, { paper: n.hex }); }]] : []), ["More", layers]],
       sketch: () => [["Read the silhouette", () => review(n, sketchImage(n), "hand-drawn silhouette sketch"), "primary"], ["Clear", () => { commit(); patch(n.id, { strokes: [] }); }]],
-      outfit: () => [["Change it in words", () => { setTarget(n.id); document.querySelector(".ask .field input")?.focus(); }], talk("Ask the stylist why it works", "Why does this outfit work, and what would you change?")],
+      outfit: () => [skill("Rate it", "Rate this outfit and tell me what to improve.", "critique", "primary"),
+        ["Change it in words", () => { setTarget(n.id); document.querySelector(".ask .field input")?.focus(); }], talk("Ask the stylist", "Why does this outfit work?")],
     }[n.kind];
     return [...(by ? by() : [talk("Ask further", "Expand on this and suggest a next step.")]), del];
   };
 
-  const on = { patch, refit, another, copy, seen, layOut,
+  const on = { patch, refit, another, copy, seen, layOut, bootstrap, cardAct,
     write: (at) => { commit(); const [n] = put({ id: uid(), kind: "text", text: "", style: "headline", editing: true, w: WIDTH.text, x: at.x, y: at.y - 26, parent: frameAt(now.current.nodes, at.x, at.y)?.id || null }); select([n.id]); },
     open: (n, e) => { if (n.kind === "text") patch(n.id, { editing: true }); else if (n.kind === "colour") e.currentTarget.querySelector("input")?.click(); else if (n.kind === "garment") setDetail({ node: n.id }); else if (PICTURE.has(n.kind) && !n.cut) setCutting({ id: n.id, mode: "free" }); else if (n.kind === "frame" && !e.target.closest("input")) on.write(canvas.current.world(e.clientX, e.clientY)); },
     snip: (n, pts, h) => { const p = snip(n, pts, h); if (p) { commit(); put({ ...p, edge: n.edge === "none" || !n.edge ? "paper" : n.edge, colours: undefined }); } },
@@ -622,11 +977,35 @@ export default function App() {
     detail: (d) => { setDetail(d); const n = get(d.node); if (n && WIDE()) canvas.current.peek(bounds([n]), inset(true)); },
     pieces: async (id, { pieces, title }) => { setBusy("Looking through the shops"); try { const card = await api.shopOutfit({ pieces, title }); if (card.slots?.length) placeOutfit(card, id); else reply(card.note || "None of these are in stock."); } catch { reply("The shop did not answer."); } finally { setBusy(""); } } };
   const aim = nodes.find((n) => n.id === target);
+  /** Suggestions under the input, from what is on the wall: they show what the stylist can do with it. */
+  const hints = useMemo(() => {
+    const has = (kind, type) => nodes.some((n) => !n.parent && n.kind === kind && (!type || n.card?.type === type));
+    const out = [];
+    if (selected.length > 1) out.push("How do these work together?");
+    if (has("outfit")) out.push("Rate my outfit");
+    if (has("frame")) out.push(nodes.filter((k) => k.parent && PICTURE.has(k.kind)).length >= 3 ? "Style my moodboard" : "Give my moodboard a direction");
+    if (has("card", "trend") && (has("outfit") || has("frame"))) out.push(has("outfit") ? "Link the trend to my outfit" : "Link the trend to my moodboard");
+    else if (has("frame")) out.push("What's trending that fits my moodboard?");
+    if (has("frame")) out.push("Add pictures that fit my moodboard");
+    else out.push("moodboard: rainy Berlin");
+    if (!has("interview")) out.push("Build my brand");
+    return out.slice(0, 4);
+  }, [nodes, selected]);
+  /** One line in the header: what is missing behind the board, else what the shops hold. */
+  const status = (() => {
+    if (health === null && !stock) return ["Backend offline: start it with ./scripts/run.sh", true];
+    const llm = health?.llm;
+    if (llm && llm.up === false) return ["Ollama is not running: start it with ollama serve", true];
+    if (llm && llm.chat_ready === false) return [`Model missing: ollama pull ${llm.chat_model}`, true];
+    if (!stock?.ready) return [stock?.loading ? "Opening the shops…" : "No shop catalogue connected", false];
+    const old = Math.floor(AGO(stock.as_of));
+    return [`${stock.items.toLocaleString("en")} pieces in ${stock.shops} shops, prices of ${day(stock.as_of)}${old > 7 ? ` (${old} days old: run FashionDealRadar)` : ""}`, old > 7];
+  })();
   const air = useMemo(() => tint(nodes), [nodes]);
 
   return (
     <div className="app" data-library={library} data-detail={!!opened} style={air ? { "--hue": air.hue, "--chroma": air.chroma } : undefined}>
-      <Canvas ref={canvas} {...{ nodes, edges, selected, select, setNodes, commit, on, link: (a, b) => { commit(); link(a, b); }, dressFrom, actions, detail }}
+      <Canvas ref={canvas} {...{ nodes, edges, selected, select, setNodes, commit, on, link: (a, b) => { commit(); link(a, b); }, dressFrom, actions, detail, cursor }}
         unlink={(id) => { commit(); setEdges((es) => es.filter((e) => e.id !== id)); }} drop={dropIn} edge={library && WIDE() ? 410 : 90} cutting={cutting}
         cutBar={cutting && (
           <div className="bar cutbar">
@@ -638,10 +1017,11 @@ export default function App() {
         )} />
 
       <header className="top">
-        <h1>Fashion<em>Graph</em></h1>
+        <h1><a href="/" title="Home">Fashion<em>Graph</em></a></h1>
         <input className="board-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Untitled board" aria-label="Board name" />
         <nav>
-          <button className="btn" onClick={save}>Save</button>
+          <button className="btn" aria-expanded={person} onClick={() => setPerson(!person)}>You</button>
+          <button className="btn" onClick={save} title={saved || "Save on the server"}>Save</button>
           <button className="btn" aria-expanded={!!boards} onClick={() => (boards ? setBoards(null) : openBoards())}>Boards</button>
           <button className="btn" onClick={undo} disabled={!past.length}>Undo</button>
         </nav>
@@ -652,15 +1032,19 @@ export default function App() {
             {!boards.length && <p>Saved boards appear here.</p>}
           </div>
         )}
-        <p className="stock">{stock?.ready ? `${stock.items.toLocaleString("en")} pieces in ${stock.shops} shops, prices of ${day(stock.as_of)}` : stock?.loading ? "Opening the shops…" : stock ? "No shop catalogue connected" : "Backend offline"}</p>
+        <p className="stock" data-warn={status[1]}>{status[0]}{saved && <span className="saved"> · {saved}</span>}</p>
       </header>
 
       <Dock open={library} toggle={() => setLibrary(!library)} add={place} />
       {library && <Inspire on={on} search={search} setSearch={setSearch} close={() => setLibrary(false)} addFiles={(fs) => fs.forEach((f) => addPhoto(f))} />}
 
       {!nodes.length && !library && <p className="blank">Paste a picture, type “moodboard: …”, or double-click to write.</p>}
-      <AskBar onSay={say} onPhoto={addPhoto} busy={busy} notice={notice} messages={messages}
-        stop={abort.current ? () => abort.current?.abort() : null} target={aim?.card ? aim.card.title : ""} dropTarget={() => setTarget(null)} />
+      <AskBar onSay={say} onPhoto={addPhoto} busy={busy} notice={notice} messages={messages} hints={hints}
+        stop={abort.current ? halt : null} target={aim?.card ? aim.card.title : ""} dropTarget={() => setTarget(null)} />
+      {person && <Profile profile={profile} setProfile={setProfile} close={() => setPerson(false)} votes={votes}
+        openConsult={() => setConsulting(true)} notify={(text) => { setVotes(0); reply(text); }} />}
+      {consulting && <Consult close={() => setConsulting(false)} notify={reply}
+        done={(n) => { api.tasteStatus().then((t) => setVotes(t.votes || 0)); if (n) reply(`Thanks: ${n} answers. Outfits and searches now lean towards what you liked.`); }} />}
       <div className="zoom">
         <button onClick={() => canvas.current.zoomAt(1 / 1.25)} aria-label="Zoom out">−</button>
         <button onClick={() => canvas.current.fit(inset(!!opened))}>Show all</button>

@@ -1,11 +1,11 @@
 // Everything around the board: the runway library, the one input, the garment panel.
 import React, { useEffect, useRef, useState } from "react";
 import { GarmentPhoto, Pull } from "./nodes.jsx";
-import { assetUrl, inspire } from "./api.js";
+import { assetUrl, inspire, liked } from "./api.js";
 import { mdToHtml } from "./format.js";
 import { brief, day, eur } from "./board.js";
 
-const SOURCES = [["all", "Everything"], ["web", "Web"], ["art", "Art"], ["runway", "Runway"], ["street", "Street"], ["shop", "Clothes"]];
+const SOURCES = [["all", "Everything"], ["web", "Web"], ["art", "Art"], ["runway", "Runway"], ["street", "Street"], ["shop", "Clothes"], ["liked", "Liked"]];
 const SPARKS = ["wet asphalt", "brutalist stairs", "dried flowers", "chrome", "70s interior", "desert at night", "ballet rehearsal", "old book covers", "sea fog", "neon rain"];
 
 /** The place to find things for the board: pictures of anything, runway, street, art, clothes, one's own photos. */
@@ -16,7 +16,9 @@ export function Inspire({ on, search, setSearch, close, addFiles }) {
   useEffect(() => {
     const stop = new AbortController();
     let tries = 0, timer;
-    const load = () => inspire(q, source, gender, stop.signal).then(setGot)
+    const load = () => (source === "liked"
+      ? liked().then((c) => setGot({ pictures: c.items.filter((i) => !q || `${i.brand} ${i.title}`.toLowerCase().includes(q.toLowerCase())).map((item) => ({ kind: "garment", item })), missing: [], note: c.note }))
+      : inspire(q, source, gender, stop.signal).then(setGot))
       .catch((e) => { if (e.name === "AbortError") return; if (++tries < 8) timer = setTimeout(load, 1500); else setGot({ pictures: [], missing: ["all"] }); });
     setGot(null);
     timer = setTimeout(load, q ? 450 : 0);
@@ -38,17 +40,17 @@ export function Inspire({ on, search, setSearch, close, addFiles }) {
       {!q && <div className="sparks">{SPARKS.map((s) => <button key={s} onClick={() => setSearch(s)}>{s}</button>)}</div>}
       <div className="shelf"><div>
         {!got ? Array.from({ length: 8 }, (_, i) => <span className="ghost" key={i} style={{ height: 120 + ((i * 53) % 90) }} />)
-          : got.pictures.map((p, i) => {
+          : (got.pictures || []).map((p, i) => {
             const name = p.kind === "garment" ? `${p.item.brand}, ${eur(p.item.price)}` : p.kind === "look" ? brief(p.title) : p.title;
             return (
               <Pull key={p.src || p.look || p.item?.id || i} payload={p} on={on} label={`Pin ${name}`} onTap={() => on.pin(p)}>
                 {p.kind === "garment" ? <GarmentPhoto item={p.item} width={300} />
                   : <img src={assetUrl(p.thumb || p.src || p.image)} alt="" draggable={false} loading="lazy" onError={(e) => { e.currentTarget.closest("button").hidden = true; }} />}
-                {(source === "runway" || source === "shop") && <span>{name}</span>}
+                {(source === "runway" || source === "shop" || source === "liked") && <span>{name}</span>}
               </Pull>
             );
           })}
-        {got && !got.pictures.length && <p>{source === "shop" && !q ? "Type a garment: black loafers, linen shirt…" : ["web", "art"].includes(source) && !q ? "Type anything, or pick a spark above." : `Nothing found for “${q}”. Try other words.`}</p>}
+        {got && !got.pictures?.length && <p>{source === "liked" ? "Nothing liked yet. Press Like on a garment, or take the taste consultation under You." : source === "shop" && !q ? "Type a garment: black loafers, linen shirt…" : ["web", "art"].includes(source) && !q ? "Type anything, or pick a spark above." : `Nothing found for “${q}”. Try other words.`}</p>}
       </div></div>
       {missing.length > 0 && <p className="fine">No answer from {missing.map((m) => ({ web: "the web", art: "the museum", all: "the backend" }[m])).join(" and ")} right now.</p>}
       <footer>
@@ -77,11 +79,12 @@ export function Dock({ open, toggle, add }) {
       <Item label="Colour" run={() => colour.current.click()} icon={<path d="M12 3.5c4 4.5 6 7.3 6 10.2a6 6 0 01-12 0c0-2.9 2-5.7 6-10.2z" />} />
       <input ref={colour} type="color" defaultValue="#c98a95" tabIndex={-1} aria-hidden />
       <Item label="Draw" run={() => add("sketch")} icon={<path d="M4 20l1-4L16.5 4.5l3 3L8 19z" />} />
+      <Item label="Brand" run={() => add("interview")} icon={<><path d="M4 10l8-5 8 5" /><path d="M6 10v8h12v-8" /><path d="M10 18v-4h4v4" /></>} />
     </div>
   );
 }
 
-export function AskBar({ onSay, onPhoto, busy, stop, target, dropTarget, messages, notice }) {
+export function AskBar({ onSay, onPhoto, busy, stop, target, dropTarget, messages, notice, hints = [] }) {
   const [text, setText] = useState("");
   const [open, setOpen] = useState(false);
   const [since, setSince] = useState(0);
@@ -106,6 +109,11 @@ export function AskBar({ onSay, onPhoto, busy, stop, target, dropTarget, message
           : notice && <><span className="line" dangerouslySetInnerHTML={{ __html: mdToHtml(notice.text) }} />
             {notice.links?.map(([label, run]) => <button className="link" key={label} onClick={run}>{label}</button>)}</>}
       </div>
+      {!busy && !text && !open && hints.length > 0 && (
+        <div className="hints" aria-label="Things to ask">
+          {hints.map((h) => <button key={h} type="button" onClick={() => { setText(h); setTimeout(() => document.querySelector(".ask .field input")?.focus(), 0); }}>{h}</button>)}
+        </div>
+      )}
       <form onSubmit={send}>
         <button type="button" className="icon" title="Add a photo" aria-label="Add a photo" onClick={() => file.current.click()}>
           <svg width="22" height="22" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1.5" /><circle cx="8.5" cy="10" r="1.6" /><path d="M4 18l5-5 4 4 3-3 4 4" /></svg>

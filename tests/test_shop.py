@@ -474,3 +474,82 @@ def test_library_finds_looks_by_house_and_time(shop):
     assert len(shop.library()) == 1 and len(shop.library("Prada")) == 3
     assert [x["look"] for x in shop.library("Prada 2021")] == [1]
     assert len(shop.library("prada 2020s")) == 3 and shop.library("Prada 1990s") == []
+
+
+# ---- the person: sizes, taste ------------------------------------------------
+
+def _me(**sizes):
+    return lambda: {"gender": None, "budget": None, "sizes": {"clothes": "", "shoes": "", "waist": ""} | sizes}
+
+
+def test_outfits_come_in_the_persons_size(shop):
+    worn = look(top="black", bottom="red", shoes="black")
+    shop._profile = _me(clothes="M")                 # every garment of the test shop comes in S and M
+    card = shop.shop_look(worn)
+    tops = next(s for s in card["slots"] if s["slot"] == "top")["options"]
+    assert all(o["size_ok"] is True for o in tops)
+    shop._profile = _me(clothes="XL")
+    card = shop.shop_look(worn)
+    assert "in your size" in card["note"]            # said, and the outfit is still shown
+    assert all(o["size_ok"] is False for s in card["slots"] if s["slot"] == "top" for o in s["options"])
+    shop._profile = _me()
+    assert all(o["size_ok"] is None for s in shop.shop_look(worn)["slots"] for o in s["options"])
+
+
+def test_profile_gender_and_budget_are_defaults(shop):
+    shop._profile = lambda: {"gender": "men", "budget": None, "sizes": {}}
+    assert shop.ask("t-shirt")["items"] == []         # the test shop only has womenswear
+    assert shop.ask("women's t-shirt")["items"]       # named in the request: that wins
+    shop._profile = lambda: {"gender": None, "budget": 200, "sizes": {}}
+    assert shop.ask("an outfit like Prada")["total"] <= 200
+
+
+def test_consultation_spreads_and_votes_count(shop):
+    card = shop.consult(seed=1)
+    ids = [i["id"] for i in card["items"]]
+    assert card["type"] == "consult" and 10 <= len(ids) <= 20 and len(set(ids)) == len(ids)
+    assert len({i["slot"] for i in card["items"]}) >= 4
+    shop.vote(ids[0], 1)
+    shop.vote(ids[1], -1)
+    again = shop.consult(seed=2)
+    assert again["votes"] == 2 and again["liked"] == 1
+    assert [i["id"] for i in shop.liked()["items"]] == [ids[0]]
+    shop.forget_taste()
+    assert shop.liked()["items"] == [] and shop.consult(seed=3)["votes"] == 0
+
+
+def test_api_profile_taste_uploads_and_health(shop, monkeypatch, tmp_path):
+    pytest.importorskip("fastapi")
+    pytest.importorskip("httpx")
+    from fastapi.testclient import TestClient
+
+    from fg.api import app as api
+    from fg.config import settings
+    monkeypatch.setitem(api._state, "shopper", shop)
+    monkeypatch.setattr(settings, "data_dir", tmp_path)
+
+    class LLM:
+        def available(self):
+            return {"up": False, "error": "connection refused"}
+    monkeypatch.setitem(api._state, "llm", LLM())
+    c = TestClient(api.create_app())
+    h = c.get("/health").json()
+    assert h["llm"]["up"] is False and h["shop"]["ready"] is True
+    assert c.post("/profile", json={"sizes": {"clothes": "M"}, "gender": "women"}).json()["sizes"]["clothes"] == "M"
+    assert c.get("/profile").json()["gender"] == "women"
+    items = c.get("/taste/consult", params={"seed": 1}).json()["items"]
+    assert items and all(i["size_ok"] is True for i in items if i["slot"] in ("top", "bottom", "dress", "outer"))
+    c.post("/shop/vote", json={"item_id": items[0]["id"], "value": 1})
+    assert [i["id"] for i in c.get("/shop/liked").json()["items"]] == [items[0]["id"]]
+    assert c.delete("/taste").json()["votes"] == 0
+    png = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+    url = c.post("/uploads", json={"data": png}).json()["url"]
+    assert url.startswith("/uploads/") and c.get(url).status_code == 200
+    assert c.post("/uploads", json={"data": "data:text/html;base64,PGI+"}).status_code == 422
+    assert c.get("/uploads/../../etc/passwd").status_code == 404
+    assert c.post("/agent/stop/nope").json() == {"stopped": False}
+    assert len(c.get("/bootstrap/questions").json()) == 10
+    monkeypatch.setitem(api._state, "kg", None)
+    route = lambda text: c.post("/route", json={"text": text, "current": True}).json()["to"]
+    assert route("rate my outfit") == "critique" and route("add pictures that fit my moodboard") == "board_pictures"
+    assert route("style this moodboard") == "style_board" and route("cheaper") == "refine"

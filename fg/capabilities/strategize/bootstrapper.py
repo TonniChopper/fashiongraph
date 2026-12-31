@@ -173,6 +173,7 @@ class BrandBootstrapper(Capability):
             "range and rhythm — do not repeat the same detail on every item.\n"
             "5. **Next Steps** — the first 3 concrete moves to launch.\n"
             "If the founder left something blank, make a strong, justified "
-            "recommendation rather than asking."
+            "recommendation rather than asking. Write in the language the founder "
+            "answered in."
         )
         return [Message("system", system), Message("user", user)]

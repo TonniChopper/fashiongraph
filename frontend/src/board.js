@@ -79,6 +79,50 @@ export function collage(nodes, frameId, deal = Math.random) {
 }
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(Math.max(lo, hi), v));
 
+// Art-directed collages: centre x, centre y, width (shares of the frame), turn and edge, the leading picture first.
+const EDITORIAL = [
+  [[.42, .54, .38, -2, "torn"], [.76, .36, .25, 3, "tape"], [.80, .74, .21, -4, "paper"], [.14, .44, .19, 4, "paper"],
+    [.60, .84, .18, -3, "none"], [.16, .78, .17, -5, "tape"], [.90, .14, .15, 5, "paper"], [.54, .18, .15, 2, "none"]],
+  [[.58, .52, .38, 2, "none"], [.22, .40, .26, -3, "tape"], [.18, .78, .20, 4, "paper"], [.86, .32, .21, -4, "torn"],
+    [.42, .85, .18, 3, "paper"], [.86, .76, .18, -5, "tape"], [.10, .14, .15, 5, "none"], [.66, .15, .15, -2, "paper"]],
+  [[.50, .50, .34, 1, "paper"], [.20, .42, .24, -4, "torn"], [.80, .40, .24, 4, "tape"], [.32, .82, .19, 3, "none"],
+    [.68, .82, .19, -3, "paper"], [.08, .78, .15, -6, "tape"], [.92, .78, .15, 5, "none"], [.36, .18, .14, 5, "paper"]]];
+/** Where each picture of an art-directed collage goes, and with which edge: one leads, the others overlap it
+ *  at angles, borders, tape and torn paper alternate. Pictures already cut out keep no edge. */
+export function editorial(frame, pics, deal = Math.random) {
+  const plan = pics.length > 8 ? dense(pics.length, deal) : EDITORIAL[Math.floor(deal() * EDITORIAL.length)], flip = deal() < .5, at = {};
+  pics.forEach((k, i) => {
+    let [cx, cy, share, rot, edge] = plan[i] || [.1 + .8 * deal(), .22 + .62 * deal(), .12 + .03 * deal(), 12 * deal() - 6, ["paper", "tape", "none"][i % 3]];
+    if (flip) { cx = 1 - cx; rot = -rot; }
+    const tall = heightOf(k) / widthOf(k);
+    const w = Math.min(share * frame.w, (.7 * frame.h) / tall);
+    at[k.id] = { w, rot: rot + (deal() - .5) * 2, edge: k.cut ? "none" : edge,
+      x: frame.x + cx * frame.w - w / 2, y: clamp(frame.y + cy * frame.h - (w * tall) / 2, frame.y + 64, frame.y + frame.h - w * tall - 16) };
+  });
+  return at;
+}
+/** A plan for a full board (9–18 pictures): the lead larger, the rest on a loose, jittered grid around it, so it
+ *  still reads as one collage and not as a contact sheet. */
+function dense(n, deal) {
+  const edges = ["tape", "paper", "none", "paper", "torn", "tape", "none"];
+  const cols = n > 13 ? 6 : 5, rows = n > 13 ? 4 : 3, cells = [];
+  for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
+    const cx = (c + .5) / cols, cy = .2 + (r + .5) * (.72 / rows);
+    if (cx > .26 && cx < .56 && cy > .3 && cy < .8) continue;        // the lead lies here
+    cells.push([cx + (deal() - .5) * .05, cy + (deal() - .5) * .05]);
+  }
+  const order = cells.map((p) => [deal(), p]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  const share = n > 13 ? .13 : .15;
+  return [[.41, .55, .26, -2, "torn"], ...order.slice(0, n - 1).map(([cx, cy], i) => [cx, cy, share + deal() * .03, (deal() - .5) * 10, edges[i % edges.length]])];
+}
+
+/** The paper that lets a palette sing: dark pictures on bone, light ones on slate, the rest on white. */
+export function paperFor(palette) {
+  if (!palette.length) return "white";
+  const dark = palette.filter(isDark).length / palette.length;
+  return dark > .6 ? "bone" : dark < .2 ? "slate" : "white";
+}
+
 /** Where a w × h thing covers the least of what already lies on the board. */
 export function roomIn(nodes, frame, w, h) {
   const kids = nodes.filter((n) => n.parent === frame.id).map(boxOf);
@@ -143,6 +187,9 @@ export function feeding(nodes, edges, id) {
   return out;
 }
 
+/** What a stylist's card threaded into an outfit says to it: a trend's topic, a styling card's title. */
+export const cardWords = (c = {}) => ({ trend: c.topic, style: c.title, brand_dna: [c.name, c.aesthetic].filter(Boolean).join(", "), lineage: c.entity }[c.type] || "");
+
 /** The part of a recipe that comes from the board, plus a key that changes with it. ``mood`` pictures (a street, a
  *  painting) give their colours and their feeling; the others are read as outfits. */
 export function sourcesOf(list) {
@@ -150,7 +197,8 @@ export function sourcesOf(list) {
   const items = list.filter((n) => n.kind === "garment").map((n) => n.item.id);
   const street = list.filter((n) => n.street !== undefined && n.role !== "mood").map((n) => n.street);
   const photos = list.filter((n) => n.kind === "image" && (n.street === undefined || n.role === "mood"));
-  const words = list.filter((n) => n.kind === "text").map((n) => n.text.trim()).filter(Boolean).join(" ");
+  const words = [...list.filter((n) => n.kind === "text").map((n) => n.text.trim()), ...list.filter((n) => n.kind === "card").map((n) => cardWords(n.card))]
+    .filter(Boolean).join(" ");
   const palette = list.filter((n) => n.kind === "colour").map((n) => n.hex);
   const tones = [...new Set(list.filter((n) => PICTURE.has(n.kind) && n.role === "mood").flatMap((n) => (n.colours || []).slice(0, 3)))];
   return { recipe: { looks, items, words, street, palette, tones }, photos: photos.map((n) => ({ id: n.id, src: n.cut || n.src, role: n.role || "auto" })),

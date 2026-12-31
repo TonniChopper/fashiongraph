@@ -255,6 +255,31 @@ function FrameNode({ node, on, empty }) {
   );
 }
 
+/** The brand interview, as a sheet on the board: ten questions, answer what you like, the rest is proposed. */
+function InterviewNode({ node, on }) {
+  const qs = node.questions || [];
+  const answers = node.answers || {};
+  const filled = qs.filter((q) => (answers[q.id] || "").trim()).length;
+  return (
+    <div className="card interview">
+      <div className="head"><span className="label">Brand interview</span><span className="label">{filled} of {qs.length}</span></div>
+      <h3>{answers.working_name?.trim() || "Your house"}</h3>
+      <p className="fine">Answer what you know; the stylist proposes the rest. You get a Brand DNA and a brand book.</p>
+      {qs.map((q) => (
+        <label key={q.id} className="q">
+          <span>{q.prompt}</span>
+          <textarea rows={1} value={answers[q.id] || ""} placeholder={q.hint} onPointerDown={(e) => e.stopPropagation()}
+            onChange={(e) => on.patch(node.id, { answers: { ...answers, [q.id]: e.target.value } })} />
+        </label>
+      ))}
+      <button className="ink-link" disabled={!filled || node.busy} onClick={() => on.bootstrap(node.id)}>
+        {node.busy ? "Designing the brand…" : "Create the brand"}
+      </button>
+      {node.error && <p className="fine warn">{node.error}</p>}
+    </div>
+  );
+}
+
 export function NodeBody({ node, on, sources, empty, detail, cutting }) {
   switch (node.kind) {
     case "frame": return <FrameNode node={node} on={on} empty={empty} />;
@@ -265,6 +290,7 @@ export function NodeBody({ node, on, sources, empty, detail, cutting }) {
     case "outfit": return <OutfitNode node={node} on={on} sources={sources} detail={detail} />;
     case "rack": return <RackNode node={node} on={on} detail={detail} />;
     case "house": return <HouseNode node={node} on={on} />;
-    default: return <CardView card={node.card || {}} on={(what, data) => what === "pieces" && on.pieces(node.id, data)} />;
+    case "interview": return <InterviewNode node={node} on={on} />;
+    default: return <CardView card={node.card || {}} on={(what, data) => (what === "pieces" ? on.pieces(node.id, data) : on.cardAct?.(node.id, what, data))} />;
   }
 }

@@ -26,6 +26,7 @@ Run::
 
 import io
 import logging
+import re
 import tempfile
 import threading
 from functools import lru_cache
@@ -33,6 +34,8 @@ from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel, Field
+
+from fg.config import settings
 
 logger: logging.Logger = logging.getLogger(__name__)
 
@@ -44,12 +47,65 @@ class SelItem(BaseModel):
     data: dict = Field(default_factory=dict)
 
 
+class BoardItem(BaseModel):
+    """One thing on the canvas, numbered so the stylist can act on it (``link[#2 > #5]``)."""
+    ref: str
+    kind: str = ""
+    text: str = ""
+    images: list[str] = Field(default_factory=list)   # addresses of its pictures (outfit pieces, board pictures, …)
+    selected: bool = False
+    total: float | None = None                        # outfits: price and pieces not in the person's size
+    size_off: int = 0
+    feeds: list[str] = Field(default_factory=list)    # moodboards: the outfits they are threaded into
+
+
+class Turn(BaseModel):
+    """One earlier turn of the conversation."""
+    role: str = "user"
+    text: str = ""
+
+
 class ChatIn(BaseModel):
     """Request body for /agent and /chat."""
     message: str
     selection: list[SelItem] = Field(default_factory=list)
-    max_steps: int = 4
-    learn: bool = True
+    board: list[BoardItem] = Field(default_factory=list)
+    history: list[Turn] = Field(default_factory=list)
+    max_steps: int = 6
+    #: Fold what the agent read on the web into the graph and the passages; ``None`` = the profile's setting.
+    learn: bool | None = None
+    #: How far the stylist may go beyond the ask (``strict`` / ``balanced`` / ``free``); empty = the profile's setting.
+    freedom: str = ""
+    #: The caller's id for this run, so that ``/agent/stop/{run_id}`` can end it.
+    run_id: str = ""
+    #: A skill the router already chose (``critique``, ``style_board``, ``board_pictures``, ``trend``), and its target ``#n``.
+    skill: str = ""
+    target: str = ""
+    #: Every picture already on the canvas (``src`` / ``image`` addresses): a new board brings new ones.
+    seen: list[str] = Field(default_factory=list)
+
+
+class ProfileIn(BaseModel):
+    """A partial profile update; see ``fg.profile.FIELDS``."""
+    name: str | None = None
+    gender: str | None = None
+    sizes: dict | None = None
+    budget: int | float | str | None = None
+    body: str | None = None
+    city: str | None = None
+    learn: bool | None = None
+    freedom: str | None = None
+
+
+class BootstrapIn(BaseModel):
+    """Answers to the brand interview (``/bootstrap/questions``), by question id."""
+    answers: dict = Field(default_factory=dict)
+    full: bool = True
+
+
+class UploadIn(BaseModel):
+    """A picture from the board as a data URL, to be kept as a file."""
+    data: str
 
 
 class CompatIn(BaseModel):
@@ -124,6 +180,53 @@ def _render_selection(items: list[SelItem]) -> str:
         body = it.text or (", ".join(f"{k}: {v}" for k, v in it.data.items()) if it.data else "")
         lines.append(f"- ({it.type}) {body}".rstrip())
     return "\n".join(lines)
+
+def _vlm() -> Any:
+    """The vision model (qwen2.5vl by default), or ``None`` if it cannot be built."""
+    if "vlm" not in _state:
+        try:
+            from fg.llm import get_llm
+            _state["vlm"] = get_llm(vision=True)
+        except Exception as exc:  # noqa: BLE001
+            logger.warning("Vision model unavailable (%s).", exc)
+            _state["vlm"] = None
+    return _state["vlm"]
+
+
+def _reader() -> Any:
+    """Words for the pictures on the canvas, from the image encoder."""
+    if "reader" not in _state:
+        from fg.brain.pictures import Reader
+
+        def archive() -> Any:
+            shop = _state.get("shopper")
+            return shop.archive.V if shop is not None and getattr(shop, "archive", None) is not None else None
+        _state["reader"] = Reader(_embedder, archive)
+    return _state["reader"]
+
+
+def _director(body: "ChatIn", emit: Any) -> Any:
+    """The director for one request: skills for the familiar ones, the agent for the rest."""
+    from fg.brain.director import Director
+    d = Director(_llm(), vlm=_vlm, kg=_kg(), shopper=_shopper(), reader=_reader(), context_builder=_context(),
+                 make_agent=lambda **hooks: _make_agent(body, **hooks), emit=emit)
+    d.seen = set(body.seen[:600])
+    return d
+
+
+def _direct(director: Any, body: "ChatIn") -> Any:
+    from fg import profile
+    me = profile.load()
+    return director.run(body.message, board=[b.model_dump() for b in body.board], skill=body.skill or None,
+                        target=body.target or None, context=_render_selection(body.selection),
+                        history=[t.model_dump() for t in body.history], person=profile.as_text(me),
+                        budget=float(me["budget"]) if me.get("budget") else None, freedom=body.freedom or me.get("freedom", "balanced"))
+
+
+def _render_board(items: list[BoardItem]) -> str:
+    """The canvas as numbered lines, the newest last; long boards keep their latest 30 things."""
+    return "\n".join(f"#{it.ref} ({it.kind}) {it.text[:320]}".rstrip() for it in items[-30:])
+
 
 #: Lazy singleton cache for expensive components.
 _state: dict[str, Any] = {}
@@ -275,12 +378,25 @@ def _shopper() -> Any:
         return _state["shopper"]
 
 
+def _learns(body: "ChatIn") -> bool:
+    """Whether this run may grow the graph from the web: the request says, else the profile (off by default)."""
+    if body.learn is not None:
+        return body.learn
+    from fg import profile
+    return bool(profile.load().get("learn"))
+
+
 def _make_agent(body: "ChatIn", **hooks: Any) -> Any:
     """The agent with every tool attached; ``hooks`` are the streaming callbacks."""
     from fg.brain.agent import ReActAgent
+    steps = hooks.pop("max_steps", body.max_steps)        # the director may ask for a short run (a flourish)
     return ReActAgent(
-        _llm(), kg=_kg(), indexer=_indexer() if body.learn else None, context_builder=_context(),
-        compat=_compat(), forecaster=_forecaster(), shopper=_shopper(), max_steps=body.max_steps, **hooks)
+        _llm(), kg=_kg(), indexer=_indexer() if _learns(body) else None, context_builder=_context(),
+        compat=_compat(), forecaster=_forecaster(), shopper=_shopper(), max_steps=max(1, min(steps, 8)), **hooks)
+
+
+#: Agent runs in progress, by the caller's run id, so that Stop reaches them.
+_runs: dict[str, Any] = {}
 
 
 def create_app() -> Any:
@@ -289,40 +405,78 @@ def create_app() -> Any:
     from fastapi.middleware.cors import CORSMiddleware
 
     app = FastAPI(title="FashionGraph API", version="0.1.0")
-    app.add_middleware(
-        CORSMiddleware, allow_origins=["*"], allow_credentials=True,
+
+    @app.on_event("startup")
+    async def _more_threads() -> None:
+        """Every plain endpoint runs on a worker thread, 40 by default. A canvas full of web pictures (each fetched
+        through /image, some from slow hosts) used them all up, and then even /health and /route waited."""
+        import anyio.to_thread
+        anyio.to_thread.current_default_thread_limiter().total_tokens = 200
+    origins = [o.strip() for o in settings.cors_origins.split(",") if o.strip()] or ["*"]
+    app.add_middleware(                                 # credentials only for named origins, never for "*"
+        CORSMiddleware, allow_origins=origins, allow_credentials="*" not in origins,
         allow_methods=["*"], allow_headers=["*"],
     )
+    limit = settings.max_upload_mb * 1024 * 1024
+    if not logging.getLogger("fg").handlers:            # our own lines in the uvicorn terminal, not only uvicorn's
+        h = logging.StreamHandler()
+        h.setFormatter(logging.Formatter("%(asctime)s %(name)s: %(message)s", "%H:%M:%S"))
+        logging.getLogger("fg").addHandler(h)
+        logging.getLogger("fg").setLevel(logging.INFO)
+
+    @app.middleware("http")
+    async def _slow(request: Any, call_next: Any) -> Any:
+        """Says in the terminal which request took long, so a stall can be told apart from a slow model."""
+        import time
+        t = time.monotonic()
+        response = await call_next(request)
+        took = time.monotonic() - t
+        if took > 3 and request.url.path != "/agent/stream":
+            logger.info("%s %s took %.0f s", request.method, request.url.path, took)
+        return response
+
+    async def _bytes(f: Any) -> bytes:
+        """An uploaded file, refused when it is larger than ``FG_MAX_UPLOAD_MB``."""
+        data = await f.read(limit + 1)
+        if len(data) > limit:
+            raise HTTPException(413, f"The file is larger than {settings.max_upload_mb} MB.")
+        return data
 
     @app.get("/health")
     def health() -> dict:
+        """What is running: the language models, the catalogue, the graph. The front end shows what is missing."""
+        llm = _llm()
+        models = llm.available() if hasattr(llm, "available") else {"up": True, "chat_ready": True, "vision_ready": True}
+        shop = _state.get("shopper")
+        status = shop.catalog.status() if shop is not None else {"ready": False, "loading": "shopper" not in _state}
         return {
             "status": "ok",
-            "kg": _kg() is not None,
-            "rag": _indexer() is not None,
+            "llm": {"backend": settings.llm_backend, **models},
+            "shop": {k: status.get(k) for k in ("ready", "loading", "items", "shops", "as_of")},
+            "kg": _state.get("kg") is not None,
         }
 
     def _run_agent(body: "ChatIn") -> dict:
         """Shared agent run for /agent and /chat."""
-        agent = _make_agent(body)
+        director = _director(body, lambda kind, **d: None)
         try:
-            res = agent.run(body.message, context=_render_selection(body.selection))
+            res = _direct(director, body)
         except Exception as exc:  # noqa: BLE001
             raise HTTPException(500, f"Agent failed: {exc}") from exc
-        learned = agent.ingest_collected() if body.learn else {}
-        # Canvas payload: the typed cards the capabilities produced (style / brand_dna
-        # / trend / lineage), then source cards. The prose answer rides alongside for
-        # the chat panel.
+        agent = director.agent
+        learned = agent.ingest_collected() if agent is not None and _learns(body) else {}
+        # Canvas payload: the typed cards the tools made, and one answer card that carries the sources
+        # (sources are a footer, never cards of their own). Canvas actions ride alongside.
         cards = list(res.cards)
-        cards += [{"type": "source", "url": u} for u in dict.fromkeys(res.sources)]
-        if not res.cards:                       # plain conversational reply → one answer card
-            cards.insert(0, {"type": "answer", "text": res.answer})
+        if res.answer and (not cards or res.sources or len(res.answer) > 160):
+            cards.append({"type": "answer", "text": res.answer, "sources": res.sources[:5]})
         return {
             "answer": res.answer,
-            "sources": list(dict.fromkeys(res.sources)),
+            "sources": res.sources,
             "trace": res.trace,
             "learned": learned,
             "cards": cards,
+            "actions": res.actions,
         }
 
     @app.post("/agent")
@@ -333,39 +487,170 @@ def create_app() -> Any:
 
     @app.post("/agent/stream")
     def agent_stream(body: ChatIn):
-        """Same router, streamed (SSE): live `step` + `card` events, then `final`.
+        """Same router, streamed (SSE): live `step`, `card` and `action` events, then `final`.
         Lets the canvas show thinking and place cards incrementally."""
         import json
         import queue
-        import threading
+        import uuid
         from fastapi.responses import StreamingResponse
 
         q: "queue.Queue" = queue.Queue()
         emit = lambda kind, **d: q.put({"type": kind, **d})
 
+        rid = body.run_id or uuid.uuid4().hex
+        director = _director(body, emit)
+        _runs[rid] = director
+
         def work() -> None:
+            from fg.llm.ollama_backend import watch
+            beat = {"t": 0.0}
+
+            def progress(tokens: int, seconds: float) -> bool:
+                if seconds - beat["t"] >= 2 or tokens == 1:   # every couple of seconds is enough for the canvas
+                    beat["t"] = seconds
+                    emit("progress", tokens=tokens, seconds=round(seconds))
+                return not director.stopped
+            watch(progress)
             try:
-                agent = _make_agent(body, on_step=lambda m: emit("step", text=m),
-                                    on_card=lambda c: emit("card", card=c))
-                res = agent.run(body.message, context=_render_selection(body.selection))
-                learned = agent.ingest_collected() if body.learn else {}
-                emit("final", answer=res.answer,
-                     sources=list(dict.fromkeys(res.sources)), learned=learned)
+                res = _direct(director, body)
+                agent = director.agent
+                learned = agent.ingest_collected() if agent is not None and _learns(body) and not director.stopped else {}
+                emit("final", answer=res.answer, sources=res.sources, learned=learned, stopped=director.stopped,
+                     skill=(res.trace[0][6:] if res.trace and res.trace[0].startswith("skill:") else "chat"))
             except Exception as exc:  # noqa: BLE001
-                emit("error", message=str(exc))
+                logging.getLogger("fg.agent").exception("stylist run failed")
+                emit("error", message=str(exc) or type(exc).__name__)
+            finally:
+                watch(None)
+                _runs.pop(rid, None)
             q.put(None)
 
         threading.Thread(target=work, daemon=True).start()
 
-        def gen():
-            while True:
-                item = q.get()
-                if item is None:
-                    break
-                yield f"data: {json.dumps(item)}\n\n"
+        async def gen():
+            """Reads the run's events without holding a worker thread for the minutes a large model takes."""
+            import asyncio
+            import time
+            try:
+                yield f"data: {json.dumps({'type': 'start', 'run_id': rid})}\n\n"
+                quiet = time.monotonic()
+                while True:
+                    try:
+                        item = q.get_nowait()
+                    except queue.Empty:
+                        if time.monotonic() - quiet > 15:   # a slow model: keep the line open with a comment
+                            quiet = time.monotonic()
+                            yield ": still working\n\n"
+                        await asyncio.sleep(0.15)
+                        continue
+                    quiet = time.monotonic()
+                    if item is None:
+                        break
+                    yield f"data: {json.dumps(item)}\n\n"
+            finally:                                   # the page went away: no point in thinking on
+                director.stop()
 
         return StreamingResponse(gen(), media_type="text/event-stream",
                                  headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+    @app.post("/agent/stop/{run_id}")
+    def agent_stop(run_id: str) -> dict:
+        """Ends an agent run after its current step (the Stop button)."""
+        agent = _runs.get(run_id)
+        if agent is not None:
+            agent.stop()
+        return {"stopped": agent is not None}
+
+    # ---- the person: profile, taste ----
+    @app.get("/profile")
+    def get_profile() -> dict:
+        from fg import profile
+        return profile.load()
+
+    @app.post("/profile")
+    def set_profile(body: ProfileIn) -> dict:
+        """Updates the fields that are given; the shop and the agent use them from the next request on."""
+        from fg import profile
+        return profile.save({k: v for k, v in body.model_dump().items() if v is not None})
+
+    @app.get("/taste")
+    def taste_status() -> dict:
+        """How much the shop knows about the person's taste."""
+        shop = _state.get("shopper")
+        votes = shop.taste.votes() if shop is not None and shop.taste is not None else {}
+        return {"votes": len(votes), "liked": sum(v > 0 for v in votes.values())}
+
+    @app.get("/taste/consult")
+    def taste_consult(gender: str = "", seed: int | None = None) -> dict:
+        """Twenty garments, as different from each other as possible, to like or pass on."""
+        return _shop(lambda s: s.consult(gender or None, seed))
+
+    @app.delete("/taste")
+    def taste_forget() -> dict:
+        """Forgets every like and dislike."""
+        return _shop(lambda s: s.forget_taste())
+
+    @app.get("/shop/liked")
+    def shop_liked() -> dict:
+        """What the person liked that is still in stock."""
+        return _shop(lambda s: s.liked())
+
+    # ---- the brand interview ----
+    @app.get("/bootstrap/questions")
+    def bootstrap_questions() -> list:
+        from fg.capabilities.strategize.bootstrapper import QUESTIONS
+        return [{"id": q.id, "prompt": q.prompt, "hint": q.hint} for q in QUESTIONS]
+
+    @app.post("/bootstrap")
+    def bootstrap(body: BootstrapIn) -> dict:
+        """The interview's answers become a brand: a Brand DNA card (palette, codes) and, with ``full``, the
+        brand book (positioning, signature, a starter collection, first steps)."""
+        from fg.brain.agent import language_of
+        from fg.brain.cards import build_brand_card
+        answers = {k: str(v).strip() for k, v in body.answers.items() if str(v or "").strip()}
+        if not answers:
+            raise HTTPException(422, "Answer at least one question.")
+        lang = language_of(" ".join(answers.values()))
+        brief = "; ".join(f"{k.replace('_', ' ')}: {v}" for k, v in answers.items())
+        try:
+            card = build_brand_card(_llm(), f"Define this new brand from its founder's answers: {brief}",
+                                    _context(), lang=lang)
+            out = {"cards": [card]}
+            if body.full:
+                from fg.capabilities.strategize.bootstrapper import BrandBootstrapper
+                doc = BrandBootstrapper(_llm(), _context()).run(answers)
+                out["cards"].append({"type": "answer", "title": "Brand book", "text": doc.text, "sources": doc.sources[:5]})
+        except Exception as exc:  # noqa: BLE001
+            raise HTTPException(503, f"The language model did not answer ({exc}). Is Ollama running?") from exc
+        return out
+
+    # ---- pictures kept by the server, so boards stay small ----
+    _uploads = settings.data_dir / "uploads"
+
+    @app.post("/uploads")
+    def upload(body: UploadIn) -> dict:
+        """Keeps a data-URL picture as a file and returns its address; the same picture keeps one address."""
+        import base64
+        import hashlib
+        m = re.match(r"data:image/(png|jpe?g|webp|gif);base64,(.+)", body.data, re.S)
+        if not m:
+            raise HTTPException(422, "Not a picture.")
+        raw = base64.b64decode(m[2])
+        if len(raw) > limit:
+            raise HTTPException(413, f"The picture is larger than {settings.max_upload_mb} MB.")
+        ext = {"jpeg": "jpg"}.get(m[1], m[1])
+        name = f"{hashlib.sha1(raw).hexdigest()[:20]}.{ext}"
+        _uploads.mkdir(parents=True, exist_ok=True)
+        if not (_uploads / name).exists():
+            (_uploads / name).write_bytes(raw)
+        return {"url": f"/uploads/{name}"}
+
+    @app.get("/uploads/{name}")
+    def uploaded(name: str):
+        from fastapi.responses import FileResponse
+        if not re.fullmatch(r"[0-9a-f]{20}\.(png|jpg|webp|gif)", name) or not (_uploads / name).exists():
+            raise HTTPException(404, "No such picture.")
+        return FileResponse(_uploads / name, headers={"Cache-Control": "max-age=31536000, immutable"})
 
     # ---- boards: server-side save / load ----
     _boards_dir = Path(_state.get("boards_dir") or "data/boards")
@@ -420,14 +705,15 @@ def create_app() -> Any:
     @app.post("/analyze")
     async def analyze(file: UploadFile = File(...), occasion: str = Form("")) -> dict:
         """Reviews an uploaded outfit photo (garments, styling, lineage, sources)."""
-        data = await file.read()
+        data = await _bytes(file)
         suffix = Path(file.filename or "upload.jpg").suffix or ".jpg"
         tmp = Path(tempfile.gettempdir()) / f"fg_upload{suffix}"
         tmp.write_bytes(data)
         from fg.brain.output_contract import Depth, Format, OutputContract
-        try:
-            result = _reviewer().run({"image_path": str(tmp), "occasion": occasion},
-                                     OutputContract(Depth.SURFACE, Format.CHAT))
+        from fastapi.concurrency import run_in_threadpool
+        try:                                           # on a worker thread: a slow model must not stall the server
+            result = await run_in_threadpool(lambda: _reviewer().run({"image_path": str(tmp), "occasion": occasion},
+                                                                     OutputContract(Depth.SURFACE, Format.CHAT)))
         except Exception as exc:  # noqa: BLE001
             raise HTTPException(500, f"Analyze failed: {exc}") from exc
         from fg.brain.cards import build_look_card
@@ -450,7 +736,7 @@ def create_app() -> Any:
         imgs = []
         for f in files:
             try:
-                imgs.append(encode_image(await f.read()))
+                imgs.append(encode_image(await _bytes(f)))
             except Exception:  # noqa: BLE001
                 continue
         if not imgs and not note:
@@ -465,7 +751,8 @@ def create_app() -> Any:
                   "it cohere. Keep it short unless there's genuinely more to say.")
         user = Message("user", (note or "Compose and review these pieces as one outfit."), images=imgs)
         try:
-            text = llm.chat([Message("system", system), user], max_tokens=380)
+            from fastapi.concurrency import run_in_threadpool
+            text = await run_in_threadpool(lambda: llm.chat([Message("system", system), user], max_tokens=380))
         except Exception as exc:  # noqa: BLE001
             raise HTTPException(500, f"Compose failed: {exc}") from exc
         return {"answer": text, "card": {"type": "look", "review": text, "garments": [],
@@ -525,7 +812,7 @@ def create_app() -> Any:
     async def shop_look(files: list[UploadFile] = File(...), recipe: str = Form("{}")) -> dict:
         """Like ``/shop/outfit`` for a moodboard that holds photos of the person's own."""
         from fastapi.concurrency import run_in_threadpool
-        raw = [await f.read() for f in files]
+        raw = [await _bytes(f) for f in files]
         r = Recipe.model_validate_json(recipe)
 
         def work(shop: Any) -> dict:
@@ -631,7 +918,7 @@ def create_app() -> Any:
         from fastapi.responses import Response
 
         from fg.vision.cutout import cut_out
-        raw = await file.read()
+        raw = await _bytes(file)
 
         def work() -> bytes | None:
             got = cut_out(_open_image(raw), _segmenter(), what)
@@ -648,6 +935,10 @@ def create_app() -> Any:
     @app.post("/route")
     def route_text(body: RouteIn) -> dict:
         """What a line of text wants: refine the outfit on screen, a house page, the shop or the agent."""
+        from fg.brain.intent import classify
+        skill = classify(body.text)                    # the director's skills first: rules only, no graph or shop needed
+        if skill:
+            return {"to": skill}
         from fg.kg.house import house_keys, signed_houses
         from fg.shop.query import parse
         from fg.shop.route import route

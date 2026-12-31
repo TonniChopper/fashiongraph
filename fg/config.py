@@ -52,10 +52,26 @@ class Settings(BaseSettings):
     #: Vision-language model for image tasks (look review). Qwen2.5-VL 7B is the
     #: 24GB sweet spot; llama3.2-vision is the safe fallback.
     ollama_vision_model: str = "qwen2.5vl:7b"
+    #: Seconds to wait for one Ollama answer; larger models on a laptop need longer.
+    ollama_timeout: float = 240.0
+    #: Let a reasoning model (qwen3, gemma 4 …) think before it answers. Off: thinking is slow on a laptop and
+    #: spends the token budget, so the answer can come back empty.
+    ollama_think: bool = False
+    #: How long Ollama keeps a model in memory after the last request ("15m", "0" to unload at once).
+    ollama_keep_alive: str = "15m"
     openai_model: str = "gpt-4o-mini"
     gemini_model: str = "gemini-1.5-flash"
     llm_temperature: float = 0.7
     llm_max_tokens: int = 512
+    #: How the agent calls its tools: "native" uses the backend's own tool calling (Ollama ``tools``),
+    #: "text" the Thought/Action text loop, "auto" native where the backend has it, else text.
+    agent_tools: Literal["auto", "native", "text"] = "auto"
+
+    # ---- Serving ------------------------------------------------------
+    #: Origins allowed to call the API from a browser, comma-separated ("*" = any, without credentials).
+    cors_origins: str = "*"
+    #: Largest upload accepted (photos, board pictures), in megabytes.
+    max_upload_mb: int = 15
 
     # ---- Secrets (loaded from .env; may be empty in dev) --------------
     openai_api_key: str = Field(default="", alias="OPENAI_API_KEY")

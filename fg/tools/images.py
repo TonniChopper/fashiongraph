@@ -84,8 +84,23 @@ def _public(url: str) -> bool:
     return bool(found) and all(ipaddress.ip_address(a.split("%")[0]).is_global for a in found)
 
 
-@lru_cache(maxsize=256)
+_failed: dict[str, float] = {}          # addresses that gave no picture, and when: not asked again for a while
+
+
 def fetch_image(url: str) -> bytes:
+    """``_fetch_image`` with a memory of failures: a dead host is not waited on again for every board."""
+    import time
+    if time.monotonic() - _failed.get(url, -1e9) < 600:
+        raise ValueError("no picture there a moment ago")
+    try:
+        return _fetch_image(url)
+    except Exception:
+        _failed[url] = time.monotonic()
+        raise
+
+
+@lru_cache(maxsize=256)
+def _fetch_image(url: str) -> bytes:
     """The picture at *url* as a JPEG (PNG if it is transparent), at most ``MAX_SIDE`` pixels.
 
     Raises:

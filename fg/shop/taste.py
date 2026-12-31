@@ -44,6 +44,12 @@ class Taste:
                                    np.asarray(vector, np.float16).tobytes()))
             self.conn.commit()
 
+    def clear(self) -> None:
+        """Forgets every vote."""
+        with self._lock:
+            self.conn.execute("DELETE FROM votes")
+            self.conn.commit()
+
     def votes(self) -> dict[int, int]:
         with self._lock:
             return dict(self.conn.execute("SELECT item_id, value FROM votes"))

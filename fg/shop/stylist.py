@@ -10,12 +10,13 @@ from __future__ import annotations
 import io
 import logging
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Collection, Sequence
 from functools import lru_cache
 from typing import Any
 
 import numpy as np
 
+from fg import profile as _profile
 from fg.config import settings
 from fg.kg.schema import canonical_entity
 from fg.shop.catalog import Catalog
@@ -40,6 +41,10 @@ NARROW = {"loafers", "sandals", "heels", "blazer", "bomber jacket", "puffer jack
 DROP_ORDER = ("hat", "bag", "outer")
 
 
+#: How much a garment loses in a ranking when its shop lists no sizes and the person gave theirs.
+SIZE_UNKNOWN = 0.35
+
+
 class Shopper:
     """Search and styling over the live catalogue.
 
@@ -54,11 +59,13 @@ class Shopper:
 
     def __init__(self, catalog: Catalog, archive: LookArchive | None = None, kg: Any | None = None,
                  embedder: Callable[[], Any] | None = None, taste: Taste | None = None,
-                 segmenter: Callable[[], Any] | None = None) -> None:
+                 segmenter: Callable[[], Any] | None = None, profile: Callable[[], dict] | None = None) -> None:
         self.catalog, self.archive, self.kg, self.taste = catalog, archive, kg, taste
         self._embedder = embedder or (lambda: None)
         self.segmenter = segmenter
         self._concepts = _Concepts(catalog, archive)
+        self._profile = profile or _profile.load          # sizes, default gender and budget of the person
+        self._marks: tuple[Any, np.ndarray | None] = (None, None)
 
     @property
     def ready(self) -> bool:
@@ -72,6 +79,9 @@ class Shopper:
         filters (``gender=…``, ``max_price=…``)."""
         self.catalog.refresh()
         q = self.parse(text, **over)
+        me = self._profile()
+        if (q.outfit or (q.house and not q.kind)) and not q.max_price and me.get("budget"):
+            q.max_price = float(me["budget"])          # the person's usual budget, unless they named one
         if q.outfit and self.archive is not None and q.brand in self.archive.houses:
             q.house = q.brand                      # "a Prada outfit" and "an outfit like Prada" ask for the same
         if q.house and not q.kind:
@@ -110,6 +120,7 @@ class Shopper:
             q = self.parse(q)
         if not (q.text or q.kind or q.brand or q.house or q.colour or q.min_discount or q.max_price):
             return self._grid(q.raw.strip() or "Shop", [], note="Name a piece, a brand or a house — and a budget.")
+        q.gender = q.gender or self._profile().get("gender")
         ok = self._allowed(q.gender)
         if q.kind:
             ok &= c.kind == q.kind
@@ -214,7 +225,8 @@ class Shopper:
         if h is None:
             return self._grid(title, [], note="Train the shop heads first: python -m fg.shop.heads train")
         looks = [(look, domain), *more]
-        gender = gender or h.look_gender(look)[0]
+        gender = gender or self._profile().get("gender") or h.look_gender(look)[0]
+        marks = self._size_marks()
         if slots is None:
             seen = [self._slots_in(v, d) for v, d in looks]
             slots = [s for s in SLOTS if sum(s in x for x in seen) * 2 >= len(seen)]
@@ -248,6 +260,11 @@ class Shopper:
                     idx = hit
                 else:
                     missing.append(f"no {want} {SLOT_WORD[s].lower()} in stock")
+            if marks is not None and len(idx):              # never offer what is sold out in the person's size
+                if (marks[idx] >= 0).any():
+                    idx = idx[marks[idx] >= 0]
+                else:
+                    missing.append(f"no {SLOT_WORD[s].lower()} in your size")
             if not len(idx):
                 continue
             q = unit(sum(h.translate(v, s, d) for v, d in looks))
@@ -256,6 +273,8 @@ class Shopper:
             score = _z(h.in_slot(c.vectors[idx], s) @ q)
             if self.taste is not None:
                 score = score + self.taste.scores(c.vectors[idx])
+            if marks is not None:
+                score = score - SIZE_UNKNOWN * (marks[idx] == 0)
             for weight, v in lean:
                 score = score + weight * _z(c.vectors[idx] @ v)
             if s in plan:
@@ -320,7 +339,7 @@ class Shopper:
         if self.archive is None or not 0 <= look < len(self.archive.V):
             raise KeyError("No such look.")
         house = str(self.archive.key[look])
-        fit["gender"] = fit.get("gender") or str(self.archive.gender[look])
+        fit["gender"] = fit.get("gender") or self._profile().get("gender") or str(self.archive.gender[look])
         fit.setdefault("avoid_brand", house)
         return dict(self.shop_look(self.archive.V[look], domain="runway", reference=self.reference(look),
                                    title=title or f"In the spirit of {house_label(house)}", **fit),
@@ -439,6 +458,79 @@ class Shopper:
         return [dict(self.reference(i), house=a.title(i).split(" — ")[0])
                 for i in a.pick(np.where(ok, score, -9.0), house=house, gender=gender, n=n) if ok[i]]
 
+    def find_house(self, text: str) -> str | None:
+        """The runway house a brief names ("archival McQueen" -> ``alexander mcqueen``): the full name, else its last name."""
+        a, t = self.archive, f" {re.sub(r'[^a-z0-9 ]+', ' ', text.lower())} "
+        if a is None:
+            return None
+        names = sorted(set(a.houses), key=len, reverse=True)
+        for h in names:
+            if f" {h} " in t:
+                return h
+        for h in names:
+            last = h.split()[-1]
+            if len(last) > 3 and last not in ("collection", "prive", "fendi") and f" {last} " in t:
+                return h
+        return None
+
+    def archive_looks(self, house: str | None = None, years: Sequence[int] | None = None, words: str = "",
+                      gender: str | None = None, n: int = 6, shows: Sequence[str] = (), seed: int | None = None,
+                      avoid: Collection[int] = ()) -> list[dict]:
+        """Runway looks for a moodboard: one house, a span of years, leaning to some words.
+
+        ``shows`` are the collections that define the brief ("fall 1996", "SS99"), most telling first: each gets a
+        look before anything else. The rest are spread over the house's shows in the span (one look a show, as far
+        apart in time as it allows). Within a show one of its strongest looks for the words is picked at random,
+        so the same brief does not always bring the same pictures."""
+        a = self.archive
+        if a is None:
+            return []
+        ok = a.single.copy()
+        if house:
+            ok &= a.key == canonical_entity(house)
+        if years and len(years) == 2:
+            ok &= (a.year >= int(min(years))) & (a.year <= int(max(years)))
+        if gender in ("men", "women"):
+            ok &= a.gender == gender
+        idx = np.where(ok)[0]
+        if not len(idx):
+            return []
+        vec = self._words_vector(words) if words.strip() else None
+        score = a.centred[idx] @ (vec if vec is not None else unit(a.centred[idx].mean(0)))
+        rng = np.random.default_rng(seed)
+        show_of = np.array([a.meta[int(i)]["show"] for i in idx])
+        order = sorted(set(show_of), key=lambda s: (int(a.year[idx[np.where(show_of == s)[0][0]]]), "fall" in s))
+        out: list[int] = []
+
+        def one(show: str) -> None:
+            here = np.array([j for j in np.where(show_of == show)[0] if int(idx[j]) not in avoid])   # not on the canvas yet
+            if not len(here):
+                return
+            top = here[np.argsort(-score[here])][:3]               # one of the three strongest, not always the first
+            i = int(idx[top[rng.integers(len(top))]])
+            if i not in out:
+                out.append(i)
+        for want in shows:                                          # the shows the brief is remembered by
+            if len(out) >= n:
+                break
+            s = _show_key(want)
+            hit = [o for o in order if s and _show_key(o) == s]
+            if hit and hit[0] not in {a.meta[i]["show"] for i in out}:
+                one(hit[0])
+        rest = [o for o in order if o not in {a.meta[i]["show"] for i in out}]
+        k = n - len(out)
+        if k > 0 and rest:
+            for j in dict.fromkeys(round(i * (len(rest) - 1) / max(1, k - 1)) for i in range(min(k, len(rest)))):
+                one(rest[j])
+        for second in (False, True):                    # fewer seasons than wanted: other shows first, then second looks
+            for r in np.argsort(-score):
+                if len(out) >= n:
+                    break
+                i = int(idx[r])
+                if i not in out and (second or a.title(i) not in {a.title(j) for j in out}):
+                    out.append(i)
+        return [dict(kind="look", **self.reference(i)) for i in sorted(out, key=lambda i: a.year[i])]
+
     def spirit(self, house: str, *, variant: int = 0, **fit: Any) -> dict:
         """A house's recent handwriting, bought from other brands."""
         house = canonical_entity(house)
@@ -507,7 +599,7 @@ class Shopper:
         parsed = [(w, self.parse(str(w.get("item", "")))) for w in wanted]
         share = budget / max(1, len(parsed)) * 1.4 if budget else None
         for w, q in parsed:
-            q.gender, q.max_price = gender or q.gender, q.max_price or share
+            q.gender, q.max_price = gender or q.gender or self._profile().get("gender"), q.max_price or share
             found = self.search(q, n=OPTIONS)["items"] if q.kind else []
             if found:
                 slot = SLOT_OF.get(q.kind, q.kind)
@@ -637,6 +729,67 @@ class Shopper:
         return dict(look=int(i), title=self.archive.title(i), house_key=str(self.archive.key[i]),
                     image=f"/shop/runway/{i}.jpg")
 
+    def _size_marks(self) -> np.ndarray | None:
+        """Per product: 1 if it comes in the person's size, -1 if it does not, 0 if the shop does not say.
+        ``None`` while the profile has no sizes. Worked out once per catalogue and profile."""
+        me = self._profile()
+        if not any((me.get("sizes") or {}).values()):
+            return None
+        key = (tuple(sorted((me.get("sizes") or {}).items())), me.get("gender"), self.catalog.generation, len(self.catalog))
+        if self._marks[0] != key:
+            marks = np.zeros(len(self.catalog), np.int8)
+            for r, it in enumerate(self.catalog.items):
+                ok = _profile.fits(it.sizes, it.slot or "", me)
+                marks[r] = 0 if ok is None else (1 if ok else -1)
+            self._marks = (key, marks)
+        return self._marks[1]
+
+    # ------------------------------------------------------------------
+    # The person's taste: a short consultation, and what they liked
+    # ------------------------------------------------------------------
+    def consult(self, gender: str | None = None, seed: int | None = None) -> dict:
+        """Twenty garments that differ from each other as much as possible, to like or pass on.
+
+        A few minutes of yes / no tells more about a person's taste than any encoder can (the votes go
+        into :class:`Taste` and lean every later result). Picks are spread over the slots, and inside a
+        slot drawn far apart from each other (k-means++ seeding), so that every answer says something."""
+        c = self.catalog
+        gender = gender or self._profile().get("gender")
+        plan = ({"top": 6, "bottom": 4, "outer": 4, "shoes": 4, "bag": 2} if gender == "men"
+                else {"top": 5, "bottom": 3, "dress": 3, "outer": 3, "shoes": 4, "bag": 2})
+        rng = np.random.default_rng(seed)
+        allowed = self._allowed(gender) & (c.price >= 25)
+        rows: list[int] = []
+        for slot, k in plan.items():
+            idx = np.where(allowed & (c.slot == slot))[0]
+            if len(idx) < k:
+                continue
+            idx = rng.choice(idx, min(len(idx), 800), replace=False)
+            V = c.heads.in_slot(c.vectors[idx], slot) if c.heads is not None else unit(c.vectors[idx].astype(np.float32))
+            picked = [int(rng.integers(len(idx)))]
+            d = np.clip(1 - V @ V[picked[0]], 0, None)
+            for _ in range(k - 1):
+                w = d ** 2
+                j = int(rng.choice(len(idx), p=w / w.sum())) if w.sum() > 0 else int(rng.integers(len(idx)))
+                picked.append(j)
+                d = np.minimum(d, np.clip(1 - V @ V[j], 0, None))
+            rows += [int(idx[j]) for j in picked]
+        votes = self.taste.votes() if self.taste is not None else {}
+        return dict(type="consult", items=self._cards(rows), votes=len(votes),
+                    liked=sum(v > 0 for v in votes.values()), as_of=c.as_of)
+
+    def liked(self) -> dict:
+        """The garments the person liked that are still in stock, latest first."""
+        votes = self.taste.votes() if self.taste is not None else {}
+        rows = [self.catalog.by_id[i] for i, v in reversed(list(votes.items())) if v > 0 and i in self.catalog.by_id]
+        return self._grid("Liked", rows[:60], note="" if rows else "Nothing liked yet. Press Like on any garment.")
+
+    def forget_taste(self) -> dict:
+        """Starts the taste over."""
+        if self.taste is not None:
+            self.taste.clear()
+        return dict(ok=True, votes=0)
+
     def _afford(self, pools: dict[str, tuple[np.ndarray, np.ndarray]],
                 money: float | None) -> tuple[dict[str, int], list[str]]:
         """One product per slot with the best total score within *money* (exact on a price grid).
@@ -689,6 +842,9 @@ class Shopper:
     def _ranked(self, idx: np.ndarray, score: np.ndarray, n: int, anchor: int | None = None) -> list[int]:
         if self.taste is not None:
             score = score + self.taste.scores(self.catalog.vectors[idx])
+        marks = self._size_marks()
+        if marks is not None:                              # in the person's size first, sold out in it last
+            score = score - SIZE_UNKNOWN * (marks[idx] == 0) - 3.0 * (marks[idx] < 0)
         order = idx[np.argsort(-score)[: n * 12]].tolist()
         return self._distinct(order, n, seen=[anchor] if anchor is not None else [])
 
@@ -709,6 +865,7 @@ class Shopper:
         c = self.catalog
         hist = c.history([c.items[i].id for i in rows])
         votes = self.taste.votes() if self.taste is not None else {}
+        marks = self._size_marks()
         out = []
         for i in rows:
             it = c.items[i]
@@ -720,7 +877,8 @@ class Shopper:
                 seen=it.seen, also=[dict(shop=s, price=round(p)) for s, p in it.also_at[:3]],
                 deal=_deal(points, it.price, it.discount), history=points[-12:],
                 why=self._concepts.shared(look, i, domain) if look is not None else [],
-                about=self._about(it.brand), vote=votes.get(it.id, 0)))
+                about=self._about(it.brand), vote=votes.get(it.id, 0),
+                size_ok=None if marks is None or not marks[i] else bool(marks[i] > 0)))
         return out
 
     def _grid(self, title: str, rows: list[int], note: str = "") -> dict:
@@ -918,3 +1076,25 @@ def build_shopper(kg: Any | None = None, embedder: Callable[[], Any] | None = No
     catalog = Catalog()
     return Shopper(catalog, LookArchive.load(catalog.heads), kg=kg, embedder=embedder, taste=Taste(),
                    segmenter=segmenter)
+
+
+def _show_key(text: str) -> tuple[str, int] | None:
+    """A collection named any usual way, as (season, year): "fall 1996", "Autumn/Winter 1996", "AW96", "FW 1996",
+    "fall 1996 ready to wear" → ("fall", 1996); spring/summer and "SS99" → ("spring", 1999). Resort, pre-fall and
+    menswear keep their own name, so they only match themselves."""
+    t = text.lower().replace("’", "'")
+    m = re.search(r"(19|20)?(\d{2})\b", re.sub(r"'(\d{2})\b", r" \1", t))
+    if not m:
+        return None
+    year = int(m.group(0)) if len(m.group(0)) == 4 else (1900 if int(m.group(2)) > 50 else 2000) + int(m.group(2))
+    if "resort" in t or "cruise" in t:
+        season = "resort"
+    elif "pre" in t and "fall" in t:
+        season = "pre fall"
+    elif re.search(r"autumn|fall|winter|\baw|\bfw|a/w|f/w", t):
+        season = "fall"
+    elif re.search(r"spring|summer|\bss|s/s", t):
+        season = "spring"
+    else:
+        return None
+    return (season + (" menswear" if "mens" in t else ""), year)

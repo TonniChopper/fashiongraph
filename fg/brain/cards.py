@@ -33,16 +33,53 @@ _JSON_RE = re.compile(r"\{.*\}", re.DOTALL)
 def _extract_json(raw: str) -> dict | None:
     """Best-effort JSON object extraction from an LLM reply."""
     m = _JSON_RE.search(raw or "")
-    if not m:
+    start = (raw or "").find("{")
+    if not m and start < 0:
         return None
-    blob = m.group(0)
-    for candidate in (blob, re.sub(r",\s*([}\]])", r"\1", blob)):  # strip trailing commas
+    blob = m.group(0) if m else raw[start:]
+    for candidate in (blob, re.sub(r",\s*([}\]])", r"\1", blob), _closed(raw[start:]) if start >= 0 else ""):
         try:
             out = json.loads(candidate)
             return out if isinstance(out, dict) else None
         except json.JSONDecodeError:
             continue
     return None
+
+
+def _closed(text: str) -> str:
+    """A JSON answer that was cut off (the model ran out of tokens), cut back to its last whole element and closed:
+    three outfits of which the third broke off become two outfits."""
+    stack: list[str] = []
+    cut, cut_stack = 0, []
+    in_str = esc = loose = False
+    for i, ch in enumerate(text):
+        if in_str:
+            if esc:
+                esc = False
+            elif ch == "\\":
+                esc = True
+            elif ch == '"':
+                in_str = False
+            continue
+        if ch == '"':
+            in_str = True
+        elif ch in "{[":
+            stack.append("}" if ch == "{" else "]")
+        elif ch in "}]":
+            if not stack:
+                return ""
+            stack.pop()
+            if not stack:
+                return text[: i + 1]                  # whole after all
+            cut, cut_stack = i + 1, list(stack)
+        elif ch == ",":
+            if stack[-1] == "]":                      # between two elements of a list: a clean place to cut
+                cut, cut_stack = i, list(stack)
+            elif not cut or loose:
+                cut, cut_stack, loose = i, list(stack), True
+            continue
+        loose = False if ch in "}]" else loose
+    return text[:cut] + "".join(reversed(cut_stack)) if cut else ""
 
 
 def _grounding(context_builder: Any | None, query: str) -> str:
@@ -57,15 +94,21 @@ def _grounding(context_builder: Any | None, query: str) -> str:
 
 def _json_card(llm: Any, system: str, request: str, ctype: str,
                context_builder: Any | None, *, temperature: float = 0.5,
-               max_tokens: int = 700) -> dict:
-    """Runs a JSON-mode capability call; falls back to a text card on parse failure."""
+               max_tokens: int = 1400, lang: str | None = None) -> dict:
+    """Runs a JSON-mode capability call; falls back to a text card on parse failure. ``lang`` is the
+    language the person writes in: the keys stay English, the text values are written in it."""
     know = _grounding(context_builder, request)
     user = request + (f"\n\nGrounding (use if relevant):\n{know}" if know else "")
+    if lang and lang.lower() != "english":
+        system = f"{system}\nWrite every text value in {lang}; keep the JSON keys in English."
     raw = llm.chat([Message("system", system), Message("user", user)],
                    temperature=temperature, max_tokens=max_tokens)
     data = _extract_json(raw)
     if not data:
-        return {"type": ctype, "text": (raw or "").strip(), "raw": True}
+        text = (raw or "").strip()
+        if text.startswith("{") or text.startswith("```"):     # broken JSON is no answer to show
+            raise ValueError(f"the {ctype} card came back as broken JSON")
+        return {"type": ctype, "text": text, "raw": True}
     data["type"] = ctype
     return data
 
@@ -93,23 +136,42 @@ _TREND_SYS = (
     '{"topic": str, "verdict": str, "score": int, "trajectory": str, '
     '"evidence_for": [str], "evidence_against": [str]}\n'
     '"score" is 0–100 plausibility/momentum. "verdict" is one crisp line. '
-    'When asked to *rate* a trend, weigh evidence honestly on both sides.'
+    'When asked to *rate* a trend, weigh evidence honestly on both sides. Use the runway data and the web '
+    'findings given with the request as evidence and name them; do not invent studies, numbers or sources. '
+    'Three short points for, at most three against.'
 )
 
 
-def build_style_card(llm: Any, request: str, context_builder: Any | None = None) -> dict:
-    """Styling advice → an outfits card."""
-    return _json_card(llm, _STYLE_SYS, request, "style", context_builder)
+def build_style_card(llm: Any, request: str, context_builder: Any | None = None, *,
+                     lang: str | None = None, person: str = "") -> dict:
+    """Styling advice → an outfits card. ``person`` is what the profile says about them (sizes, build)."""
+    req = request + (f"\n\nAbout the person (dress for them): {person}" if person else "")
+    return _json_card(llm, _STYLE_SYS, req, "style", context_builder, lang=lang)
 
 
-def build_brand_card(llm: Any, request: str, context_builder: Any | None = None) -> dict:
+def build_brand_card(llm: Any, request: str, context_builder: Any | None = None, *, lang: str | None = None) -> dict:
     """Brand brief → a Brand-DNA card."""
-    return _json_card(llm, _BRAND_SYS, request, "brand_dna", context_builder, temperature=0.5)
+    return _json_card(llm, _BRAND_SYS, request, "brand_dna", context_builder, temperature=0.5, lang=lang)
 
 
-def build_trend_card(llm: Any, request: str, context_builder: Any | None = None) -> dict:
-    """Trend topic → an analysed/scored trend card."""
-    return _json_card(llm, _TREND_SYS, request, "trend", context_builder, temperature=0.3)
+def build_trend_card(llm: Any, request: str, context_builder: Any | None = None, *, lang: str | None = None,
+                     findings: str = "", n_sources: int = 0) -> dict:
+    """Trend topic → an analysed card. The runway curve of the matching concept (Vogue Runway archive) and what the
+    web search found this run go in as evidence and onto the card, and the card says what its score
+    rests on: a number with nothing behind it is shown as an estimate."""
+    from fg.brain.trend_data import as_text, runway_curve
+    curve = runway_curve(request)
+    evidence = [x for x in (as_text(curve) if curve else "", findings and f"Found on the web now:\n{findings[:1500]}") if x]
+    req = request + ("\n\nEvidence:\n" + "\n".join(evidence) if evidence else "")
+    card = _json_card(llm, _TREND_SYS, req, "trend", context_builder, temperature=0.3, lang=lang)
+    basis = []
+    if curve:
+        card["runway"] = curve
+        basis.append(f"runway {curve['span']}")
+    if n_sources:
+        basis.append(f"{n_sources} web source{'s' if n_sources > 1 else ''}")
+    card["basis"] = basis
+    return card
 
 
 # ---------------------------------------------------------------------------
